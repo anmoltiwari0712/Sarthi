@@ -7,9 +7,9 @@ Last updated November 28, 2026 IST. M1 approved. M2 approved. M3 approved. M4 aw
 | M0 | Foundations and first UI | APPROVED | Implementation `32d72fd`. Owner approved November 28. |
 | M1 | Device and provider spikes | APPROVED | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner approved. |
 | M2 | Brain core, protocol and Console Try-it | APPROVED | Implementation `3396b9e`. [Development evaluation and review steps](evidence/m2/REPORT.md). |
-| M3 | Android closed loop | APPROVED | Typed Android walkthrough approved. Voice loop repaired and verified with generated speech on November 28. Human listening acceptance is open. [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
+| M3 | Android closed loop | APPROVED | Typed Android walkthrough approved. Voice loop repaired and verified with generated speech on November 28. Owner confirmed real microphone input and a clear first English instruction on build `01697d6`. [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
 | M4 | Recovery, choices and limits | AWAITING REVIEW | Implementation `505bd28`. [Report and recovery replay](evidence/m4/REPORT.md). |
-| M5 | Languages and product UI | TODO | Await owner voice review on the staged emulator. |
+| M5 | Languages and product UI | TODO | Await the M4 review decision. |
 | M6 | Held-out evaluation and freeze | TODO | — |
 | M7 | Submission package and rehearsal | TODO | — |
 
@@ -72,4 +72,4 @@ Installed the repaired Android client on the visible API 36 emulator and launche
 
 ### M4 owner voice feedback · November 28, 2026 IST
 
-Replaced the original synthesizer with Piper in all three languages, separated spoken prompts from numbered captions and reduced restarts during layout changes. The owner selected the MacBook Air microphone, tested the visible API 36 emulator and confirmed live levels and transcription. The [test record and voice sample](evidence/m4/VOICE.md#owner-feedback-and-second-voice-build) include reproduction and remaining listening checks. M4 remains awaiting review.
+Replaced the original synthesizer with Piper in all three languages, separated spoken prompts from numbered captions and reduced restarts during layout changes. The owner selected the MacBook Air microphone, tested the visible API 36 emulator and confirmed live levels and transcription. The owner also confirmed clear playback through the whole first English instruction in Settings. The [test record and voice sample](evidence/m4/VOICE.md#owner-feedback-and-second-voice-build) include reproduction and remaining listening checks. M4 remains awaiting review.

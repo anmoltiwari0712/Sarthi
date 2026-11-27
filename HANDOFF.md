@@ -7,13 +7,13 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 | Field | Current value |
 |---|---|
 | Work completed | M0–M3 approved for the earlier walkthrough. M4 recovery and the reopened M3 voice fix are installed. |
-| Active milestone | **M4 · AWAITING REVIEW.** Human voice acceptance remains open. M5 has not started. |
-| Tested implementation | Use the neural voice build at the tip of `main` and the [voice verification record](docs/evidence/m4/VOICE.md). Earlier M4 recovery baseline was `505bd28`. |
+| Active milestone | **M4 · AWAITING REVIEW.** Owner verified laptop microphone input and clear playback of the first English instruction. M5 has not started. |
+| Tested implementation | Neural voice implementation `01697d6` and the [voice verification record](docs/evidence/m4/VOICE.md). Earlier M4 recovery baseline was `505bd28`. |
 | Private remote | `origin` is the private GitHub repository `anmoltiwari0712/Sarthi2.0`. |
 | Verification | Generated speech went through the Android microphone, produced a real Ollama step, played through the emulator speaker and played a follow-up after a tap. The browser also transcribed and played a response. Owner confirmed real laptop mic input and transcription on the updated build. Both Android builds, lint, Android unit tests, 23 Brain tests, socket smoke and three-language neural speech smoke passed. |
 | Review preview | API 36 emulator `emulator-5582`, live guide launched for owner review. Host mic forwarding is enabled. Brain and Console run on localhost:8080. |
-| Known limits | The owner confirmed the built-in laptop mic works. New Piper voices and conversational prompts await a listening-quality review, including Hindi and Tamil. Planner relevance still varies. |
-| Next action | Listen to a live instruction and a two-option question, then try Repeat and Slower. Compare with the [actual choice audio](docs/evidence/m4/spoken-choice.wav). Record their feedback here before starting M5. |
+| Known limits | The owner confirmed the built-in laptop mic works. Owner heard the first English instruction clearly through the whole sentence. Hindi and Tamil listening quality and physical-phone coverage remain open. Planner relevance still varies. |
+| Next action | Continue M4 review with a spoken choice or a wrong turn, then try Repeat and Slower. Compare with the [actual choice audio](docs/evidence/m4/spoken-choice.wav). Record their feedback here before starting M5. |
 
 **Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose **Set up live guidance → Speak a goal**, finish recording and check the transcript. Choose **Start in Settings**, listen, tap the highlighted control, then try **Repeat**. The [README](README.md#use-live-android-guidance) covers microphone permissions and first-time setup.
 
