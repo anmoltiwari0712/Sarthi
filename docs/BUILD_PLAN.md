@@ -4,9 +4,9 @@ Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the 
 
 ## M0 · Runnable foundations and design direction · Nov 28
 
-- [ ] Initialize Git and the Android, Brain, Console and protocol directories. Add the first shared screen, step and observation examples. Record the architecture decisions in the repo.
-- [ ] Boot FastAPI, health, provider status and branded Console in Compose with no keys or environment file. Document variables in `.env.example`. Add clean-start, contract, Android build and secret checks.
-- [ ] Launch the Kotlin home screen and Console home with a common identity. Android centers “What would you like to do?”, a microphone action, language selection and a discoverable Stop control during sessions. Use a warm neutral background, dark text and one high-contrast accent for action and guidance. Bundle or use system font support for all three scripts.
+- [x] Initialize Git and the Android, Brain, Console and protocol directories. Add the first shared screen, step and observation examples. Record the architecture decisions in the repo.
+- [x] Boot FastAPI, health, provider status and branded Console in Compose with no keys or environment file. Document variables in `.env.example`. Add clean-start, contract, Android build and secret checks.
+- [x] Launch the Kotlin home screen and Console home with a common identity. Android centers “What would you like to do?”, a microphone action, language selection and a discoverable Stop control during sessions. Use a warm neutral background, dark text and one high-contrast accent for action and guidance. Bundle or use system font support for all three scripts.
 - **Launch and stop:** Open the actual Console and emulator home screen. Check visual hierarchy on desktop and phone. Show actual provider status. The owner reviews the visual direction and the architecture before feature work.
 
 ## M1 · Retire device and provider risks · Nov 28

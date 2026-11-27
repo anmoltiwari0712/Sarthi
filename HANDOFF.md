@@ -6,13 +6,15 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 | Field | Current value |
 |---|---|
-| Work completed | Fresh workspace. Original brief preserved, architecture specified, deadline milestones and review checklist written. |
-| Active milestone | M0 in progress. Source added for the Brain, Console, Android home and v1 protocol fixtures. |
-| Last working app / commit | Fresh main branch initialized. M0 implementation is being verified. |
-| Last verification | The preserved brief and the supplied attachment have identical SHA-256 hashes. The milestone IDs and local document links were checked. |
-| Running preview | None yet. The first reviewable app is the M0 Console and Android home screen. |
-| Owner review | The user accepted a fresh build, one deep demo journey, emulator first and physical phone later. They requested a launch and stop after **every** milestone. The revised architecture is ready for their pre-build review. |
-| Next action | Finish M0 Android and Docker checks, launch both review surfaces, save evidence and stop. |
+| Work completed | M0 implemented from scratch. The Compose Brain serves a React Console, runtime status and shared example. A Kotlin Android app opens the localized home and displays the same example target. |
+| Active milestone | **M0 · AWAITING REVIEW.** |
+| Last working app / commit | `32d72fd` on local `main`. The following documentation checkpoint records the review. |
+| Last verification | Clean local clone without keys started on macOS using a Linux ARM64 container. Four Python tests and two Android unit tests passed. SDK 36 APK built and launched. Android lint reported zero errors and eight warnings. Secret scan of the implementation commit found no leaks. Hosted CI and Linux x86-64 remain unverified. |
+| Running preview | [Console](http://localhost:8080) and visible Android 16 emulator `emulator-5582`, activity `in.sarthi.guide/.MainActivity`. [Android screenshot](docs/evidence/m0/android-home.png). |
+| Owner review | Review the two home screens, step through the Console sample, and try the Android language menu and example. Limit this checkpoint to the foundation. No external model, microphone or accessibility service is active. |
+| Next action | Wait for the owner's M0 feedback. Apply any requested M0 changes. Once approved, mark M0 APPROVED and begin M1 with a consented, redacted screen-capture spike. |
+
+**Relaunch.** From the repo root, run `docker compose up -d --build --wait` and open the Console link above. With the SDK configured and visible emulator running, rebuild with `(cd android && ./gradlew :app:assembleDebug)`, then `adb -s emulator-5582 install -r android/app/build/outputs/apk/debug/app-debug.apk` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Substitute the current emulator serial after a restart.
 
 ## Read in this order
 
