@@ -6,15 +6,16 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 | Field | Current value |
 |---|---|
-| Work completed | Owner approved M0 and M1. M2 Brain, Console Try-it, recorded replay and session protocol are implemented. |
-| Active milestone | **M2 · AWAITING REVIEW.** |
-| Tested implementation | `3396b9e`. Evidence and reproducer in the [M2 report](docs/evidence/m2/REPORT.md). |
-| Private remote | `origin` → `https://github.com/anmoltiwari0712/Sarthi2.0.git`. GitHub verified `PRIVATE`; `main` tracks `origin/main`. |
-| Last verification | Eighteen service/contract tests, paired socket smoke, environment check, route check, local-model and keyless development runs, and browser review passed as described in the report. |
-| Review preview | [Brain Console](http://localhost:8080) remains open with Clock, Local AI and a timer suggestion. Try tapping the highlighted control, or tap Stopwatch and replan. |
-| Key evidence | 28/30 with local AI enabled, 24/30 keyless. All 28 non-policy AI requests returned validated model decisions. Two unrelated goals produced misleading suggestions. |
-| Scope | The browser operates on reviewed Android captures. The M1 Android debug trial works independently. Android's live Brain connection is M3. |
-| Next action | Wait for owner review. On approval start M3 with the consented Android session and local socket connection, then verify a complete real screen → instruction → human tap → fresh screen loop. |
+| Work completed | M0–M2 approved. M3 Android guidance is installed and exercised on the test emulator. |
+| Active milestone | **M3 · AWAITING REVIEW.** |
+| Tested implementation | `54400aa`. [M3 report, footage and trace](docs/evidence/m3/REPORT.md). |
+| Private remote | `origin` is the private GitHub repository `anmoltiwari0712/Sarthi2.0`. |
+| Last verification | Debug and release builds, four Android tests, 18 service tests and lint passed (nine warnings). Android paired again after a Brain restart. |
+| Review preview | Visible emulator `emulator-5582` in Settings with Display highlighted. Tap through Display → Display size and text → the suggested font-size button. Select Done when satisfied. Sessions expire after 30 minutes. |
+| Scope | User chooses the app from Home. The test used typed goals. Speech quality and physical phone checks are open. An unrelated Sound screen needed manual recovery. M4 covers recovery. |
+| Next action | Collect owner feedback on M3 before M4. Repeat the speech and device acceptance checks when a suitable phone is available. |
+
+**Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose Set up live guidance, enter a goal and start in Settings. The [README](README.md#use-live-android-guidance) covers first-time setup.
 
 **Relaunch M2.** From the repo root on this Colima Mac, run `SARTHI_OLLAMA_URL=http://host.lima.internal:11434 SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up --build -d --wait` with the local Ollama service running. Open the Console and choose **Local AI**. For the default keyless experience, run plain `docker compose up --build -d --wait`. The [README](README.md) covers other Docker setups and the M1 Android trial.
 
