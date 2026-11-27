@@ -44,7 +44,7 @@ Emulator review and its remaining physical-phone and speech checks are recorded 
 
 ## M5 · Language and product-quality UI · Nov 29
 
-- [ ] Complete human voice acceptance on the actual review setup. Automated audio loop evidence is in the [voice record](evidence/m4/VOICE.md). Have a person speak a new goal, check the recognized words, hear the Brain’s instruction, tap the highlighted control, and hear the follow-up or Repeat. Record device, language, speech engines and listener confirmation. Show actionable status when either engine is unavailable.
+- [ ] Complete human voice acceptance on the actual review setup. Owner confirmed that the laptop microphone drives the Android meter and their speech is transcribed. Listening quality and follow-up acceptance remain. Evidence is in the [voice record](evidence/m4/VOICE.md). Have a person speak a new goal, check the recognized words, hear the Brain’s instruction, tap the highlighted control, and hear the follow-up or Repeat. Record device, language, speech engines and listener confirmation. Show actionable status when either engine is unavailable.
 
 - [ ] Finish Android listening, thinking, guiding, waiting, recovering and completion states. Keep captions away from targets, 20sp or larger by default, and touch controls at least 48dp. Respect reduced motion. Check at 200% font size.
 - [ ] Finish responsive Console Try-it, replay, phone connection, provider status and results. Clearly distinguish the live phone, a replay and the keyless matcher. Review keyboard navigation, microphone-denied fallback and narrow layouts.

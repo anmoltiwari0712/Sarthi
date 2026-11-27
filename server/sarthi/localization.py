@@ -4,7 +4,7 @@ MESSAGES = {
         "GUIDE_TAP": "Try tapping “{}”.", "GUIDE_LONG_PRESS": "Press and hold “{}”.",
         "GUIDE_TYPE": "Enter your text in “{}”.", "GUIDE_SCROLL": "Scroll through “{}”.",
         "GUIDE_BACK": "Go back one screen.", "GUIDE_HOME": "Go to your home screen.",
-        "ASK_CHOICE": "Which did you mean? {}", "ASK_CLARIFY": "Which visible control would you like to use?",
+        "ASK_CHOICE": "Which did you mean? {}", "ASK_CLARIFY": "What would you like to do on this screen?",
         "CHECK_SUCCESS": "Did that do what you wanted?", "WAIT": "Take your time.",
         "CANNOT_HELP": "I can’t identify a safe next step here.", "sensitive": "I’ll pause here to protect your privacy.",
     },
@@ -48,3 +48,38 @@ def instruction(proposal, elements, language, detail):
     if proposal.choices:
         return text.format(" / ".join(f"{n}. {labels[i]}" for n, i in enumerate(proposal.choices, 1)))
     return text
+
+# The badge numbers remain in the caption. Speech uses the same validated
+# targets in the same order, so a person's ordinal reply still selects the badge.
+CHOICE_SPEECH = {
+    "en-IN": ("Did you mean {}?", ", or ", " or ", "I see {label} more than once. Which numbered highlight do you mean?"),
+    "hi-IN": ("आपका मतलब {} है?", ", या ", " या ", "{label} एक से ज़्यादा जगह पर है। आप किस नंबर वाला विकल्प चाहते हैं?"),
+    "ta-IN": ("{} எது வேண்டும்?", ", அல்லது ", " அல்லது ", "{label} பல இடங்களில் இருக்கிறது. எந்த எண்ணைக் காட்டும் இடம் வேண்டும்?"),
+}
+
+
+SPOKEN_ACTIONS = {
+    "en-IN": {"GUIDE_TAP": "You can tap {}.", "GUIDE_LONG_PRESS": "Keep your finger on {} for a moment."},
+    "hi-IN": {"GUIDE_TAP": "आप {} पर टैप कर सकते हैं।", "GUIDE_LONG_PRESS": "{} पर उंगली रखकर थोड़ी देर दबाए रखें।"},
+    "ta-IN": {"GUIDE_TAP": "{} என்பதைத் தட்டலாம்.", "GUIDE_LONG_PRESS": "{} என்பதைச் சிறிது நேரம் அழுத்திப் பிடிக்கவும்."},
+}
+
+
+def spoken_instruction(proposal, elements, language, caption):
+    by_id = {e.id: e.label for e in elements}
+    pattern = SPOKEN_ACTIONS[language].get(proposal.kind)
+    if pattern and proposal.target:
+        return pattern.format(by_id[proposal.target])
+    if proposal.kind != "ASK_CHOICE":
+        return caption
+    labels = [by_id[i] for i in proposal.choices]
+    question, last_of_three, last_of_two, duplicate = CHOICE_SPEECH[language]
+    if len(set(label.casefold() for label in labels)) == 1:
+        return duplicate.format(label=labels[0])
+    # For mixed duplicate labels tell the listener the badge number only where needed.
+    number = {"en-IN": "number {}", "hi-IN": "नंबर {}", "ta-IN": "எண் {}"}[language]
+    repeated = [label.casefold() for label in labels]
+    names = [label if repeated.count(label.casefold()) == 1 else f"{label}, {number.format(i)}"
+             for i, label in enumerate(labels, 1)]
+    joiner = last_of_two if len(names) == 2 else last_of_three
+    return question.format(", ".join(names[:-1]) + joiner + names[-1])

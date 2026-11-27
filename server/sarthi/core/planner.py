@@ -2,7 +2,7 @@
 import unicodedata
 import time
 from uuid import uuid4
-from server.sarthi.localization import instruction
+from server.sarthi.localization import instruction, spoken_instruction
 from server.sarthi.contracts import Choice, Decision, Expect, Plan, Step, Suggestion
 from .screen import UNSAFE_ACTION, clean, controls, sensitive
 
@@ -111,9 +111,9 @@ def plan(request: Plan, provider=None, *, recovery=None) -> Decision:
         if literal.kind == "ASK_CHOICE" and detail != "repeated_failure" and (proposal.kind == "ASK_CLARIFY" or
                 proposal.kind in CAPABILITIES and proposal.target in literal.choices):
             proposal, detail = literal, "ambiguous_label"
-    say = instruction(proposal, elements, request.language, detail)
+    caption = instruction(proposal, elements, request.language, detail)
     step = Step(**proposal.model_dump(), step_id=uuid4().hex, snapshot_id=request.screen.snapshot_id,
-                caption=say, say=say)
+                caption=caption, say=spoken_instruction(proposal, elements, request.language, caption))
     return Decision(step=step, provider=source, detail=detail, attempts=attempts,
                     latency_ms=round((time.monotonic() - start) * 1000))
 
@@ -129,7 +129,7 @@ def choose(request: Choice) -> Decision:
     element = next(e for e in elements if e.id == request.selected_id)
     action = next(k for k, flag in CAPABILITIES.items() if getattr(element, flag))
     proposal = Suggestion(kind=action, target=element.id, expect=Expect(predicate="screen_changed"))
-    say = instruction(proposal, elements, request.language, "")
+    caption = instruction(proposal, elements, request.language, "")
     step = Step(**proposal.model_dump(), step_id=uuid4().hex, snapshot_id=request.screen.snapshot_id,
-                caption=say, say=say)
+                caption=caption, say=spoken_instruction(proposal, elements, request.language, caption))
     return Decision(step=step, provider="user", detail="user_choice", latency_ms=0)

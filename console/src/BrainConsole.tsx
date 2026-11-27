@@ -18,6 +18,7 @@ type Step = {
   target: string | null;
   choices: string[];
   say: string;
+  caption: string;
   snapshot_id: string;
   step_id: string;
 };
@@ -445,7 +446,7 @@ export function BrainConsole({ status }: { status?: Status }) {
           <strong>
             {event
               ? "Tapped “" + selectedLabel + "”"
-              : (actual?.step.say ??
+              : (actual?.step.caption ??
                 (outcome
                   ? "Ready for the next step."
                   : "Waiting for your goal."))}

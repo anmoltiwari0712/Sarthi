@@ -36,4 +36,6 @@
     <string name="voice_permission">बोलने के लिए माइक्रोफ़ोन की अनुमति दें।</string>
     <string name="voice_output_failed">आवाज़ उपलब्ध नहीं है। कनेक्शन जाँचें और दोहराएँ दबाएँ।</string>
     <string name="voice_reply">अपना जवाब बोलें</string>
+    <string name="voice_listening">सुन रहा हूँ · माइक्रोफ़ोन का स्तर</string>
+    <string name="voice_emulator_input">साफ़ आवाज़ नहीं मिली। एमुलेटर के Microphone नियंत्रण में होस्ट इनपुट चालू करें। कंप्यूटर पर चुना हुआ माइक्रोफ़ोन और उसकी अनुमति जाँचें।</string>
 </resources>

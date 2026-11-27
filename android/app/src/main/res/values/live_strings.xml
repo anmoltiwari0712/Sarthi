@@ -36,4 +36,6 @@
     <string name="voice_permission">Allow microphone access to speak.</string>
     <string name="voice_output_failed">Audio unavailable. Check the Brain connection and tap Repeat.</string>
     <string name="voice_reply">Speak a reply</string>
+    <string name="voice_listening">Listening · microphone level</string>
+    <string name="voice_emulator_input">No clear audio reached Sarthi. In emulator controls, open Microphone and enable host input. Check the selected microphone and microphone permission on your computer.</string>
 </resources>

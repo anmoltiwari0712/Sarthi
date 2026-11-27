@@ -36,4 +36,6 @@
     <string name="voice_permission">பேச ஒலிவாங்கி அனுமதி தரவும்.</string>
     <string name="voice_output_failed">ஒலி கிடைக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் கேட்கவும்.</string>
     <string name="voice_reply">பதிலைச் சொல்லுங்கள்</string>
+    <string name="voice_listening">கேட்கிறது · மைக்ரோஃபோன் அளவு</string>
+    <string name="voice_emulator_input">தெளிவான ஒலி கிடைக்கவில்லை. எமுலேட்டரின் Microphone அமைப்பில் கணினி ஒலி உள்ளீட்டை இயக்குங்கள். கணினியில் தேர்ந்த மைக்ரோஃபோனையும் அதன் அனுமதியையும் சரிபாருங்கள்.</string>
 </resources>

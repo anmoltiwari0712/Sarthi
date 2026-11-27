@@ -69,3 +69,7 @@ Owner approved M3. Android recovered from Clock and Sound detours and accepted a
 ### M3 voice repair during M4 review · November 28, 2026 IST
 
 Installed the repaired Android client on the visible API 36 emulator and launched the matching Docker Brain. Android and Chrome accepted a generated spoken goal and played the Brain’s response. Android also played the next instruction after a real Settings tap. See the [voice record](evidence/m4/VOICE.md) for reproduction, checks and remaining acceptance. M4 awaits the owner’s review.
+
+### M4 owner voice feedback · November 28, 2026 IST
+
+Replaced the original synthesizer with Piper in all three languages, separated spoken prompts from numbered captions and reduced restarts during layout changes. The owner selected the MacBook Air microphone, tested the visible API 36 emulator and confirmed live levels and transcription. The [test record and voice sample](evidence/m4/VOICE.md#owner-feedback-and-second-voice-build) include reproduction and remaining listening checks. M4 remains awaiting review.

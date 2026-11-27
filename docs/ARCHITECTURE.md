@@ -8,7 +8,7 @@ flowchart TD
     W["Judge's browser · recorded phone screen"]
     subgraph Docker["Docker on the judge's computer"]
         B["SARTHI Brain · remembers the goal and checks each step"]
-        S["Local speech · Whisper listens, eSpeak NG reads aloud"]
+        S["Local speech · Whisper listens, Piper reads aloud"]
         C["Console files · the web app"]
     end
     M["AI model · suggests one next move"]
@@ -71,7 +71,7 @@ Version JSON Schemas and example messages under `protocol/`. Run Kotlin and Pyth
 
 - The planner gets current UI evidence and history. Package names may be observed or used by safety policy. Demo-specific package branches, navigation sequences, fixed coordinates, canned goals and device-specific IDs are excluded from guidance code. Test with paraphrases, reordered elements, regenerated IDs, unexpected screens and sealed tasks with hints disabled.
 - On a hidden or unreadable screen, explain the limit. On a sensitive goal or screen, pause locally before transmitting screen content. Capture only in a consented active session. Keep screenshots and research recording off by default. Use test accounts for recordings. The Android overlay only points and explains.
-- With no keys, serve a labelled limited matcher and recorded replay. A configured provider must pass a real free-form task before the team claims live model guidance. Both clients send tap-to-speak PCM audio to the local Brain. Android uses an installed offline voice for output when available and otherwise plays the WAV returned by the Brain. Optional providers use the same interfaces and are evaluated per language.
+- With no keys, serve a labelled limited matcher and recorded replay. A configured provider must pass a real free-form task before the team claims live model guidance. Both clients send tap-to-speak PCM audio to the local Brain. Both clients play the WAV synthesized by the Brain’s local Piper model. Android can use an installed offline voice if playback fails. The planner returns a numbered caption for display and a separate spoken sentence using the same validated option order. Optional providers use the same interfaces and are evaluated per language.
 - Round 3 retains the protocol and evaluation corpus. Move the session-store implementation to shared storage when multiple Brain instances are needed. Extend provider adapters for hosted or on-device inference, add OEM fixtures, benchmark additional languages, and evaluate screenshot grounding behind consent and policy checks. Each extension must pass the existing grounding and recovery tests.
 
 ## Running M2 protocol

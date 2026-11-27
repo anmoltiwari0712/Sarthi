@@ -34,25 +34,37 @@ private class Recording(val language: String) {
     fun cancel() { cancelled = true; stop.set(true); call?.cancel() }
 
     @SuppressLint("MissingPermission")
-    fun run(onSend: () -> Unit): String {
+    fun run(onLevel: (Float) -> Unit, onSend: () -> Unit): String? {
         val minimum = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         val recorder = AudioRecord(MediaRecorder.AudioSource.MIC,16000,AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,maxOf(minimum,4096))
         val buffer = ByteArray(1600)
         val pcm = ByteArrayOutputStream()
+        var hasSignal = false
+        var nextMeter = 0
         try {
             recorder.startRecording()
             while (!stop.get() && pcm.size() < 640000) {
                 val count = recorder.read(buffer,0,minOf(buffer.size,640000-pcm.size()))
                 check(count > 0)
+                val samples = java.nio.ByteBuffer.wrap(buffer, 0, count)
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                var peak = 0
+                while (samples.hasRemaining()) peak = maxOf(peak, kotlin.math.abs(samples.get().toInt()))
+                if (peak >= 100) hasSignal = true
                 pcm.write(buffer,0,count)
+                if (pcm.size() >= nextMeter) {
+                    onLevel(kotlin.math.sqrt(peak / 32768f))
+                    nextMeter = pcm.size() + 3200
+                }
             }
         } finally {
             if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
             recorder.release()
         }
         check(!cancelled)
+        if (!hasSignal) return null
         onSend()
         val request = Request.Builder().url(BASE+"transcribe?language="+language)
             .post(pcm.toByteArray().toRequestBody("application/octet-stream".toMediaType())).build()
@@ -71,6 +83,7 @@ private class Recording(val language: String) {
 internal fun VoiceInput(local: Context, language: String, label: Int = R.string.live_speak, transcript: (String) -> Unit) {
     var active by remember { mutableStateOf<Recording?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var level by remember { mutableFloatStateOf(0f) }
     var feedback by remember { mutableStateOf("") }
     val callback by rememberUpdatedState(transcript)
     val handler = remember { Handler(Looper.getMainLooper()) }
@@ -84,14 +97,25 @@ internal fun VoiceInput(local: Context, language: String, label: Int = R.string.
     fun start() {
         if (active != null) return
         val session = Recording(language)
-        active = session; sending = false; feedback = ""
+        active = session; sending = false; feedback = ""; level = 0f
         Thread {
-            val result = runCatching { session.run { handler.post { if (active === session) sending = true } } }
+            val result = runCatching {
+                session.run(
+                    onLevel = { value -> handler.post { if (active === session) level = value } },
+                    onSend = { handler.post { if (active === session) sending = true } }
+                )
+            }
             handler.post {
                 if (active === session) {
-                    active = null; sending = false
-                    result.onSuccess { if (it.isBlank()) feedback = local.getString(R.string.voice_empty) else callback(it) }
-                        .onFailure { feedback = local.getString(R.string.voice_failed) }
+                    active = null
+                    sending = false
+                    result.onSuccess { words ->
+                        if (!words.isNullOrBlank()) callback(words)
+                        else {
+                            val emulatorSilence = words == null && android.os.Build.HARDWARE in setOf("ranchu", "goldfish")
+                            feedback = local.getString(if (emulatorSilence) R.string.voice_emulator_input else R.string.voice_empty)
+                        }
+                    }.onFailure { feedback = local.getString(R.string.voice_failed) }
                 }
             }
         }.start()
@@ -104,10 +128,14 @@ internal fun VoiceInput(local: Context, language: String, label: Int = R.string.
         else if (local.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
         else permission.launch(Manifest.permission.RECORD_AUDIO)
     }) { Text(local.getString(if (sending) R.string.voice_processing else if (active != null) R.string.voice_finish else label)) }
+    if (active != null && !sending) {
+        Text(local.getString(R.string.voice_listening))
+        LinearProgressIndicator(progress = { level })
+    }
     if (feedback.isNotEmpty()) Text(feedback)
 }
 
-internal class SpokenReply(private val unavailable: () -> Unit) {
+internal class SpokenReply(private val unavailable: (String) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private var current: Call? = null
     private var player: MediaPlayer? = null
@@ -122,12 +150,12 @@ internal class SpokenReply(private val unavailable: () -> Unit) {
             .post(body.toRequestBody("application/json".toMediaType())).build())
         current = call
         call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) { main.post { if (current === call) unavailable() } }
+            override fun onFailure(call: Call, e: IOException) { main.post { if (current === call) unavailable(text) } }
             override fun onResponse(call: Call, response: Response) {
-                val data = response.use { if (it.isSuccessful) it.body?.bytes() else null }
+                val data = try { response.use { if (it.isSuccessful) it.body?.bytes() else null } } catch (_: IOException) { null }
                 main.post {
                     if (current !== call) return@post
-                    if (data == null) { unavailable(); return@post }
+                    if (data == null) { unavailable(text); return@post }
                     runCatching {
                         val output = MediaPlayer()
                         player = output
@@ -145,9 +173,9 @@ internal class SpokenReply(private val unavailable: () -> Unit) {
                         })
                         output.setOnPreparedListener { if (current === call) it.start() }
                         output.setOnCompletionListener { if (current === call) { Log.i("SarthiLive","spoken_instruction_completed"); stop() } }
-                        output.setOnErrorListener { _,_,_ -> if (current === call) { stop(); unavailable() }; true }
+                        output.setOnErrorListener { _,_,_ -> if (current === call) { stop(); unavailable(text) }; true }
                         output.prepareAsync()
-                    }.onFailure { stop(); unavailable() }
+                    }.onFailure { stop(); unavailable(text) }
                 }
             }
         })

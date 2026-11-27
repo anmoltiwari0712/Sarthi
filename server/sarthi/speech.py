@@ -1,6 +1,9 @@
 """Local voice transport. Audio and transcripts are never logged or persisted."""
 import asyncio
 import array
+import io
+from functools import lru_cache
+from threading import Lock
 import subprocess
 import tempfile
 import wave
@@ -62,10 +65,24 @@ async def transcribe(request: Request, language: Language = "en-IN"):
     return result
 
 
+synthesis_lock = Lock()
+
+
+@lru_cache(maxsize=3)
+def load_voice(language: Language):
+    from piper import PiperVoice
+
+    return PiperVoice.load(f"/opt/sarthi/voices/{language}.onnx")
+
+
 @router.post("/speak")
 def speak(utterance: Utterance):
-    with tempfile.TemporaryDirectory() as folder:
-        target = Path(folder) / "reply.wav"
-        call(["espeak-ng", "-v", utterance.language[:2], "-s", "135" if utterance.slow else "160",
-              "-w", str(target), "--stdin"], utterance.text.encode())
-        return Response(target.read_bytes(), media_type="audio/wav", headers={"Cache-Control":"no-store"})
+    from piper import SynthesisConfig
+
+    # Piper shares a phonemizer. Serialize access and reuse each loaded ONNX model.
+    with synthesis_lock, io.BytesIO() as audio:
+        voice = load_voice(utterance.language)
+        pace = SynthesisConfig(length_scale=1.22 if utterance.slow else 1.0)
+        with wave.open(audio, "wb") as writer:
+            voice.synthesize_wav(utterance.text, writer, syn_config=pace)
+        return Response(audio.getvalue(), media_type="audio/wav", headers={"Cache-Control": "no-store"})

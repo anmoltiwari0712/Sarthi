@@ -203,9 +203,24 @@ class BrainTests(unittest.TestCase):
         first = state.turn(self.request,None)["step"]
         payload = {"step_id":first["step_id"], "snapshot_id":first["snapshot_id"], "selected_id":"n2"}
         self.assertIn("2. Search", first["caption"])
+        self.assertIn("Which numbered highlight", first["say"])
         self.assertEqual(state.choice(payload)["step"]["target"], "n2")
         with self.assertRaises(ValueError):
             state.choice(payload)
+
+    def test_speak_choice_names_in_displayed_order(self):
+        self.request.screen.elements[0].label = "Display"
+        self.request.screen.elements[1].label = "Storage"
+        self.request.goal = "Display or Storage"
+        for language in ("en-IN", "hi-IN", "ta-IN"):
+            self.request.language = language
+            step = plan(self.request).step
+            self.assertEqual(step.choices, ["n1", "n2"])
+            self.assertIn("2. Storage", step.caption)
+            self.assertLess(step.say.index("Display"), step.say.index("Storage"))
+            self.assertNotIn(" / ", step.say)
+            if language == "en-IN":
+                self.assertEqual(step.say, "Did you mean Display or Storage?")
 
     def test_privacy_and_empty_tree_during_recovery(self):
         provider = TestProvider()
