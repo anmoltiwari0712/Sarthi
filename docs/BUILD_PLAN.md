@@ -19,9 +19,10 @@ Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the 
 
 ## M2 · Build the Brain as a separately testable service · Nov 28
 
-- [ ] Implement the five stages in [Inside the Brain](ARCHITECTURE.md#inside-the-brain), the versioned session and single-step APIs, in-memory session expiry, model adapter, deterministic test provider and labelled keyless fallback.
-- [ ] Add a Console Try-it surface for arbitrary spoken goals, with transcript fallback. Display the actual selected element and verifier result. Expose provider mode and redacted trace replay.
-- [ ] Test invalid IDs, stale snapshots, incompatible actions, no keys, provider timeout, ambiguous goals and changed screens. Keep prompt examples disjoint from evaluation tasks. Add a check for demo routes in core code.
+- [x] Implement the five stages in [Inside the Brain](ARCHITECTURE.md#inside-the-brain), the versioned session and single-step APIs, in-memory session expiry, model adapter, deterministic test provider and labelled keyless fallback.
+- [x] Add a Console Try-it surface for arbitrary spoken goals, with transcript fallback. Display the actual selected element and verifier result. Expose provider mode and redacted trace replay.
+- [x] Test invalid IDs, stale snapshots, incompatible actions, no keys, provider timeout, ambiguous goals and changed screens. Keep prompt examples disjoint from evaluation tasks. Add a check for demo routes in core code.
+- **Review evidence:** [Development evaluation and browser checks](evidence/m2/REPORT.md). M2 awaits owner review.
 - **Launch and stop:** Open Compose Try-it. The owner gives two different goals on one screen, then tries one goal on a different screen. Save the actual inputs, provider mode and outcomes. Mark live planner acceptance pending if only the fallback ran.
 
 ## M3 · Connect Android to the Brain · Nov 28–29

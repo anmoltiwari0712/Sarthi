@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "SARTHI v1 foundation turn",
+  "title": "SARTHI v1 guidance turn",
   "type": "object",
   "properties": {
     "utterance": {
@@ -55,6 +55,24 @@
         },
         "scrollable": {
           "type": "boolean"
+        },
+        "long_clickable": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "boolean"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -89,6 +107,26 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/element"
+          }
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "dialog": {
+          "type": "boolean"
+        },
+        "screen_px": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer"
           }
         }
       },
@@ -145,7 +183,10 @@
           "minLength": 1
         },
         "expect": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "predicate": {
               "enum": [
@@ -164,6 +205,14 @@
             "value"
           ],
           "additionalProperties": false
+        },
+        "choices": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "required": [
@@ -187,20 +236,24 @@
           "minLength": 1
         },
         "user_action": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "type": {
               "type": "string",
               "minLength": 1
             },
             "element_id": {
-              "type": "string",
-              "minLength": 1
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
-            "type",
-            "element_id"
+            "type"
           ],
           "additionalProperties": false
         },
@@ -211,7 +264,6 @@
       "required": [
         "schema",
         "after_step",
-        "user_action",
         "screen"
       ],
       "additionalProperties": false

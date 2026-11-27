@@ -16,13 +16,13 @@ This is the planned Round 2 experience. The build and release links are pending.
 1. Clone the submission repo. With Docker running, open a terminal in the repo and run `docker compose up`.
 2. Open `http://localhost:8080` in a browser. Docker runs the Brain and serves the Console files. The browser displays the Console. The phone and an Android emulator are both optional for this review.
 3. Choose **Replay** to watch a recorded session, or **Try it** to give a goal using the microphone or text fallback on a recorded screen. Try-it sends the goal and visible controls to the local Brain via `POST /v1/plan`.
-4. Check the visible provider status. With the default keyless configuration, replay works and Try-it uses limited local control matching. With live mode enabled, the Brain calls the configured external model over the internet, checks its proposed step against the current controls, and returns one instruction to the browser. Replay plays its recording in either configuration.
+4. Check the visible provider status. With the default keyless configuration, replay works and Try-it uses limited local control matching. With **Local AI** selected, the Brain calls a configured Ollama model and validates its proposal. The browser shows the actual decision source. Replay works in both configurations.
 
-## How live AI becomes available
+## How judges can run AI
 
-The team builds the goal handling, model adapter, validation and recovery logic. To enable the external model on a local copy, a reviewer with provider access can copy `.env.example` to `.env`, choose the supported live provider and model, supply their own valid key, and recreate the Brain service with `docker compose up -d --force-recreate`. The release README must name the actual supported provider, exact variable names and tested model after the M1 provider decision. Check status and run one real test goal. An enabled account, internet connection and available provider quota are needed. Provider keys belong only on the server.
+The tested adapter is Ollama using a locally installed model. See the [README](../README.md#open-the-console) for the Docker command and tested tag. The judge needs Docker for replay and keyless matching. For AI they also need a running, reachable Ollama service and the configured model downloaded. Their browser connects only to their local Brain for planning. The optional microphone uses the browser's speech service.
 
-A team-hosted Brain could supply live access to judges without requiring them to configure a key. This is an optional deployment decision with a separate hosting and API budget. The Round 2 baseline is local Docker. Use the video to show a tested live-model run and label it accurately. Do not promise a hosted URL unless it is deployed and checked.
+A team-hosted Brain is a future deployment option. The current judge package runs locally. The Android APK is a separate deliverable. Its connection to the Brain is scheduled for M3.
 
 ## Optional real-phone review
 

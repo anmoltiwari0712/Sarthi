@@ -1,6 +1,6 @@
 # SARTHI
 
-A voice-first Android guide for people learning to use their phones. SARTHI is being built one reviewable milestone at a time. The local Brain and Console show a shared example turn. The M1 Android debug build adds an opt-in trial on real Settings and Clock screens.
+A voice-first Android guide for people learning to use their phones. SARTHI is being built one reviewable milestone at a time. The local Brain selects one action from the controls on a supplied screen. The web Console lets you try your own goals against recorded Android screens. The M1 Android debug build adds an opt-in trial on real Settings and Clock screens.
 
 ## Open the Console
 
@@ -10,9 +10,17 @@ From the project root with Docker Engine and Compose available:
 docker compose up
 ```
 
-Open [the local Console](http://localhost:8080). Select **Show the guidance**, **See the result**, then **Restart preview**. Select **Brain online** to inspect the actual configuration. The Console uses a synthetic example. M1 device and model experiments run separately from the web app.
+Open [the local Console](http://localhost:8080). Choose a recorded screen, type a goal and select **Find my next step**. Try tapping the suggested control, then repeat with a different control to see the verifier’s response. **Recorded replay** shows three emulator taps. Browser speech input requires browser support and microphone permission.
 
-No environment file or credentials are required. If port 8080 is occupied, set `SARTHI_PORT` to an available port and open that port. The local HTTP endpoints are `/healthz`, `/v1/status` and `/v1/examples/turn`. Stop the local service with `docker compose down`.
+The default planner uses label matching and requires no credentials. To enable local AI with an existing Ollama installation, set the exact installed tag in `SARTHI_OLLAMA_MODEL` and a URL reachable from Docker in `SARTHI_OLLAMA_URL`. On the development Mac with Colima the tested command is:
+
+```sh
+SARTHI_OLLAMA_URL=http://host.lima.internal:11434 SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up --build -d --wait
+```
+
+Docker Desktop defaults to `http://host.docker.internal:11434`. Select **Local AI** in the Console after **Brain online** shows the model is ready. Each instruction names the provider that actually produced it. A cloud API key by itself does not enable an adapter. Set `SARTHI_PORT` to change the Console port. Stop it with `docker compose down`.
+
+The [interactive API reference](http://localhost:8080/docs) includes the stateless plan, choice and verify calls. For Android integration see the [session message flow](docs/ARCHITECTURE.md#running-m2-protocol). [M2 measurements and limitations](docs/evidence/m2/REPORT.md).
 
 ## Open the Android home
 
@@ -42,6 +50,6 @@ bash scripts/smoke_compose.sh
 (cd android && ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug)
 ```
 
-The Compose smoke test runs from a checkout without `.env` and leaves the Console open for review. The Python service and Android tests consume the same sample turn. CI also runs a secret scan. The protocol schemas are a foundation draft. Production session handling and full validation belong to M2.
+The Compose smoke test runs from a checkout without `.env` and leaves the Console open for review. The Python service and Android tests consume the same sample turn. CI also runs a secret scan. The smoke check exercises the paired WebSocket. The development set can be rerun with `python3 scripts/eval_brain.py --mode keyless` or `--mode ollama`.
 
 See the [handoff](HANDOFF.md), [decisions](docs/DECISIONS.md), [milestone tracker](docs/PROGRESS.md), and [planned judge experience](docs/JUDGE_WALKTHROUGH.md).

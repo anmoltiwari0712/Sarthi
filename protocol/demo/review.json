@@ -1,0 +1,749 @@
+{
+  "screens": [
+    {
+      "key": "clock",
+      "title": "Clock",
+      "screen": {
+        "schema": "sarthi.screen/v1",
+        "snapshot_id": "m1-1964337",
+        "package": "com.android.deskclock",
+        "ime_visible": false,
+        "elements": [
+          {
+            "id": "n4",
+            "label": "More options",
+            "role": "button",
+            "bounds": [
+              975,
+              146,
+              1080,
+              272
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n20",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              466,
+              2085,
+              613,
+              2232
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n21",
+            "label": "Alarm",
+            "role": "button",
+            "bounds": [
+              0,
+              136,
+              243,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n23",
+            "label": "Timer",
+            "role": "button",
+            "bounds": [
+              487,
+              136,
+              731,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n24",
+            "label": "Stopwatch",
+            "role": "button",
+            "bounds": [
+              731,
+              136,
+              975,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          }
+        ]
+      },
+      "destinations": {
+        "n21": "alarm",
+        "n23": "timer",
+        "n24": "stopwatch"
+      }
+    },
+    {
+      "key": "timer",
+      "title": "Timer",
+      "screen": {
+        "schema": "sarthi.screen/v1",
+        "snapshot_id": "m1-1965854",
+        "package": "com.android.deskclock",
+        "ime_visible": false,
+        "elements": [
+          {
+            "id": "n4",
+            "label": "More options",
+            "role": "button",
+            "bounds": [
+              975,
+              146,
+              1080,
+              272
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n9",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              43,
+              571,
+              374,
+              939
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n10",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              374,
+              571,
+              705,
+              939
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n11",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              705,
+              571,
+              1036,
+              939
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n12",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              43,
+              939,
+              374,
+              1307
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n13",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              374,
+              939,
+              705,
+              1307
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n14",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              705,
+              939,
+              1036,
+              1307
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n15",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              43,
+              1307,
+              374,
+              1675
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n16",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              374,
+              1307,
+              705,
+              1675
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n17",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              705,
+              1307,
+              1036,
+              1675
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n18",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              374,
+              1675,
+              705,
+              2043
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n20",
+            "label": "Alarm",
+            "role": "button",
+            "bounds": [
+              0,
+              136,
+              243,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n21",
+            "label": "Clock",
+            "role": "button",
+            "bounds": [
+              243,
+              136,
+              487,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n23",
+            "label": "Stopwatch",
+            "role": "button",
+            "bounds": [
+              731,
+              136,
+              975,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          }
+        ]
+      },
+      "destinations": {
+        "n20": "alarm",
+        "n21": "clock",
+        "n23": "stopwatch"
+      }
+    },
+    {
+      "key": "stopwatch",
+      "title": "Stopwatch",
+      "screen": {
+        "schema": "sarthi.screen/v1",
+        "snapshot_id": "m1-1967420",
+        "package": "com.android.deskclock",
+        "ime_visible": false,
+        "elements": [
+          {
+            "id": "n4",
+            "label": "More options",
+            "role": "button",
+            "bounds": [
+              975,
+              146,
+              1080,
+              272
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n19",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              216,
+              861,
+              864,
+              1509
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n20",
+            "label": "Start",
+            "role": "button",
+            "bounds": [
+              466,
+              2085,
+              613,
+              2232
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n21",
+            "label": "Alarm",
+            "role": "button",
+            "bounds": [
+              0,
+              136,
+              243,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n22",
+            "label": "Clock",
+            "role": "button",
+            "bounds": [
+              243,
+              136,
+              487,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n23",
+            "label": "Timer",
+            "role": "button",
+            "bounds": [
+              487,
+              136,
+              731,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          }
+        ]
+      },
+      "destinations": {
+        "n21": "alarm",
+        "n22": "clock",
+        "n23": "timer"
+      }
+    },
+    {
+      "key": "alarm",
+      "title": "Alarm",
+      "screen": {
+        "schema": "sarthi.screen/v1",
+        "snapshot_id": "m1-1968936",
+        "package": "com.android.deskclock",
+        "ime_visible": false,
+        "elements": [
+          {
+            "id": "n4",
+            "label": "More options",
+            "role": "button",
+            "bounds": [
+              975,
+              146,
+              1080,
+              272
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n20",
+            "label": "Add alarm",
+            "role": "button",
+            "bounds": [
+              466,
+              2085,
+              613,
+              2232
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n22",
+            "label": "Clock",
+            "role": "button",
+            "bounds": [
+              243,
+              136,
+              487,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n23",
+            "label": "Timer",
+            "role": "button",
+            "bounds": [
+              487,
+              136,
+              731,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n24",
+            "label": "Stopwatch",
+            "role": "button",
+            "bounds": [
+              731,
+              136,
+              975,
+              325
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n25",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              42,
+              360,
+              401,
+              556
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n26",
+            "label": "",
+            "role": "toggle",
+            "bounds": [
+              912,
+              395,
+              1038,
+              521
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n28",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              911,
+              556,
+              1038,
+              682
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n29",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              42,
+              717,
+              401,
+              913
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n30",
+            "label": "",
+            "role": "toggle",
+            "bounds": [
+              912,
+              752,
+              1038,
+              878
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n32",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              911,
+              913,
+              1038,
+              1039
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          }
+        ]
+      },
+      "destinations": {
+        "n22": "clock",
+        "n23": "timer",
+        "n24": "stopwatch"
+      }
+    },
+    {
+      "key": "settings",
+      "title": "Settings",
+      "screen": {
+        "schema": "sarthi.screen/v1",
+        "snapshot_id": "m1-801802",
+        "package": "com.android.settings",
+        "ime_visible": false,
+        "elements": [
+          {
+            "id": "n3",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              42,
+              157,
+              1038,
+              346
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n10",
+            "label": "Network & internet",
+            "role": "button",
+            "bounds": [
+              0,
+              388,
+              1080,
+              594
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n11",
+            "label": "Connected devices",
+            "role": "button",
+            "bounds": [
+              0,
+              594,
+              1080,
+              842
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n13",
+            "label": "Apps",
+            "role": "button",
+            "bounds": [
+              0,
+              842,
+              1080,
+              1048
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n14",
+            "label": "Notifications",
+            "role": "button",
+            "bounds": [
+              0,
+              1048,
+              1080,
+              1254
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n15",
+            "label": "Sound & vibration",
+            "role": "button",
+            "bounds": [
+              0,
+              1254,
+              1080,
+              1460
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n16",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              0,
+              1460,
+              1080,
+              1666
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n17",
+            "label": "Display",
+            "role": "button",
+            "bounds": [
+              0,
+              1666,
+              1080,
+              1872
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n18",
+            "label": "",
+            "role": "button",
+            "bounds": [
+              0,
+              1872,
+              1080,
+              2120
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          },
+          {
+            "id": "n20",
+            "label": "Storage",
+            "role": "button",
+            "bounds": [
+              0,
+              2120,
+              1080,
+              2274
+            ],
+            "clickable": true,
+            "editable": false,
+            "scrollable": false
+          }
+        ]
+      },
+      "destinations": {}
+    }
+  ],
+  "trace": [
+    {
+      "before": "clock",
+      "after": "timer",
+      "element_id": "n23",
+      "action": "click"
+    },
+    {
+      "before": "timer",
+      "after": "stopwatch",
+      "element_id": "n23",
+      "action": "click"
+    },
+    {
+      "before": "stopwatch",
+      "after": "alarm",
+      "element_id": "n21",
+      "action": "click"
+    }
+  ]
+}

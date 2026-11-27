@@ -34,7 +34,7 @@ class FoundationTests(unittest.TestCase):
     def test_readiness(self):
         self.assertEqual(health()["status"], "ok")
         for key, expected in [("", "key_not_set"), ("your-api-key-here", "key_not_set"), ("example-credential", "adapter_pending")]:
-            with patch.dict("os.environ", {"SARTHI_LLM_API_KEY": key}):
+            with patch.dict("os.environ", {"SARTHI_LLM_API_KEY": key, "SARTHI_OLLAMA_MODEL": ""}):
                 self.assertEqual(status()["planner"], expected)
                 self.assertFalse(status()["live_guidance"])
                 self.assertNotIn(key, status().values())

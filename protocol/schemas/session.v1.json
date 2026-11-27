@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Proposed v1 session envelope",
+  "title": "SARTHI v1 session envelope",
   "type": "object",
   "properties": {
     "version": {

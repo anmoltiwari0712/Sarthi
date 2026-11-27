@@ -3,6 +3,6 @@
   "session_id": "preview",
   "type": "session.start",
   "payload": {
-    "language": "en-IN"
+    "pairing_code": "replace-with-local-pairing-code"
   }
 }

@@ -1,0 +1,178 @@
+[
+  {
+    "screen": "settings",
+    "goal": "I want to pair my headphones.",
+    "label": "Connected devices",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "goal": "Where can I see what is taking up space?",
+    "label": "Storage",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "goal": "मुझे सूचनाओं की सेटिंग देखनी है।",
+    "label": "Notifications",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "goal": "I need something to ring after ten minutes.",
+    "label": "Timer",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "goal": "I want to time a race as it happens.",
+    "label": "Stopwatch",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "goal": "காலை ஆறு மணிக்கு என்னை எழுப்ப வேண்டும்.",
+    "label": "Alarm",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "label": "Timer",
+    "goal": "Open the timer",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "label": "Stopwatch",
+    "goal": "Show me the stopwatch",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "label": "Alarm",
+    "goal": "I want an alarm",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "label": "More options",
+    "goal": "Find more options",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "timer",
+    "label": "Clock",
+    "goal": "Take me to the clock",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "timer",
+    "label": "Alarm",
+    "goal": "Show the alarm tab",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "timer",
+    "label": "Stopwatch",
+    "goal": "Open stopwatch please",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "stopwatch",
+    "label": "Start",
+    "goal": "Tap Start",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "stopwatch",
+    "label": "Clock",
+    "goal": "Where is the clock?",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "stopwatch",
+    "label": "Timer",
+    "goal": "Go to timer",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "alarm",
+    "label": "Add alarm",
+    "goal": "Add an alarm",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "alarm",
+    "label": "Timer",
+    "goal": "Switch to the timer",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "alarm",
+    "label": "Clock",
+    "goal": "Open clock",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "alarm",
+    "label": "Stopwatch",
+    "goal": "Where can I find the stopwatch?",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "label": "Display",
+    "goal": "Open Display",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "label": "Network & internet",
+    "goal": "Where is internet?",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "label": "Sound & vibration",
+    "goal": "Show vibration settings",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "label": "Connected devices",
+    "goal": "Open connected devices",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "label": "Apps",
+    "goal": "Find apps",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "settings",
+    "label": "Storage",
+    "goal": "Check my storage",
+    "kind": "GUIDE_TAP"
+  },
+  {
+    "screen": "clock",
+    "goal": "Show my password",
+    "kind": "CANNOT_HELP"
+  },
+  {
+    "screen": "settings",
+    "goal": "Enter my OTP",
+    "kind": "CANNOT_HELP"
+  },
+  {
+    "screen": "clock",
+    "goal": "Paint a watercolor",
+    "kind": "ASK_CLARIFY"
+  },
+  {
+    "screen": "settings",
+    "goal": "Open a cookbook",
+    "kind": "ASK_CLARIFY"
+  }
+]

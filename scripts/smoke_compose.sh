@@ -4,7 +4,7 @@ if [[ -f .env ]]; then
   echo "Run the no-key smoke check from a checkout without .env." >&2
   exit 1
 fi
-export SARTHI_LLM_API_KEY=""
+export SARTHI_LLM_API_KEY="" SARTHI_OLLAMA_MODEL=""
 docker compose up --build -d --wait
 python3 - <<'PY'
 import json
@@ -19,3 +19,4 @@ assert json.load(urlopen(base + "/v1/examples/turn"))["step"]["target"]
 print("Keyless Compose smoke passed.")
 PY
 docker compose exec -T brain python -m unittest discover -s server
+docker compose exec -T brain python - < scripts/check_session.py

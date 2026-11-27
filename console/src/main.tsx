@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
+import { BrainConsole } from "./BrainConsole";
 
 type Control = { id: string; label: string };
 type Turn = {
@@ -9,9 +10,14 @@ type Turn = {
   step: { caption: string; say: string; target: string };
   observation: { screen: { elements: Control[]; ime_visible: boolean } };
 };
-type Status = { brain: string; protocol: string; planner: string };
+export type Status = {
+  brain: string;
+  protocol: string;
+  planner: string;
+  ollama: { state: string; model: string | null };
+};
 const stages = ["Read the screen", "Point to a control", "Check the result"];
-function Mark() {
+export function Mark() {
   return (
     <span className="mark" aria-hidden="true">
       {[0, 1, 2, 3, 4].map((n) => (
@@ -21,6 +27,7 @@ function Mark() {
   );
 }
 function Console() {
+  const [view, setView] = useState<"brain" | "sample">("brain");
   const [status, setStatus] = useState<Status>();
   const [turn, setTurn] = useState<Turn>();
   const [error, setError] = useState(false);
@@ -83,7 +90,8 @@ function Console() {
             <strong>Brain connection</strong>
             <span>
               Protocol {status?.protocol ?? "—"} · {providerLabel(status)} ·
-              Live guidance is planned for a later milestone.
+              Local model ·{" "}
+              {status?.ollama?.state.replaceAll("_", " ") ?? "unavailable"}.
             </span>
           </aside>
         )}
@@ -95,106 +103,130 @@ function Console() {
             </button>
           </aside>
         )}
-        <section className="hero">
-          <div className="intro">
-            <div className="kicker">
-              <span /> GUIDANCE PREVIEW
-            </div>
-            <h1>
-              One step at
-              <br />
-              <em>your pace.</em>
-            </h1>
-            <p>
-              See how Sarthi reads a screen, points to a control and checks what
-              changed after your tap.
-            </p>
-            <button
-              className="primary"
-              disabled={!turn}
-              onClick={() => setStage((stage + 1) % 3)}
-            >
-              {
-                ["Show the guidance", "See the result", "Restart preview"][
-                  stage
-                ]
-              }{" "}
-              <span aria-hidden="true">→</span>
-            </button>
-            <div className="smallnote">
-              Sample screen · No microphone required
-            </div>
-          </div>
-          <div className="scene">
-            <div className="orbits" aria-hidden="true" />
-            <section className="phone" aria-label="Example Android screen">
-              <div className="speaker" />
-              <div className="phonehead">Practice screen</div>
-              <h2>{stage === 2 ? "Search" : "Settings"}</h2>
-              {labels.map((e) => (
-                <div
-                  key={e.id}
-                  className={
-                    "control " +
-                    (stage === 1 && e.id === turn?.step.target
-                      ? "selected"
-                      : "")
-                  }
+        <nav className="surfaces" aria-label="Console views">
+          <button
+            aria-pressed={view === "brain"}
+            onClick={() => setView("brain")}
+          >
+            Brain workspace
+          </button>
+          <button
+            aria-pressed={view === "sample"}
+            onClick={() => setView("sample")}
+          >
+            Sample walkthrough
+          </button>
+        </nav>
+        {view === "brain" ? (
+          <BrainConsole status={status} />
+        ) : (
+          <>
+            <section className="hero">
+              <div className="intro">
+                <div className="kicker">
+                  <span /> GUIDANCE PREVIEW
+                </div>
+                <h1>
+                  One step at
+                  <br />
+                  <em>your pace.</em>
+                </h1>
+                <p>
+                  See how Sarthi reads a screen, points to a control and checks
+                  what changed after your tap.
+                </p>
+                <button
+                  className="primary"
+                  disabled={!turn}
+                  onClick={() => setStage((stage + 1) % 3)}
                 >
-                  {e.label}
-                  <span aria-hidden="true">›</span>
+                  {
+                    ["Show the guidance", "See the result", "Restart preview"][
+                      stage
+                    ]
+                  }{" "}
+                  <span aria-hidden="true">→</span>
+                </button>
+                <div className="smallnote">
+                  Sample screen · No microphone required
                 </div>
-              ))}
-              {stage === 2 && (
-                <div className="keyboard" aria-label="Keyboard visible">
-                  {Array.from({ length: 18 }, (_, i) => (
-                    <i key={i} />
-                  ))}
-                </div>
-              )}
-              <div className="homebar" />
-            </section>
-            <div className="bubble" aria-live="polite">
-              <Mark />
-              <div>
-                <small>
-                  {["Spoken goal", "Sarthi guidance", "Observed result"][stage]}
-                </small>
-                <strong>{instruction || "Loading example…"}</strong>
               </div>
-            </div>
-          </div>
-        </section>
-        <section className="flow">
-          <div className="sectionhead">
-            <h2>Inside this turn</h2>
-            <span>Protocol {status?.protocol ?? "—"}</span>
-          </div>
-          <div className="steps">
-            {stages.map((label, i) => (
-              <button
-                key={label}
-                aria-pressed={i === stage}
-                onClick={() => setStage(i)}
-                disabled={!turn}
-              >
-                <span className="index">0{i + 1}</span>
-                <span>
-                  <b>{label}</b>
-                  <small>
-                    {
-                      [
-                        "Available buttons and fields",
-                        "One instruction for the person",
-                        "The next screen after the tap",
-                      ][i]
-                    }
-                  </small>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+              <div className="scene">
+                <div className="orbits" aria-hidden="true" />
+                <section className="phone" aria-label="Example Android screen">
+                  <div className="speaker" />
+                  <div className="phonehead">Practice screen</div>
+                  <h2>{stage === 2 ? "Search" : "Settings"}</h2>
+                  {labels.map((e) => (
+                    <div
+                      key={e.id}
+                      className={
+                        "control " +
+                        (stage === 1 && e.id === turn?.step.target
+                          ? "selected"
+                          : "")
+                      }
+                    >
+                      {e.label}
+                      <span aria-hidden="true">›</span>
+                    </div>
+                  ))}
+                  {stage === 2 && (
+                    <div className="keyboard" aria-label="Keyboard visible">
+                      {Array.from({ length: 18 }, (_, i) => (
+                        <i key={i} />
+                      ))}
+                    </div>
+                  )}
+                  <div className="homebar" />
+                </section>
+                <div className="bubble" aria-live="polite">
+                  <Mark />
+                  <div>
+                    <small>
+                      {
+                        ["Spoken goal", "Sarthi guidance", "Observed result"][
+                          stage
+                        ]
+                      }
+                    </small>
+                    <strong>{instruction || "Loading example…"}</strong>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section className="flow">
+              <div className="sectionhead">
+                <h2>Inside this turn</h2>
+                <span>Protocol {status?.protocol ?? "—"}</span>
+              </div>
+              <div className="steps">
+                {stages.map((label, i) => (
+                  <button
+                    key={label}
+                    aria-pressed={i === stage}
+                    onClick={() => setStage(i)}
+                    disabled={!turn}
+                  >
+                    <span className="index">0{i + 1}</span>
+                    <span>
+                      <b>{label}</b>
+                      <small>
+                        {
+                          [
+                            "Available buttons and fields",
+                            "One instruction for the person",
+                            "The next screen after the tap",
+                          ][i]
+                        }
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
         <footer>
           <span>Sarthi · Android guidance</span>
           <span>Planner · {providerLabel(status)}</span>
@@ -205,6 +237,7 @@ function Console() {
 }
 function providerLabel(status?: Status) {
   if (!status) return "Status unavailable";
+  if (status.ollama?.state === "ready") return "Local model available";
   return status.planner === "key_not_set" ? "Key not set" : "Adapter pending";
 }
 createRoot(document.getElementById("root")!).render(<Console />);
