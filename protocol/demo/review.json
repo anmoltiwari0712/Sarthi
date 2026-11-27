@@ -724,6 +724,20 @@
         ]
       },
       "destinations": {}
+    },
+    {
+      "key": "privacy",
+      "title": "Privacy check",
+      "synthetic": true,
+      "screen": {
+        "schema": "sarthi.screen/v1",
+        "snapshot_id": "synthetic-private",
+        "package": "example.practice",
+        "sensitive": true,
+        "ime_visible": false,
+        "elements": []
+      },
+      "destinations": {}
     }
   ],
   "trace": [

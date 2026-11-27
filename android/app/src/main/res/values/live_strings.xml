@@ -24,4 +24,10 @@
     <string name="live_practiced">Practice complete</string>
     <string name="live_private">Sarthi paused to protect private information.</string>
     <string name="live_pick_app">Open the app you want help with. Swipe up to see your apps.</string>
+    <string name="live_reply">Reply</string>
+    <string name="live_number">Choose a number or say the option name.</string>
+    <string name="live_pending">You tapped the target. Waiting for the screen to change.</string>
+    <string name="live_remind_one">Take your time.</string>
+    <string name="live_remind_two">Repeat is available whenever you need it.</string>
+    <string name="live_blank">I can’t read this screen. You can go back or stop.</string>
 </resources>

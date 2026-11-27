@@ -167,3 +167,53 @@ class BrainTests(unittest.TestCase):
         for index, element in enumerate(self.request.screen.elements):
             element.id = f"fresh-{index}"
         self.assertEqual(plan(self.request).step.target, "fresh-2")
+
+    def test_wrong_app_and_return_use_actual_origin(self):
+        state = Session()
+        first = state.turn(self.request, None)["step"]
+        away = self.request.screen.model_copy(update={"package":"other", "snapshot_id":"away"})
+        reply = state.observe(Observation(after_step=first["step_id"], screen=away), None)
+        self.assertEqual((reply["verdict"], reply["step"]["kind"]), ("LEFT_APP", "GUIDE_BACK"))
+        reply = state.observe(Observation(after_step=reply["step"]["step_id"], screen=self.request.screen), None)
+        self.assertEqual((reply["verdict"], reply["step"]["target"]), ("EXPECTED_MET", "n1"))
+
+    def test_unrelated_change_pending_tap_and_dialog(self):
+        for snapshot, action, expected in [("changed",None,"UNEXPECTED_SAME_APP"),
+                                          ("pending",{"type":"click","element_id":"n1"},"TAPPED_TARGET_PENDING"),
+                                          ("dialog",None,"INTERRUPTION")]:
+            state = Session()
+            first = state.turn(self.request, None)["step"]
+            fresh = self.request.screen.model_copy(deep=True)
+            fresh.snapshot_id = snapshot
+            if snapshot == "changed":
+                fresh.elements = fresh.elements[1:]
+            fresh.dialog = snapshot == "dialog"
+            reply = state.observe(Observation(after_step=first["step_id"], screen=fresh, user_action=action), None)
+            self.assertEqual(reply["verdict"], expected)
+            if snapshot == "pending":
+                fresh.elements = fresh.elements[1:]
+                fresh.snapshot_id = "settled"
+                self.assertEqual(state.observe(Observation(after_step=first["step_id"], screen=fresh),None)["verdict"],"EXPECTED_MET")
+            if snapshot == "dialog":
+                self.assertEqual(reply["step"]["kind"], "WAIT")
+
+    def test_numbered_session_choices_reject_replay(self):
+        self.request.screen.elements[1].label = "Search"
+        state = Session()
+        first = state.turn(self.request,None)["step"]
+        payload = {"step_id":first["step_id"], "snapshot_id":first["snapshot_id"], "selected_id":"n2"}
+        self.assertIn("2. Search", first["caption"])
+        self.assertEqual(state.choice(payload)["step"]["target"], "n2")
+        with self.assertRaises(ValueError):
+            state.choice(payload)
+
+    def test_privacy_and_empty_tree_during_recovery(self):
+        provider = TestProvider()
+        for private in (True, False):
+            state = Session()
+            first = state.turn(self.request,None)["step"]
+            fresh = self.request.screen.model_copy(update={"snapshot_id":"new","sensitive":private,"elements":[]})
+            state.request.mode = "ollama"
+            reply = state.observe(Observation(after_step=first["step_id"],screen=fresh),provider)
+            self.assertEqual(reply["detail"],"sensitive" if private else "unreadable")
+        self.assertFalse(provider.calls)

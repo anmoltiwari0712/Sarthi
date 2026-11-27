@@ -4,6 +4,7 @@ import type { Status } from "./main";
 type Control = { id: string; label: string; role: string; clickable: boolean };
 type Screen = { snapshot_id: string; package: string; elements: Control[] };
 type Capture = {
+  synthetic?: boolean;
   key: string;
   title: string;
   screen: Screen;
@@ -279,7 +280,7 @@ export function BrainConsole({ status }: { status?: Status }) {
               </p>
               <div className="options">
                 <label>
-                  Recorded screen
+                  Practice screen
                   <select
                     value={screenKey}
                     onChange={(e) => {
@@ -405,7 +406,7 @@ export function BrainConsole({ status }: { status?: Status }) {
           <div className="orbits" aria-hidden="true" />
           <section className="livephone" aria-label="Recorded Android controls">
             <div className="speaker" />
-            <small>Android · captured screen</small>
+            <small>{capture?.synthetic ? "Synthetic privacy test" : "Android · captured screen"}</small>
             <h2>{capture?.title ?? "Loading…"}</h2>
             <div className="capturecontrols" ref={controlList}>
               {capture?.screen.elements

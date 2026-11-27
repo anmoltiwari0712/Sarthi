@@ -6,6 +6,7 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/guide_access"/>
         </service>
+        <activity android:name=".GuideReply" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="in.sarthi.guide.reply"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

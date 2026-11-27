@@ -24,4 +24,10 @@
     <string name="live_practiced">अभ्यास पूरा हुआ</string>
     <string name="live_private">गोपनीय जानकारी की सुरक्षा के लिए सारथी रुक गया।</string>
     <string name="live_pick_app">जिस ऐप में सहायता चाहिए उसे खोलें। सभी ऐप देखने के लिए ऊपर स्वाइप करें।</string>
+    <string name="live_reply">जवाब दें</string>
+    <string name="live_number">नंबर या विकल्प का नाम चुनें।</string>
+    <string name="live_pending">आपने विकल्प चुना। स्क्रीन बदलने की प्रतीक्षा है।</string>
+    <string name="live_remind_one">आराम से करें।</string>
+    <string name="live_remind_two">निर्देश फिर सुनने के लिए दोहराएँ चुनें।</string>
+    <string name="live_blank">यह स्क्रीन पढ़ी नहीं जा सकती। पीछे जाएँ या रोकें।</string>
 </resources>

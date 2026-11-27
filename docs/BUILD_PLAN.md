@@ -36,9 +36,11 @@ Emulator review and its remaining physical-phone and speech checks are recorded 
 
 ## M4 · Recovery, choices and honest limits · Nov 29
 
-- [ ] Handle an unexpected app, an unexpected page, a pending tap, a dialog and an unchanged screen. Build numbered choices, low-confidence clarification, loop breaking and user-confirmed completion.
-- [ ] Exercise a stale target, blank accessibility tree, lost connection and sensitive screen. Verify sensitive content never reaches the provider. Verify two reminders at most after 30 and 75 seconds. Save a redacted replay of a real recovery.
+- [x] Handle an unexpected app, an unexpected page, a pending tap, a dialog and an unchanged screen. Build numbered choices, low-confidence clarification, loop breaking and user-confirmed completion.
+- [x] Exercise a stale target, blank accessibility tree, lost connection and sensitive screen. Verify sensitive content never reaches the provider. Verify two reminders at most after 30 and 75 seconds. Save a redacted replay of a real recovery.
 - **Launch and stop:** Let the owner deliberately open the wrong app and observe the response. Then show a choice and a safe synthetic sensitive-screen test. Collect the owner’s feedback on wording and pacing.
+
+[M4 emulator recording and test scope](evidence/m4/REPORT.md).
 
 ## M5 · Language and product-quality UI · Nov 29
 

@@ -54,7 +54,7 @@ def validate(proposal, elements):
     return proposal
 
 
-def plan(request: Plan, provider=None) -> Decision:
+def plan(request: Plan, provider=None, *, recovery=None) -> Decision:
     start = time.monotonic()
     source, detail, attempts = "policy", "", 0
     elements = []
@@ -62,6 +62,16 @@ def plan(request: Plan, provider=None) -> Decision:
         proposal, detail = Suggestion(kind="CANNOT_HELP"), "sensitive"
     elif request.screen.hidden or not (elements := controls(request.screen)):
         proposal, detail = Suggestion(kind="CANNOT_HELP"), "unreadable"
+    elif request.screen.dialog:
+        proposal, detail = Suggestion(kind="WAIT"), "dialog"
+    elif recovery in ("LEFT_APP", "UNEXPECTED_SAME_APP"):
+        predicate = "package_changed" if recovery == "LEFT_APP" else "screen_changed"
+        proposal = Suggestion(kind="GUIDE_BACK", expect=Expect(predicate=predicate))
+        detail = "wrong_app" if recovery == "LEFT_APP" else "wrong_page"
+    elif recovery == "return_app":
+        proposal, detail = Suggestion(kind="WAIT"), "return_app"
+    elif recovery == "unresolved":
+        proposal, detail = Suggestion(kind="ASK_CLARIFY"), "repeated_failure"
     else:
         goal = clean(request.goal)
         # A provider sees only bounded, redacted action history.
@@ -87,6 +97,20 @@ def plan(request: Plan, provider=None) -> Decision:
             if len(history) >= 2 and all(h["label"] == label and h["verdict"] in ("LEFT_APP", "UNEXPECTED_SAME_APP")
                                          for h in history[-2:]):
                 proposal, detail = Suggestion(kind="ASK_CLARIFY"), "repeated_failure"
+            else:
+                duplicates = [e.id for e in elements if e.label.casefold() == label.casefold()
+                              and getattr(e, CAPABILITIES[proposal.kind])]
+                if len(duplicates) > 1:
+                    proposal = Suggestion(kind="ASK_CHOICE", choices=duplicates[:3])
+                    detail = "ambiguous_label"
+        literal = match(goal, elements)
+        if proposal.kind == "ASK_CLARIFY" and detail != "repeated_failure" and literal.target:
+            candidate = next(e for e in elements if e.id == literal.target)
+            if tokens(candidate.label) and tokens(candidate.label) <= tokens(goal):
+                proposal, source, detail = literal, "keyless", "explicit_label"
+        if literal.kind == "ASK_CHOICE" and detail != "repeated_failure" and (proposal.kind == "ASK_CLARIFY" or
+                proposal.kind in CAPABILITIES and proposal.target in literal.choices):
+            proposal, detail = literal, "ambiguous_label"
     say = instruction(proposal, elements, request.language, detail)
     step = Step(**proposal.model_dump(), step_id=uuid4().hex, snapshot_id=request.screen.snapshot_id,
                 caption=say, say=say)

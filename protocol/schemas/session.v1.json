@@ -14,6 +14,7 @@
       "enum": [
         "session.start",
         "turn",
+        "choice",
         "observation",
         "command",
         "session.end",

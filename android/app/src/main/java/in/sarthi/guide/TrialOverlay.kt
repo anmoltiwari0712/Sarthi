@@ -11,13 +11,23 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
     private val ink = Color.rgb(35, 62, 44)
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
     private val ring = object : View(context) {
+        var badges: List<Rect> = emptyList()
         var box: Rect? = null
         val location = IntArray(2)
         val rect = RectF()
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         override fun onDraw(canvas: Canvas) {
-            val target = box ?: return
             getLocationOnScreen(location)
+            for ((index, bounds) in badges.withIndex()) {
+                val x = (bounds.left + dp(13) - location[0]).toFloat()
+                val y = (bounds.centerY() - location[1]).toFloat()
+                stroke.style = Paint.Style.FILL; stroke.color = ink
+                canvas.drawCircle(x, y, dp(12).toFloat(), stroke)
+                stroke.color = Color.WHITE; stroke.textAlign = Paint.Align.CENTER; stroke.textSize = dp(15).toFloat()
+                canvas.drawText((index + 1).toString(), x, y - (stroke.ascent() + stroke.descent()) / 2, stroke)
+            }
+            stroke.style = Paint.Style.STROKE
+            val target = box ?: return
             rect.set(target)
             rect.offset(-location[0].toFloat(), -location[1].toFloat())
             rect.inset(dp(4).toFloat(), dp(4).toFloat())
@@ -49,12 +59,14 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or extra, PixelFormat.TRANSLUCENT)
     private val panelParams = params(minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(20)), -2, 0).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(12) }
     val imeVisible get() = panel.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
-    fun show(box: Rect?, text: String) {
+    fun show(box: Rect?, text: String, badges: List<Rect> = emptyList()) {
+        if (badges != ring.badges) { ring.badges = badges; ring.invalidate() }
         if (!ring.isAttachedToWindow) windows.addView(ring, params(-1, -1,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN))
         val height = windows.currentWindowMetrics.bounds.height()
-        val gravity = if (box == null) panelParams.gravity else
-            (if (box.centerY() > height / 2) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
+        val focus = box ?: badges.maxByOrNull { it.bottom }
+        val gravity = if (focus == null) panelParams.gravity else
+            (if (focus.centerY() > height / 2) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
         val moved = panelParams.gravity != gravity
         panelParams.gravity = gravity
         if (caption.text.toString() != text) caption.text = text

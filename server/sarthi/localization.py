@@ -27,12 +27,24 @@ MESSAGES = {
 }
 
 
+DETAILS = {
+    "return_app": ["Open recent apps and return to the app you were using.", "हाल के ऐप खोलें और पिछले ऐप पर लौटें।", "சமீபத்திய செயலிகளைத் திறந்து முந்தைய செயலிக்குத் திரும்புங்கள்."],
+    "wrong_app": ["Another app opened. Go back to the previous app.", "दूसरा ऐप खुला है। पिछले ऐप पर लौटें।", "வேறொரு செயலி திறந்துள்ளது. முந்தைய செயலிக்குத் திரும்புங்கள்."],
+    "wrong_page": ["A different screen opened. Go back one screen.", "अलग स्क्रीन खुली है। एक स्क्रीन पीछे जाएँ।", "வேறொரு திரை திறந்துள்ளது. ஒரு திரை பின்னால் செல்லுங்கள்."],
+    "dialog": ["A dialog is open. Read it and decide how to continue.", "एक संवाद खुला है। उसे पढ़कर स्वयं विकल्प चुनें।", "ஒரு உரையாடல் திறந்துள்ளது. படித்துவிட்டு உங்கள் விருப்பத்தைத் தேர்ந்தெடுக்கவும்."],
+    "unreadable": ["I can’t see a labelled control here. You can go back or stop.", "यहाँ कोई नाम वाला विकल्प नहीं दिख रहा। पीछे जाएँ या रोकें।", "பெயருள்ள கட்டுப்பாடு தெரியவில்லை. பின்னால் செல்லலாம் அல்லது நிறுத்தலாம்."],
+    "repeated_failure": ["Let’s try again. What would you like to do from this screen?", "फिर से कोशिश करें। इस स्क्रीन पर आप क्या करना चाहते हैं?", "மீண்டும் முயற்சிக்கலாம். இந்தத் திரையில் என்ன செய்ய விரும்புகிறீர்கள்?"],
+}
+
+
 def instruction(proposal, elements, language, detail):
+    if detail in DETAILS:
+        return DETAILS[detail][("en-IN", "hi-IN", "ta-IN").index(language)]
     labels = {e.id: e.label for e in elements}
     texts = MESSAGES[language.split("-")[0]]
     text = texts["sensitive" if detail == "sensitive" else proposal.kind]
     if proposal.target:
         return text.format(labels[proposal.target])
     if proposal.choices:
-        return text.format(" / ".join(labels[i] for i in proposal.choices))
+        return text.format(" / ".join(f"{n}. {labels[i]}" for n, i in enumerate(proposal.choices, 1)))
     return text

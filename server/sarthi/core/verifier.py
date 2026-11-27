@@ -16,7 +16,7 @@ def verify(turn: Verify) -> str:
     exp = step.expect
     if old.package != fresh.package and not (exp and exp.predicate == "package_changed" and exp.value):
         return "LEFT_APP"
-    if fresh.dialog and not old.dialog:
+    if fresh.dialog:
         return "INTERRUPTION"
     if action and step.target and action.element_id is not None and action.element_id != step.target:
         return "UNEXPECTED_SAME_APP"
@@ -25,6 +25,9 @@ def verify(turn: Verify) -> str:
     if action and gesture.get(step.kind) != action.type:
         return "UNEXPECTED_SAME_APP"
     changed = fingerprint(old) != fingerprint(fresh)
+    if exp and exp.predicate == "screen_changed" and step.target and changed:
+        if not action or action.element_id != step.target:
+            return "UNEXPECTED_SAME_APP"
     if exp:
         focus = lambda screen: any(e.editable and e.focused for e in screen.elements)
         previous, current = {"screen_changed": (False, changed),

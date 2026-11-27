@@ -24,4 +24,10 @@
     <string name="live_practiced">பயிற்சி முடிந்தது</string>
     <string name="live_private">தனிப்பட்ட தகவலைப் பாதுகாக்க சாரதி நிறுத்தப்பட்டது.</string>
     <string name="live_pick_app">உதவி தேவைப்படும் செயலியைத் திறக்கவும். செயலிகளைக் காண மேலே ஸ்வைப் செய்யவும்.</string>
+    <string name="live_reply">பதில்</string>
+    <string name="live_number">எண் அல்லது பெயரைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="live_pending">தட்டிவிட்டீர்கள். திரை மாறக் காத்திருக்கிறது.</string>
+    <string name="live_remind_one">நிதானமாகச் செய்யுங்கள்.</string>
+    <string name="live_remind_two">மீண்டும் கேட்க மீண்டும் என்பதைத் தட்டுங்கள்.</string>
+    <string name="live_blank">இந்தத் திரையைப் படிக்க இயலவில்லை. பின்னால் செல்லலாம் அல்லது நிறுத்தலாம்.</string>
 </resources>

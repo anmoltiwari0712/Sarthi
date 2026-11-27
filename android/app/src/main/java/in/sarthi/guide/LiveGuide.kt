@@ -45,15 +45,26 @@ class LiveGuide : AccessibilityService() {
     private var step: JSONObject? = null
     private var gesture: JSONObject? = null
     private var launcher: String? = null
+    private val reminders = Reminders()
+    private var dialogWindow: Int? = null
+    private var dialog = false
+    internal var awaitingReply: String? = null
+        private set
+    private var returnFromReply = false
+    private var replyText = ""
+    private var replyIndex: Int? = null
+    private var replyStep = ""
     private var entered = false
     private val tick = object : Runnable {
         override fun run() { if (goal.isNotEmpty()) { sample(); if (goal.isNotEmpty()) handler.postDelayed(this, 250) } }
     }
     override fun onServiceConnected() { instance = this }
+    private fun privateGoal(input: String) = input.isBlank() || cleanLabel(input.take(64)).isBlank() ||
+            Regex("password|passcode|\\botp\\b|\\bpin\\b|payment|\\bupi\\b|banking|cvv|ओटीपी|கடவுச்சொல்|[@]|\\d{4,}", RegexOption.IGNORE_CASE).containsMatchIn(input)
+
     internal fun begin(input: String, tag: String, fromHome: Boolean): Boolean {
         stopGuide()
-        if (input.isBlank() || cleanLabel(input.take(64)).isBlank() ||
-            Regex("password|passcode|\\botp\\b|\\bpin\\b|payment|\\bupi\\b|banking|cvv|ओटीपी|கடவுச்சொல்|[@]|\\d{4,}", RegexOption.IGNORE_CASE).containsMatchIn(input)) return false
+        if (privateGoal(input)) return false
         goal = input.trim().take(500)
         launcher = if (fromHome) packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName else null
         language = tag
@@ -78,11 +89,53 @@ class LiveGuide : AccessibilityService() {
         overlay?.close()
         fun action(id: Int, call: () -> Unit) = local.getString(id) to call
         val buttons = if (confirming) listOf(action(R.string.live_yes, ::stopGuide), action(R.string.live_continue) {
-            confirming = false; step = null; sent = -1; panel()
-        }) else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { voice?.setSpeechRate(.72f); speak() },
+            confirming = false
+            val current = step
+            if (current?.optString("kind") == "CHECK_SUCCESS" && current.optString("snapshot_id") == snapshot.toString()) {
+                pending = true
+                connection?.send("command", JSONObject().put("command","continue").put("step_id",current.getString("step_id")))
+            } else { step = null; sent = -1 }
+            panel()
+        }) else if (choices().isNotEmpty() || step?.optString("kind") == "ASK_CLARIFY") {
+            choices().indices.map { index -> (index + 1).toString() to { select(index) } } +
+                listOf(action(R.string.live_reply, ::openReply), action(R.string.live_stop, ::stopGuide))
+        } else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { voice?.setSpeechRate(.72f); speak() },
             action(R.string.live_back) { caption = local.getString(R.string.live_back_hint); speak(); render() },
             action(R.string.live_done, ::confirm), action(R.string.live_stop, ::stopGuide))
         overlay = TrialOverlay(this, buttons)
+    }
+    private fun choices(): List<String> {
+        val ids = step?.optJSONArray("choices") ?: return emptyList()
+        return (0 until ids.length()).map { ids.getString(it) }
+    }
+    private fun select(index: Int) {
+        val current = step ?: return
+        val selected = choices().getOrNull(index) ?: return
+        if (pending || !ready || current.optString("snapshot_id") != snapshot.toString()) return
+        pending = true
+        connection?.send("choice", JSONObject().put("step_id",current.getString("step_id"))
+            .put("snapshot_id", snapshot.toString()).put("selected_id", selected))
+    }
+    private fun openReply() {
+        val current = step ?: return
+        if (pending || current.optString("snapshot_id") != snapshot.toString()) return
+        awaitingReply = current.getString("step_id")
+        voice?.stop(); overlay?.close()
+        val labels = choices().map { id -> controls.first { it.id == id }.label }
+        startActivity(Intent(this, GuideReply::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("step", awaitingReply).putExtra("language",language).putExtra("caption",caption)
+            .putStringArrayListExtra("labels",ArrayList(labels)))
+    }
+    internal fun reply(id: String, text: String, index: Int?) {
+        if (awaitingReply != id) return
+        if (index == null && privateGoal(text)) {
+            Toast.makeText(this, local.getString(R.string.live_private), Toast.LENGTH_LONG).show()
+            stopGuide(); return
+        }
+        replyStep = id; replyText = text; replyIndex = index
+    }
+    internal fun closeReply(id: String) {
+        if (awaitingReply == id) { awaitingReply = null; returnFromReply = true }
     }
     private fun confirm() {
         confirming = true
@@ -113,11 +166,14 @@ class LiveGuide : AccessibilityService() {
                 Log.i("SarthiLive", "reply verdict=" + data.optString("verdict","initial") + " source=" + data.optString("provider","waiting"))
                 val next = data.optJSONObject("step")
                 if (next == null) {
+                    if (data.optString("verdict") == "TAPPED_TARGET_PENDING") caption = local.getString(R.string.live_pending)
                     if (step?.optString("snapshot_id") != snapshot.toString()) step = null
                     return
                 }
                 if (next.optString("snapshot_id") != snapshot.toString() || confirming) { step = null; sent = -1; return }
                 step = next
+                reminders.reset(SystemClock.elapsedRealtime())
+                panel()
                 caption = next.getString("caption")
                 if (next.optString("kind") == "CHECK_SUCCESS") confirm() else { render(); speak() }
             }
@@ -126,11 +182,18 @@ class LiveGuide : AccessibilityService() {
     private fun sample() {
         val now = SystemClock.elapsedRealtime()
         if (now - started > 30 * 60_000 || getSystemService(KeyguardManager::class.java).isKeyguardLocked) { stopGuide(); return }
+        if (awaitingReply != null) return
         val root = rootInActiveWindow
         val app = root?.packageName?.toString().orEmpty()
+        if (entered && root == null) {
+            voice?.stop()
+            step = null; sent = -1
+            overlay?.show(null, local.getString(R.string.live_blank))
+            return
+        }
         if (root == null || app.isBlank() || app == packageName) {
             overlay?.close()
-            if (entered && app == packageName) stopGuide()
+            if (entered && app == packageName && !returnFromReply) stopGuide()
             return
         }
         entered = true
@@ -149,14 +212,34 @@ class LiveGuide : AccessibilityService() {
         }
         val visible = fresh.controls.filter { it.label.isNotBlank() }
         val keyboard = overlay?.imeVisible == true
-        if (app != pkg || controls != visible || ime != keyboard) {
+        val hasDialog = root.windowId == dialogWindow || app.endsWith(".permissioncontroller")
+        if (app != pkg || controls != visible || ime != keyboard || dialog != hasDialog) {
+            dialog = hasDialog; reminders.reset(now)
             snapshot++; controls = visible; pkg = app; ime = keyboard; lastChange = now
             voice?.stop()
             if (!confirming) caption = local.getString(R.string.live_wait)
         }
+        if (returnFromReply) {
+            returnFromReply = false
+            if (replyStep.isNotEmpty() && step?.optString("step_id") == replyStep &&
+                step?.optString("snapshot_id") == snapshot.toString()) {
+                val index = replyIndex
+                if (index != null) select(index) else { goal = replyText; step = null; sent = -1; panel() }
+            }
+            replyText = ""; replyStep = ""; replyIndex = null
+        }
         if (!ready && now >= retryAt) connect()
         render()
         if (!ready || pending || confirming || now - lastChange < 450) return
+        if (sent == snapshot && gesture == null && step?.optString("kind")?.startsWith("GUIDE_") == true &&
+            caption != local.getString(R.string.live_pending)) {
+            val reminder = reminders.next(now)
+            if (reminder > 0) {
+                val hint = local.getString(if (reminder == 1) R.string.live_remind_one else R.string.live_remind_two)
+                caption = hint + " " + step!!.getString("caption")
+                speak(); render()
+            }
+        }
         if (step == null || sent != snapshot || gesture != null) {
             val screen = currentScreen()
             val previous = step
@@ -175,15 +258,20 @@ class LiveGuide : AccessibilityService() {
             .put("clickable",e.clickable).put("editable",e.editable).put("scrollable",e.scrollable)
             .put("bounds",JSONArray(listOf(e.box.left,e.box.top,e.box.right,e.box.bottom))))
         return JSONObject().put("schema","sarthi.screen/v1").put("snapshot_id",snapshot.toString())
-            .put("package",pkg).put("ime_visible",ime).put("elements",elements)
+            .put("package",pkg).put("dialog",dialog).put("ime_visible",ime).put("elements",elements)
     }
     private fun render() {
         if (!entered) return
         val target = step?.takeIf { !confirming && it.optString("snapshot_id") == snapshot.toString() }?.optString("target")
-        overlay?.show(controls.firstOrNull { it.id == target }?.box, caption)
+        val badges = if (!confirming && step?.optString("snapshot_id") == snapshot.toString())
+            choices().mapNotNull { id -> controls.find { it.id == id }?.box } else emptyList()
+        overlay?.show(controls.firstOrNull { it.id == target }?.box, caption, badges)
     }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (goal.isEmpty() || event == null || event.packageName?.toString() != pkg) return
+        if (goal.isEmpty() || event == null || awaitingReply != null) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() != packageName)
+            dialogWindow = event.windowId.takeIf { event.className?.toString()?.contains("Dialog", ignoreCase = true) == true }
+        if (event.packageName?.toString() != pkg) return
         val kind = when(event.eventType) {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> "click"
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> "scroll"
@@ -202,6 +290,7 @@ class LiveGuide : AccessibilityService() {
     internal fun stopGuide() {
         handler.removeCallbacks(tick); connection?.close(); connection = null
         overlay?.close(); overlay = null; voice?.stop(); voice?.shutdown(); voice = null
+        awaitingReply = null; returnFromReply = false; replyText = ""; replyIndex = null; replyStep = ""; dialogWindow = null; dialog = false
         goal = ""; caption = ""; controls = emptyList(); pkg = ""; step = null; gesture = null
         entered = false; confirming = false; ready = false; pending = false; canSpeak = false
     }

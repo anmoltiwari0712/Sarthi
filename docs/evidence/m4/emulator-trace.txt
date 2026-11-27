@@ -1,0 +1,7 @@
+11-28 01:57:47.406  2032  2032 I SarthiLive: reply verdict=initial source=ollama
+11-28 01:58:08.068  2032  2032 I SarthiLive: reply verdict=initial source=keyless
+11-28 01:58:28.487  2032  2032 I SarthiLive: reply verdict=LEFT_APP source=policy
+11-28 01:58:32.739  2032  2032 I SarthiLive: reply verdict=EXPECTED_MET source=keyless
+11-28 01:58:35.549  2032  2032 I SarthiLive: reply verdict=UNEXPECTED_SAME_APP source=policy
+11-28 01:58:40.452  2032  2032 I SarthiLive: reply verdict=EXPECTED_MET source=keyless
+11-28 01:59:16.425  2032  2032 I SarthiLive: reply verdict=initial source=ollama
