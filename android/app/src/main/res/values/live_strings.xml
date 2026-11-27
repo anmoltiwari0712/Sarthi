@@ -1,6 +1,6 @@
 <resources>
     <string name="live_title">Live guidance</string>
-    <string name="live_disclosure">During a session, Sarthi sends your goal, visible control labels, positions and taps to the Brain on your USB-connected computer. The Brain can use its configured model. Screenshots and field entries are excluded. Stop ends sharing. Voice input uses your device’s speech service.</string>
+    <string name="live_disclosure">During a session, Sarthi sends your goal, visible control labels, positions and taps to the Brain on your USB-connected computer. The Brain can use its configured model. Screenshots and field entries are excluded. Stop ends sharing. When you tap Speak, up to 20 seconds of audio are processed on your connected computer and discarded.</string>
     <string name="live_setup">Set up live guidance</string>
     <string name="live_enable">Enable Sarthi live guidance</string>
     <string name="live_goal">Your goal</string>
@@ -18,7 +18,6 @@
     <string name="live_confirm">Goal complete?</string>
     <string name="live_yes">Yes, finish</string>
     <string name="live_continue">Keep guiding</string>
-    <string name="live_no_voice">Voice input unavailable. Type your goal.</string>
     <string name="live_practice">Practice tapping the highlighted button</string>
     <string name="live_tap">Tap here</string>
     <string name="live_practiced">Practice complete</string>
@@ -30,4 +29,11 @@
     <string name="live_remind_one">Take your time.</string>
     <string name="live_remind_two">Repeat is available whenever you need it.</string>
     <string name="live_blank">I can’t read this screen. You can go back or stop.</string>
+    <string name="voice_finish">Tap to finish recording</string>
+    <string name="voice_processing">Transcribing…</string>
+    <string name="voice_empty">No speech heard. Check the microphone and try again.</string>
+    <string name="voice_failed">Check your microphone and connection to the Brain, then try again.</string>
+    <string name="voice_permission">Allow microphone access to speak.</string>
+    <string name="voice_output_failed">Audio unavailable. Check the Brain connection and tap Repeat.</string>
+    <string name="voice_reply">Speak a reply</string>
 </resources>

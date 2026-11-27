@@ -1,6 +1,6 @@
 <resources>
     <string name="live_title">लाइव मार्गदर्शन</string>
-    <string name="live_disclosure">सत्र के दौरान सारथी आपका लक्ष्य, दिख रहे बटनों के नाम, स्थान और टैप USB से जुड़े कंप्यूटर के ब्रेन को भेजता है। ब्रेन अपने मॉडल का उपयोग कर सकता है। स्क्रीनशॉट और फ़ील्ड में लिखे मान नहीं भेजे जाते। रोकें से साझाकरण बंद होता है। आवाज़ आपके डिवाइस की वाणी सेवा उपयोग करती है।</string>
+    <string name="live_disclosure">सत्र के दौरान सारथी आपका लक्ष्य, दिख रहे बटनों के नाम, स्थान और टैप USB से जुड़े कंप्यूटर के ब्रेन को भेजता है। ब्रेन अपने मॉडल का उपयोग कर सकता है। स्क्रीनशॉट और फ़ील्ड में लिखे मान नहीं भेजे जाते। रोकें से साझाकरण बंद होता है। बोलें दबाने पर 20 सेकंड तक की आवाज़ आपके जुड़े कंप्यूटर पर संसाधित होकर मिट जाती है।</string>
     <string name="live_setup">लाइव मार्गदर्शन शुरू करें</string>
     <string name="live_enable">सारथी लाइव मार्गदर्शन सक्षम करें</string>
     <string name="live_goal">आपका लक्ष्य</string>
@@ -18,7 +18,6 @@
     <string name="live_confirm">काम पूरा हुआ?</string>
     <string name="live_yes">हाँ, समाप्त करें</string>
     <string name="live_continue">जारी रखें</string>
-    <string name="live_no_voice">आवाज़ उपलब्ध नहीं है। लक्ष्य लिखें।</string>
     <string name="live_practice">हाइलाइट किए बटन पर टैप करें</string>
     <string name="live_tap">यहाँ टैप करें</string>
     <string name="live_practiced">अभ्यास पूरा हुआ</string>
@@ -30,4 +29,11 @@
     <string name="live_remind_one">आराम से करें।</string>
     <string name="live_remind_two">निर्देश फिर सुनने के लिए दोहराएँ चुनें।</string>
     <string name="live_blank">यह स्क्रीन पढ़ी नहीं जा सकती। पीछे जाएँ या रोकें।</string>
+    <string name="voice_finish">रिकॉर्डिंग समाप्त करें</string>
+    <string name="voice_processing">लिखा जा रहा है…</string>
+    <string name="voice_empty">आवाज़ सुनाई नहीं दी। माइक्रोफ़ोन जाँचें।</string>
+    <string name="voice_failed">माइक्रोफ़ोन और ब्रेन का कनेक्शन जाँचें।</string>
+    <string name="voice_permission">बोलने के लिए माइक्रोफ़ोन की अनुमति दें।</string>
+    <string name="voice_output_failed">आवाज़ उपलब्ध नहीं है। कनेक्शन जाँचें और दोहराएँ दबाएँ।</string>
+    <string name="voice_reply">अपना जवाब बोलें</string>
 </resources>

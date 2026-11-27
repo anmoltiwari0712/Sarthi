@@ -26,6 +26,8 @@ class LiveGuide : AccessibilityService() {
     private var connection: BrainConnection? = null
     private var voice: TextToSpeech? = null
     private var canSpeak = false
+    private var slowSpeech = false
+    private val fallback = SpokenReply { Toast.makeText(this,local.getString(R.string.voice_output_failed),Toast.LENGTH_LONG).show() }
     private var goal = ""
     private var language = ""
     private var local: Context = this
@@ -72,13 +74,14 @@ class LiveGuide : AccessibilityService() {
         local = createConfigurationContext(Configuration(resources.configuration).apply { setLocale(locale) })
         started = SystemClock.elapsedRealtime()
         retryDelay = 1000
+        slowSpeech = false
         panel()
         val generation = started
         voice = TextToSpeech(this) { code ->
             if (generation == started && goal.isNotEmpty() && code == TextToSpeech.SUCCESS) {
                 val selected = voice?.voices?.firstOrNull { !it.isNetworkConnectionRequired && it.locale.language == locale.language }
                 canSpeak = selected != null && voice?.setVoice(selected) == TextToSpeech.SUCCESS
-                if (canSpeak && step != null) speak()
+
             }
         }
         connect()
@@ -99,7 +102,7 @@ class LiveGuide : AccessibilityService() {
         }) else if (choices().isNotEmpty() || step?.optString("kind") == "ASK_CLARIFY") {
             choices().indices.map { index -> (index + 1).toString() to { select(index) } } +
                 listOf(action(R.string.live_reply, ::openReply), action(R.string.live_stop, ::stopGuide))
-        } else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { voice?.setSpeechRate(.72f); speak() },
+        } else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
             action(R.string.live_back) { caption = local.getString(R.string.live_back_hint); speak(); render() },
             action(R.string.live_done, ::confirm), action(R.string.live_stop, ::stopGuide))
         overlay = TrialOverlay(this, buttons)
@@ -120,7 +123,7 @@ class LiveGuide : AccessibilityService() {
         val current = step ?: return
         if (pending || current.optString("snapshot_id") != snapshot.toString()) return
         awaitingReply = current.getString("step_id")
-        voice?.stop(); overlay?.close()
+        fallback.stop(); voice?.stop(); overlay?.close()
         val labels = choices().map { id -> controls.first { it.id == id }.label }
         startActivity(Intent(this, GuideReply::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("step", awaitingReply).putExtra("language",language).putExtra("caption",caption)
@@ -143,7 +146,10 @@ class LiveGuide : AccessibilityService() {
         panel(); render(); speak()
     }
     private fun speak() {
-        if (canSpeak && caption.isNotBlank()) voice?.speak(caption, TextToSpeech.QUEUE_FLUSH, null, "guide")
+        if (caption.isBlank()) return
+        fallback.stop()
+        if (canSpeak && voice?.speak(caption, TextToSpeech.QUEUE_FLUSH, null, "guide") == TextToSpeech.SUCCESS) return
+        fallback.play(caption, language, slowSpeech)
     }
     private fun connect() {
         connection?.close()
@@ -186,7 +192,7 @@ class LiveGuide : AccessibilityService() {
         val root = rootInActiveWindow
         val app = root?.packageName?.toString().orEmpty()
         if (entered && root == null) {
-            voice?.stop()
+            fallback.stop(); voice?.stop()
             step = null; sent = -1
             overlay?.show(null, local.getString(R.string.live_blank))
             return
@@ -216,7 +222,7 @@ class LiveGuide : AccessibilityService() {
         if (app != pkg || controls != visible || ime != keyboard || dialog != hasDialog) {
             dialog = hasDialog; reminders.reset(now)
             snapshot++; controls = visible; pkg = app; ime = keyboard; lastChange = now
-            voice?.stop()
+            fallback.stop(); voice?.stop()
             if (!confirming) caption = local.getString(R.string.live_wait)
         }
         if (returnFromReply) {
@@ -289,7 +295,7 @@ class LiveGuide : AccessibilityService() {
     }
     internal fun stopGuide() {
         handler.removeCallbacks(tick); connection?.close(); connection = null
-        overlay?.close(); overlay = null; voice?.stop(); voice?.shutdown(); voice = null
+        overlay?.close(); overlay = null; fallback.stop(); voice?.stop(); voice?.shutdown(); voice = null
         awaitingReply = null; returnFromReply = false; replyText = ""; replyIndex = null; replyStep = ""; dialogWindow = null; dialog = false
         goal = ""; caption = ""; controls = emptyList(); pkg = ""; step = null; gesture = null
         entered = false; confirming = false; ready = false; pending = false; canSpeak = false

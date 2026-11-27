@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
     <application android:networkSecurityConfig="@xml/usb_network" android:label="SARTHI" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:supportsRtl="true">
         <service android:name=".LiveGuide" android:exported="true" android:label="@string/live_title" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

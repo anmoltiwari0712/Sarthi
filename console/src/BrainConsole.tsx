@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { VoiceTurn } from "./voice";
 import type { Status } from "./main";
 
 type Control = { id: string; label: string; role: string; clickable: boolean };
@@ -28,14 +29,6 @@ type Result = {
   detail: string;
 };
 type History = { kind: string; label: string; verdict: string };
-type Mic = {
-  lang: string;
-  onresult: ((event: { results: { transcript: string }[][] }) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  abort(): void;
-};
 const verdicts: Record<string, string> = {
   EXPECTED_MET: "Expected change observed",
   NO_CHANGE: "Waiting for a change",
@@ -76,7 +69,8 @@ export function BrainConsole({ status }: { status?: Status }) {
   const [listening, setListening] = useState(false);
   const [replay, setReplay] = useState<number | null>(null);
   const serial = useRef(0);
-  const mic = useRef<Mic | null>(null);
+  const mic = useRef<VoiceTurn | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
   const tried = useRef(false);
   const controlList = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -90,6 +84,7 @@ export function BrainConsole({ status }: { status?: Status }) {
       });
     return () => {
       active = false;
+      stopAudio();
       serial.current++;
       mic.current?.abort();
     };
@@ -104,7 +99,25 @@ export function BrainConsole({ status }: { status?: Status }) {
       ? decision
       : undefined;
 
+  function stopAudio() {
+    const player = audio.current;
+    if (player) { player.pause(); URL.revokeObjectURL(player.src); audio.current = null; }
+  }
+  async function readStep(next: Result, sequence: number) {
+    stopAudio();
+    try {
+      const response = await fetch("/v1/voice/speak", {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({text:next.step.say, language})});
+      if (!response.ok) throw Error();
+      const blob = await response.blob();
+      if (sequence !== serial.current || mic.current) return;
+      const player = new Audio(URL.createObjectURL(blob));
+      audio.current = player; player.onended = () => { if (audio.current === player) stopAudio(); };
+      await player.play();
+    } catch { if (sequence === serial.current) setError("Audio playback unavailable. Select Hear instruction to retry."); }
+  }
   function reset() {
+    mic.current?.abort(); mic.current = null; setListening(false); stopAudio();
     serial.current++;
     tried.current = false;
     setDecision(undefined);
@@ -117,8 +130,9 @@ export function BrainConsole({ status }: { status?: Status }) {
     reset();
     setGoal(text);
   }
-  async function requestStep() {
-    if (!goal.trim() || !capture || busy) return;
+  async function requestStep(instruction = goal, previous = history) {
+    if (!instruction.trim() || !capture || busy) return;
+    stopAudio();
     const sequence = ++serial.current;
     tried.current = true;
     setBusy(true);
@@ -126,13 +140,13 @@ export function BrainConsole({ status }: { status?: Status }) {
     setDecision(undefined);
     try {
       const next = await api<Result>("/v1/plan", {
-        goal,
+        goal: instruction,
         mode,
         language,
         screen: capture.screen,
-        history,
+        history: previous,
       });
-      if (serial.current === sequence) setDecision(next);
+      if (serial.current === sequence) { setDecision(next); void readStep(next, sequence); }
     } catch (e) {
       if (serial.current === sequence) setError(String(e));
     } finally {
@@ -140,7 +154,8 @@ export function BrainConsole({ status }: { status?: Status }) {
     }
   }
   async function tap(id: string) {
-    if (!capture || !actual || busy) return;
+    if (!capture || !actual || busy || listening) return;
+    stopAudio();
     if (actual.step.kind === "ASK_CHOICE") {
       const sequence = ++serial.current;
       setBusy(true);
@@ -152,7 +167,7 @@ export function BrainConsole({ status }: { status?: Status }) {
           step: actual.step,
           selected_id: id,
         });
-        if (serial.current === sequence) setDecision(next);
+        if (serial.current === sequence) { setDecision(next); void readStep(next, sequence); }
       } catch (e) {
         if (serial.current === sequence) setError(String(e));
       } finally {
@@ -194,43 +209,28 @@ export function BrainConsole({ status }: { status?: Status }) {
       if (serial.current === sequence) setBusy(false);
     }
   }
-  function speak() {
-    if (listening) {
-      mic.current?.abort();
-      return;
+  async function speak() {
+    async function finish(turn: VoiceTurn) {
+      if (mic.current !== turn) return;
+      const pcm = turn.finish(); mic.current = null; setListening(false); setBusy(true);
+      const sequence = ++serial.current;
+      try {
+        const res = await fetch("/v1/voice/transcribe?language="+encodeURIComponent(language), {
+          method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:pcm});
+        if (!res.ok) throw Error(res.status === 422 ? "No speech heard. Check your microphone and retry." : "Voice connection failed.");
+        const {text} = await res.json();
+        if (sequence === serial.current) {
+          changeGoal(text);
+          void requestStep(text, []);
+        }
+      } catch (e) { if (sequence === serial.current) setError(String(e)); }
+      finally { if (sequence === serial.current) setBusy(false); }
     }
-    const win = window as unknown as {
-      SpeechRecognition?: new () => Mic;
-      webkitSpeechRecognition?: new () => Mic;
-    };
-    const Engine = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!Engine) {
-      setError("This browser has no speech input. Type your goal below.");
-      return;
-    }
-    const engine = new Engine();
-    mic.current = engine;
-    engine.lang = language;
-    setError("");
-    engine.onresult = (e) => {
-      if (mic.current === engine) changeGoal(e.results[0][0].transcript);
-    };
-    engine.onerror = (e) => {
-      if (mic.current === engine && e.error !== "aborted")
-        setError("Speech input unavailable. Type your goal below.");
-    };
-    engine.onend = () => {
-      if (mic.current === engine) {
-        setListening(false);
-        mic.current = null;
-      }
-    };
-    try {
-      engine.start();
-      setListening(true);
-    } catch {
-      setError("Microphone unavailable. Type your goal below.");
-    }
+    if (mic.current) { await finish(mic.current); return; }
+    stopAudio(); setError("");
+    const turn = new VoiceTurn(); mic.current = turn; setListening(true);
+    try { await turn.start(() => void finish(turn)); }
+    catch { if (mic.current === turn) { turn.abort(); mic.current = null; setListening(false); setError("Allow microphone access to speak."); } }
   }
   function switchView(index: number | null) {
     mic.current?.abort();
@@ -330,6 +330,7 @@ export function BrainConsole({ status }: { status?: Status }) {
               <div className="voicebar">
                 <button
                   className="secondary"
+                  disabled={busy}
                   onClick={speak}
                   aria-pressed={listening}
                 >
@@ -350,12 +351,12 @@ export function BrainConsole({ status }: { status?: Status }) {
                 </select>
               </div>
               <small>
-                Voice uses your browser’s speech service. You can also type.
+                Tap to record up to 20 seconds. Your local Brain transcribes the audio.
               </small>
               <button
                 className="primary"
                 disabled={!goal.trim() || busy || listening || !capture}
-                onClick={requestStep}
+                onClick={() => void requestStep()}
               >
                 {busy
                   ? "Checking…"
@@ -449,6 +450,7 @@ export function BrainConsole({ status }: { status?: Status }) {
                   ? "Ready for the next step."
                   : "Waiting for your goal."))}
           </strong>
+          {actual && <button className="secondary" disabled={listening || busy} onClick={() => void readStep(actual, ++serial.current)}>Hear instruction</button>}
           {actual && (
             <small>
               {actual.provider === "ollama"

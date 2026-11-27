@@ -1,6 +1,6 @@
 <resources>
     <string name="live_title">நேரடி வழிகாட்டல்</string>
-    <string name="live_disclosure">அமர்வில் உங்கள் இலக்கு, திரையில் உள்ள பொத்தான் பெயர்கள், இடங்கள் மற்றும் தட்டல்களை USB மூலம் இணைந்த கணினிக்கு சாரதி அனுப்பும். கணினி அதன் மாதிரியைப் பயன்படுத்தலாம். திரைப் படங்களும் உள்ளீடுகளும் அனுப்பப்படாது. நிறுத்து என்பதைத் தட்டினால் பகிர்வு முடியும். குரல் உள்ளீடு சாதனத்தின் பேச்சு சேவையைப் பயன்படுத்தும்.</string>
+    <string name="live_disclosure">அமர்வில் உங்கள் இலக்கு, திரையில் உள்ள பொத்தான் பெயர்கள், இடங்கள் மற்றும் தட்டல்களை USB மூலம் இணைந்த கணினிக்கு சாரதி அனுப்பும். கணினி அதன் மாதிரியைப் பயன்படுத்தலாம். திரைப் படங்களும் உள்ளீடுகளும் அனுப்பப்படாது. நிறுத்து என்பதைத் தட்டினால் பகிர்வு முடியும். பேசத் தட்டும்போது 20 வினாடிகள் வரை ஒலி இணைக்கப்பட்ட கணினியில் செயலாக்கப்பட்டு நீக்கப்படும்.</string>
     <string name="live_setup">வழிகாட்டலை அமை</string>
     <string name="live_enable">சாரதி நேரடி வழிகாட்டலை இயக்கு</string>
     <string name="live_goal">உங்கள் இலக்கு</string>
@@ -18,7 +18,6 @@
     <string name="live_confirm">முடிந்ததா?</string>
     <string name="live_yes">ஆம், முடி</string>
     <string name="live_continue">தொடரவும்</string>
-    <string name="live_no_voice">குரல் கிடைக்கவில்லை. இலக்கை எழுதவும்.</string>
     <string name="live_practice">குறிக்கப்பட்ட பொத்தானைத் தட்டுங்கள்</string>
     <string name="live_tap">இங்கே தட்டவும்</string>
     <string name="live_practiced">பயிற்சி முடிந்தது</string>
@@ -30,4 +29,11 @@
     <string name="live_remind_one">நிதானமாகச் செய்யுங்கள்.</string>
     <string name="live_remind_two">மீண்டும் கேட்க மீண்டும் என்பதைத் தட்டுங்கள்.</string>
     <string name="live_blank">இந்தத் திரையைப் படிக்க இயலவில்லை. பின்னால் செல்லலாம் அல்லது நிறுத்தலாம்.</string>
+    <string name="voice_finish">பதிவை முடிக்கவும்</string>
+    <string name="voice_processing">எழுத்தாக மாற்றுகிறது…</string>
+    <string name="voice_empty">குரல் கேட்கவில்லை. ஒலிவாங்கியைச் சரிபார்க்கவும்.</string>
+    <string name="voice_failed">ஒலிவாங்கியையும் இணைப்பையும் சரிபார்க்கவும்.</string>
+    <string name="voice_permission">பேச ஒலிவாங்கி அனுமதி தரவும்.</string>
+    <string name="voice_output_failed">ஒலி கிடைக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் கேட்கவும்.</string>
+    <string name="voice_reply">பதிலைச் சொல்லுங்கள்</string>
 </resources>

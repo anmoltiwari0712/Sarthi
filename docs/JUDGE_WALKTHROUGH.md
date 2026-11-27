@@ -20,15 +20,15 @@ This is the planned Round 2 experience. The build and release links are pending.
 
 ## How judges can run AI
 
-The tested adapter is Ollama using a locally installed model. See the [README](../README.md#open-the-console) for the Docker command and tested tag. The judge needs Docker for replay and keyless matching. For AI they also need a running, reachable Ollama service and the configured model downloaded. Their browser connects only to their local Brain for planning. The optional microphone uses the browser's speech service.
+The tested adapter is Ollama using a locally installed model. See the [README](../README.md#open-the-console) for the Docker command and tested tag. The judge needs Docker for replay and keyless matching. For AI they also need a running, reachable Ollama service and the configured model downloaded. Their browser connects only to their local Brain for planning. Speak a goal and finish recording. Both clients send a short audio turn to the local Brain at `POST /v1/voice/transcribe`. The Console plays its instruction from `POST /v1/voice/speak`. The Docker image includes the speech model and synthesizer.
 
-A team-hosted Brain is a future deployment option. The current judge package runs locally. The Android APK is a separate deliverable. Its connection to the Brain is scheduled for M3.
+A team-hosted Brain is a future deployment option. The current judge package runs locally. The Android APK is a separate deliverable. Its USB connection to the Brain is available for emulator review.
 
 ## Optional real-phone review
 
 Keep the Brain running on the computer. Install the release APK on an Android phone and follow the README's consent and permission setup. For the planned USB demo, authorize the test phone, run `adb reverse tcp:8080 tcp:8080`, and pair SARTHI with the local Brain. A compatible demo APK and this transport must be verified together before release.
 
-The Android app sends the spoken goal and a privacy-filtered description of the **actual** screen to the Brain over `/v1/session`. When a live decision is needed, the Brain calls the model. The model proposes a control and expected change. The Brain validates the proposal and the app points and speaks. The person taps and the phone reports what changed. The same provider configuration governs live AI for both clients. The default keyless Android path offers device speech, practice, and clear live-provider status.
+The Android app sends the spoken goal and a privacy-filtered description of the **actual** screen to the Brain over `/v1/session`. When a live decision is needed, the Brain calls the model. The model proposes a control and expected change. The Brain validates the proposal and the app points and speaks. The person taps and the phone reports what changed. The same provider configuration governs live AI for both clients. The default keyless Android path offers local speech, practice, and clear live-provider status.
 
 ## Release rehearsal
 

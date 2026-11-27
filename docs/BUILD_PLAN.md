@@ -28,7 +28,7 @@ Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the 
 ## M3 · Connect Android to the Brain · Nov 28–29
 
 - [x] Implement localized disclosure and consent, active-session serialization, device-side redaction, paired USB transport and reconnect. Include a short on-device practice for first-time users.
-- [ ] Wire push-to-talk → transcript → Brain decision → current target ring → caption → speech → observation. Keep the microphone silent while SARTHI speaks. Implement local repeat, slower, guide back and stop, plus quiet waiting.
+- [x] Wire push-to-talk → transcript → Brain decision → current target ring → caption → speech → observation. Keep the microphone silent while SARTHI speaks. Implement local repeat, slower, guide back and stop, plus quiet waiting.
 - [ ] Exercise the text-size goal from Home and an unrelated Settings screen. Save a redacted trace and usable footage. Stage on the emulator and repeat on the physical phone as soon as it becomes available.
 - **Launch and stop:** Open Android and the Brain. The owner says the goal in their own words, taps the highlighted controls and confirms the result. Record the device, input method and any manual intervention.
 
@@ -44,7 +44,7 @@ Emulator review and its remaining physical-phone and speech checks are recorded 
 
 ## M5 · Language and product-quality UI · Nov 29
 
-- [ ] First close the M3 voice gap on the actual review setup. Have a person speak a new goal, check the recognized words, hear the Brain’s instruction, tap the highlighted control, and hear the follow-up or Repeat. Record device, language, speech engines and listener confirmation. Show actionable status when either engine is unavailable.
+- [ ] Complete human voice acceptance on the actual review setup. Automated audio loop evidence is in the [voice record](evidence/m4/VOICE.md). Have a person speak a new goal, check the recognized words, hear the Brain’s instruction, tap the highlighted control, and hear the follow-up or Repeat. Record device, language, speech engines and listener confirmation. Show actionable status when either engine is unavailable.
 
 - [ ] Finish Android listening, thinking, guiding, waiting, recovering and completion states. Keep captions away from targets, 20sp or larger by default, and touch controls at least 48dp. Respect reduced motion. Check at 200% font size.
 - [ ] Finish responsive Console Try-it, replay, phone connection, provider status and results. Clearly distinguish the live phone, a replay and the keyless matcher. Review keyboard navigation, microphone-denied fallback and narrow layouts.

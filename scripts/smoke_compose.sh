@@ -20,3 +20,4 @@ print("Keyless Compose smoke passed.")
 PY
 docker compose exec -T brain python -m unittest discover -s server
 docker compose exec -T brain python - < scripts/check_session.py
+python3 scripts/check_voice.py

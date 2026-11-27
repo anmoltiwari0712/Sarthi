@@ -9,11 +9,13 @@ from server.sarthi.contracts import Choice, Decision, Plan, Verify
 from server.sarthi.core.planner import choose, plan
 from server.sarthi.core.verifier import verify
 from server.sarthi.providers import Ollama
+from server.sarthi.speech import router as voice_router
 from server.sarthi.session import PAIRING, serve
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title="SARTHI Brain", version="0.2.0")
+app.include_router(voice_router)
 
 
 @app.get("/healthz")

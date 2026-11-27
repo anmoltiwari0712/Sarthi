@@ -7,9 +7,9 @@ Last updated November 28, 2026 IST. M1 approved. M2 approved. M3 approved. M4 aw
 | M0 | Foundations and first UI | APPROVED | Implementation `32d72fd`. Owner approved November 28. |
 | M1 | Device and provider spikes | APPROVED | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner approved. |
 | M2 | Brain core, protocol and Console Try-it | APPROVED | Implementation `3396b9e`. [Development evaluation and review steps](evidence/m2/REPORT.md). |
-| M3 | Android closed loop | APPROVED | Typed Android walkthrough approved. End-to-end voice acceptance reopened November 28. [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
+| M3 | Android closed loop | APPROVED | Typed Android walkthrough approved. Voice loop repaired and verified with generated speech on November 28. Human listening acceptance is open. [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
 | M4 | Recovery, choices and limits | AWAITING REVIEW | Implementation `505bd28`. [Report and recovery replay](evidence/m4/REPORT.md). |
-| M5 | Languages and product UI | TODO | First demonstrate the reopened M3 voice loop on the review device. |
+| M5 | Languages and product UI | TODO | Await owner voice review on the staged emulator. |
 | M6 | Held-out evaluation and freeze | TODO | — |
 | M7 | Submission package and rehearsal | TODO | — |
 
@@ -65,3 +65,7 @@ Owner approved M3. Android recovered from Clock and Sound detours and accepted a
 | Demo video | Pending | Public URL, runtime and logged-out playback result |
 | Pitch PDF | Pending | File or dashboard link and second-device open result |
 | Final portal verification | Pending | Eligible entrant's receipt or returned-draft reason |
+
+### M3 voice repair during M4 review · November 28, 2026 IST
+
+Installed the repaired Android client on the visible API 36 emulator and launched the matching Docker Brain. Android and Chrome accepted a generated spoken goal and played the Brain’s response. Android also played the next instruction after a real Settings tap. See the [voice record](evidence/m4/VOICE.md) for reproduction, checks and remaining acceptance. M4 awaits the owner’s review.
