@@ -1,14 +1,14 @@
 # SARTHI milestone tracker
 
-Last updated November 28, 2026 IST. M1 approved. M2 approved. M3 awaiting review. See the [current handoff](../HANDOFF.md) for the next action and the [build plan](BUILD_PLAN.md) for individual tasks.
+Last updated November 28, 2026 IST. M1 approved. M2 approved. M3 approved. M4 awaiting review. See the [current handoff](../HANDOFF.md) for the next action and the [build plan](BUILD_PLAN.md) for individual tasks.
 
 | ID | Milestone | Status | Evidence, preview and owner decision |
 |---|---|---|---|
 | M0 | Foundations and first UI | APPROVED | Implementation `32d72fd`. Owner approved November 28. |
 | M1 | Device and provider spikes | APPROVED | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner approved. |
 | M2 | Brain core, protocol and Console Try-it | APPROVED | Implementation `3396b9e`. [Development evaluation and review steps](evidence/m2/REPORT.md). |
-| M3 | Android closed loop | AWAITING REVIEW | [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
-| M4 | Recovery, choices and limits | TODO | — |
+| M3 | Android closed loop | APPROVED | [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
+| M4 | Recovery, choices and limits | AWAITING REVIEW | Implementation `505bd28`. [Report and recovery replay](evidence/m4/REPORT.md). |
 | M5 | Languages and product UI | TODO | — |
 | M6 | Held-out evaluation and freeze | TODO | — |
 | M7 | Submission package and rehearsal | TODO | — |
@@ -50,6 +50,10 @@ For each entry, record milestone and timestamp, commit or uncommitted paths, com
 ### M3 · November 28, 2026 IST
 
 Owner approved M2. Implementation `54400aa` is awaiting review on emulator `emulator-5582`. The local Brain guided actual font-size changes, and the client paired again after a service restart. The test used typed input. Recordings, test limits and restart instructions are in the [M3 report](evidence/m3/REPORT.md) and [handoff](../HANDOFF.md). Await owner feedback before M4.
+
+### M4 · November 28, 2026 IST
+
+Owner approved M3. Android recovered from Clock and Sound detours and accepted a typed ordinal choice. The Console privacy example paused before contacting the model. The M4 report records measured results and remaining device and language checks. Await owner feedback before M5.
 
 ## Submission evidence
 

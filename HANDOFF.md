@@ -6,14 +6,14 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 | Field | Current value |
 |---|---|
-| Work completed | M0–M2 approved. M3 Android guidance is installed and exercised on the test emulator. |
-| Active milestone | **M3 · AWAITING REVIEW.** |
-| Tested implementation | `54400aa`. [M3 report, footage and trace](docs/evidence/m3/REPORT.md). |
+| Work completed | Owner approved M0–M3. M4 recovery and choice handling are installed on the visible emulator. |
+| Active milestone | **M4 · AWAITING REVIEW.** |
+| Tested implementation | `505bd28`. [M4 report, replay, trace and evaluation](docs/evidence/m4/REPORT.md). |
 | Private remote | `origin` is the private GitHub repository `anmoltiwari0712/Sarthi2.0`. |
-| Last verification | Debug and release builds, four Android tests, 18 service tests and lint passed (nine warnings). Android paired again after a Brain restart. |
-| Review preview | Visible emulator `emulator-5582` in Settings with Display highlighted. Tap through Display → Display size and text → the suggested font-size button. Select Done when satisfied. Sessions expire after 30 minutes. |
-| Scope | User chooses the app from Home. The test used typed goals. Speech quality and physical phone checks are open. An unrelated Sound screen needed manual recovery. M4 covers recovery. |
-| Next action | Collect owner feedback on M3 before M4. Repeat the speech and device acceptance checks when a suitable phone is available. |
+| Verification | Both Android builds, lint, six Android tests, 22 Brain tests and a real socket smoke passed. Clock and Sound detours recovered on the emulator. |
+| Review preview | Emulator `emulator-5582` shows numbered Display and Storage choices. Choose 1, then tap Sound and follow the Back guidance. The [Console](http://localhost:8080) shows the synthetic privacy pause. |
+| Known limits | The development set scored 27/30. Three legitimate goals triggered clarification. Voice quality, physical-device recovery and held-out acceptance remain open. |
+| Next action | Collect owner feedback on M4. After approval, begin M5 language and product UI work and repeat the indirect English, Hindi and Tamil cases from the M4 report. |
 
 **Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose Set up live guidance, enter a goal and start in Settings. The [README](README.md#use-live-android-guidance) covers first-time setup.
 
