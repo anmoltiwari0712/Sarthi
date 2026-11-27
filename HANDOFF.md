@@ -13,7 +13,8 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 | Verification | Both Android builds, lint, six Android tests, 22 Brain tests and a real socket smoke passed. Clock and Sound detours recovered on the emulator. |
 | Review preview | Emulator `emulator-5582` shows numbered Display and Storage choices. Choose 1, then tap Sound and follow the Back guidance. The [Console](http://localhost:8080) shows the synthetic privacy pause. |
 | Known limits | The development set scored 27/30. Three legitimate goals triggered clarification. Voice quality, physical-device recovery and held-out acceptance remain open. |
-| Next action | Collect owner feedback on M4. After approval, begin M5 language and product UI work and repeat the indirect English, Hindi and Tamil cases from the M4 report. |
+| Voice review · Nov 28 | Owner reproduced unavailable input and silent guidance. On the visible AOSP emulator, Android resolved no activity for `android.speech.action.RECOGNIZE_SPEECH` and no services for `android.speech.RecognitionService` or `android.intent.action.TTS_SERVICE`. The live app delegates input to Android and silently skips synthesis when no local voice matches. |
+| Next action | Close the reopened M3 voice acceptance item first when work resumes. Prove the spoken goal and audible follow-up on the actual review setup. Then run M5 multilingual checks. M4 remains awaiting owner review. |
 
 **Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose Set up live guidance, enter a goal and start in Settings. The [README](README.md#use-live-android-guidance) covers first-time setup.
 

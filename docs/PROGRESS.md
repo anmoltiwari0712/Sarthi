@@ -7,9 +7,9 @@ Last updated November 28, 2026 IST. M1 approved. M2 approved. M3 approved. M4 aw
 | M0 | Foundations and first UI | APPROVED | Implementation `32d72fd`. Owner approved November 28. |
 | M1 | Device and provider spikes | APPROVED | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner approved. |
 | M2 | Brain core, protocol and Console Try-it | APPROVED | Implementation `3396b9e`. [Development evaluation and review steps](evidence/m2/REPORT.md). |
-| M3 | Android closed loop | APPROVED | [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
+| M3 | Android closed loop | APPROVED | Typed Android walkthrough approved. End-to-end voice acceptance reopened November 28. [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
 | M4 | Recovery, choices and limits | AWAITING REVIEW | Implementation `505bd28`. [Report and recovery replay](evidence/m4/REPORT.md). |
-| M5 | Languages and product UI | TODO | — |
+| M5 | Languages and product UI | TODO | First demonstrate the reopened M3 voice loop on the review device. |
 | M6 | Held-out evaluation and freeze | TODO | — |
 | M7 | Submission package and rehearsal | TODO | — |
 
