@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "session_id": "preview",
+  "type": "session.start",
+  "payload": {
+    "language": "en-IN"
+  }
+}

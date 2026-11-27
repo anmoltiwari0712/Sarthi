@@ -1,0 +1,11 @@
+<resources>
+    <string name="guide">आपका Android गाइड</string>
+    <string name="question">आप क्या करना चाहेंगे?</string>
+    <string name="description">सारथी एक बार में एक कदम दिखाएगा। कहाँ टैप करना है, यह आप तय करेंगे।</string>
+    <string name="voice">आवाज़ से मार्गदर्शन</string>
+    <string name="foundation">माइक्रोफ़ोन अगले चरण में उपलब्ध होगा।</string>
+    <string name="preview">एक कदम का उदाहरण देखें</string>
+    <string name="preview_title">निर्देश का उदाहरण</string>
+    <string name="sample">“%1$s” वाले बटन पर टैप करें।</string>
+    <string name="close">बंद करें</string>
+</resources>

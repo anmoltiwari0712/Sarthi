@@ -1,0 +1,96 @@
+{
+  "utterance": "Where can I search?",
+  "screen": {
+    "schema": "sarthi.screen/v1",
+    "snapshot_id": "sample-a",
+    "package": "example.practice",
+    "ime_visible": false,
+    "elements": [
+      {
+        "id": "n1",
+        "label": "Search",
+        "role": "button",
+        "bounds": [
+          24,
+          100,
+          336,
+          160
+        ],
+        "clickable": true,
+        "editable": false,
+        "scrollable": false
+      },
+      {
+        "id": "n2",
+        "label": "Display",
+        "role": "button",
+        "bounds": [
+          24,
+          170,
+          336,
+          228
+        ],
+        "clickable": true,
+        "editable": false,
+        "scrollable": false
+      },
+      {
+        "id": "n3",
+        "label": "Sound",
+        "role": "button",
+        "bounds": [
+          24,
+          238,
+          336,
+          296
+        ],
+        "clickable": true,
+        "editable": false,
+        "scrollable": false
+      }
+    ]
+  },
+  "step": {
+    "schema": "sarthi.step/v1",
+    "step_id": "step-01",
+    "snapshot_id": "sample-a",
+    "kind": "GUIDE_TAP",
+    "target": "n1",
+    "say": "Tap Search near the top of your screen.",
+    "caption": "Tap Search",
+    "expect": {
+      "predicate": "ime_visible",
+      "value": true
+    }
+  },
+  "observation": {
+    "schema": "sarthi.observation/v1",
+    "after_step": "step-01",
+    "user_action": {
+      "type": "click",
+      "element_id": "n1"
+    },
+    "screen": {
+      "schema": "sarthi.screen/v1",
+      "snapshot_id": "sample-b",
+      "package": "example.practice",
+      "ime_visible": true,
+      "elements": [
+        {
+          "id": "n4",
+          "label": "Search settings",
+          "role": "text field",
+          "bounds": [
+            24,
+            100,
+            336,
+            160
+          ],
+          "clickable": true,
+          "editable": true,
+          "scrollable": false
+        }
+      ]
+    }
+  }
+}

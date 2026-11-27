@@ -1,0 +1,15 @@
+/.env
+.env.*
+!.env.example
+.gradle/
+.kotlin/
+local.properties
+build/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+*.keystore
+*.jks
+.DS_Store

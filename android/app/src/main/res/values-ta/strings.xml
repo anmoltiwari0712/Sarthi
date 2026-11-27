@@ -1,0 +1,11 @@
+<resources>
+    <string name="guide">உங்கள் Android வழிகாட்டி</string>
+    <string name="question">என்ன செய்ய விரும்புகிறீர்கள்?</string>
+    <string name="description">சாரதி ஒவ்வொரு படியாகக் காட்டும். எங்கு தட்டுவது என்பதை நீங்கள் முடிவு செய்யலாம்.</string>
+    <string name="voice">குரல் வழிகாட்டுதல்</string>
+    <string name="foundation">அடுத்த கட்டத்தில் மைக்ரோஃபோன் கிடைக்கும்.</string>
+    <string name="preview">ஒரு படியைப் பாருங்கள்</string>
+    <string name="preview_title">வழிமுறை எடுத்துக்காட்டு</string>
+    <string name="sample">“%1$s” என்று உள்ள பொத்தானைத் தட்டவும்.</string>
+    <string name="close">மூடு</string>
+</resources>

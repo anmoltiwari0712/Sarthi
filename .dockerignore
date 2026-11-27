@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+android
+**/node_modules
+**/dist
+**/__pycache__
+docs
+HANDOFF.md
+.github
