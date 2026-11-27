@@ -1,0 +1,148 @@
+{
+  "schema": "sarthi.screen/v1",
+  "snapshot_id": "m1-801802",
+  "package": "com.android.settings",
+  "ime_visible": false,
+  "elements": [
+    {
+      "id": "n3",
+      "label": "",
+      "role": "button",
+      "bounds": [
+        42,
+        157,
+        1038,
+        346
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n10",
+      "label": "Network & internet",
+      "role": "button",
+      "bounds": [
+        0,
+        388,
+        1080,
+        594
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n11",
+      "label": "Connected devices",
+      "role": "button",
+      "bounds": [
+        0,
+        594,
+        1080,
+        842
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n13",
+      "label": "Apps",
+      "role": "button",
+      "bounds": [
+        0,
+        842,
+        1080,
+        1048
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n14",
+      "label": "Notifications",
+      "role": "button",
+      "bounds": [
+        0,
+        1048,
+        1080,
+        1254
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n15",
+      "label": "Sound & vibration",
+      "role": "button",
+      "bounds": [
+        0,
+        1254,
+        1080,
+        1460
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n16",
+      "label": "",
+      "role": "button",
+      "bounds": [
+        0,
+        1460,
+        1080,
+        1666
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n17",
+      "label": "Display",
+      "role": "button",
+      "bounds": [
+        0,
+        1666,
+        1080,
+        1872
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n18",
+      "label": "",
+      "role": "button",
+      "bounds": [
+        0,
+        1872,
+        1080,
+        2120
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n20",
+      "label": "Storage",
+      "role": "button",
+      "bounds": [
+        0,
+        2120,
+        1080,
+        2274
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    }
+  ]
+}

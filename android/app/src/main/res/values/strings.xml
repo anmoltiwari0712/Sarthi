@@ -3,7 +3,7 @@
     <string name="question">What would you like to do?</string>
     <string name="description">Sarthi will point out one step at a time. You decide where to tap.</string>
     <string name="voice">Voice guidance</string>
-    <string name="foundation">Microphone access starts in a later milestone.</string>
+    <string name="foundation">See how one guidance step works.</string>
     <string name="preview">Preview a guidance step</string>
     <string name="preview_title">Example instruction</string>
     <string name="sample">Tap the control labelled “%1$s”.</string>

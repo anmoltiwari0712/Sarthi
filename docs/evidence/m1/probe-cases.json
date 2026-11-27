@@ -1,0 +1,32 @@
+[
+  {
+    "fixture": "settings.json",
+    "goal": "I want to pair my headphones.",
+    "expected_label": "Connected devices"
+  },
+  {
+    "fixture": "settings.json",
+    "goal": "Where can I see what is taking up space?",
+    "expected_label": "Storage"
+  },
+  {
+    "fixture": "settings.json",
+    "goal": "मुझे सूचनाओं की सेटिंग देखनी है।",
+    "expected_label": "Notifications"
+  },
+  {
+    "fixture": "clock.json",
+    "goal": "I need something to ring after ten minutes.",
+    "expected_label": "Timer"
+  },
+  {
+    "fixture": "clock.json",
+    "goal": "I want to time a race as it happens.",
+    "expected_label": "Stopwatch"
+  },
+  {
+    "fixture": "clock.json",
+    "goal": "காலை ஆறு மணிக்கு என்னை எழுப்ப வேண்டும்.",
+    "expected_label": "Alarm"
+  }
+]

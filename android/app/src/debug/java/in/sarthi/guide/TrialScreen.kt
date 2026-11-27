@@ -1,0 +1,52 @@
+package `in`.sarthi.guide
+
+import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import java.util.ArrayDeque
+
+internal data class TrialControl(val id: String, val label: String, val resource: String, val box: Rect,
+                                val role: String, val editable: Boolean, val scrollable: Boolean) {
+    val identity get() = resource to label
+}
+internal data class TrialScreen(val controls: List<TrialControl>, val nodes: Int, val sensitive: Boolean)
+
+/** Trial data lives in memory. Never read text values of editable fields. */
+internal fun readTrialScreen(root: AccessibilityNodeInfo): TrialScreen {
+    data class Entry(val node: AccessibilityNodeInfo, val owner: Int?, val depth: Int)
+    val queue = ArrayDeque<Entry>()
+    queue.add(Entry(root, null, 0))
+    val controls = mutableListOf<TrialControl>()
+    var nodes = 0
+    while (queue.isNotEmpty()) {
+        val (node, parent, depth) = queue.removeFirst()
+        if (++nodes > 700 || depth > 40 || node.isPassword) return TrialScreen(emptyList(), nodes, true)
+        if (!node.isVisibleToUser) continue
+        val resource = node.viewIdResourceName.orEmpty()
+        val raw = if (node.isEditable) "" else (node.contentDescription ?: node.text)?.toString().orEmpty()
+        if (privateScreen.containsMatchIn(raw) || privateScreen.containsMatchIn(resource.substringAfterLast('/'))) {
+            return TrialScreen(emptyList(), nodes, true)
+        }
+        val label = cleanLabel(raw)
+        var owner = parent
+        val box = Rect().also(node::getBoundsInScreen)
+        if (node.isClickable && node.isEnabled && !box.isEmpty) {
+            owner = controls.size
+            val role = when {
+                node.isEditable -> "text field"
+                node.isCheckable -> "toggle"
+                else -> "button"
+            }
+            controls.add(TrialControl("n$nodes", label, resource, box, role, node.isEditable, node.isScrollable))
+        } else if (parent != null && controls[parent].label.isBlank() && label.isNotBlank()) {
+            controls[parent] = controls[parent].copy(label = label)
+        }
+        for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(Entry(it, owner, depth + 1)) }
+    }
+    return TrialScreen(controls, nodes, false)
+}
+
+private val privateScreen = Regex("enter.{0,16}(password|passcode|pin)|confirm.{0,16}(password|pin)|one.time.code|verification.code|cvv|password_entry|पासवर्ड दर्ज|கடவுச்சொல்லை உள்ளிட", RegexOption.IGNORE_CASE)
+private val sensitiveDestination = Regex("password|passcode|payment|banking|pin code|पासवर्ड|கடவுச்சொல்", RegexOption.IGNORE_CASE)
+private val privateLabel = Regex("[@]|https?://|\\p{Nd}{4,}")
+internal fun cleanLabel(value: String): String =
+    if (privateLabel.containsMatchIn(value) || sensitiveDestination.containsMatchIn(value)) "" else value.trim().take(64)

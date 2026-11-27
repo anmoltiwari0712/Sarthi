@@ -1,0 +1,69 @@
+package `in`.sarthi.guide
+
+import android.content.Context
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.view.*
+import android.widget.*
+
+internal class TrialOverlay(private val context: Context, callbacks: List<Pair<String, () -> Unit>>) {
+    private val windows = context.getSystemService(WindowManager::class.java)
+    private val ink = Color.rgb(35, 62, 44)
+    private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
+    private val ring = object : View(context) {
+        var box: Rect? = null
+        val location = IntArray(2)
+        val rect = RectF()
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        override fun onDraw(canvas: Canvas) {
+            val target = box ?: return
+            getLocationOnScreen(location)
+            rect.set(target)
+            rect.offset(-location[0].toFloat(), -location[1].toFloat())
+            rect.inset(dp(4).toFloat(), dp(4).toFloat())
+            for ((width, tint) in listOf(6 to ink, 3 to Color.rgb(206, 239, 137))) {
+                stroke.strokeWidth = dp(width).toFloat()
+                stroke.color = tint
+                canvas.drawRoundRect(rect, dp(10).toFloat(), dp(10).toFloat(), stroke)
+            }
+        }
+    }
+    private val caption = TextView(context).apply {
+        setTextColor(Color.WHITE); textSize = 16f; maxLines = 3
+        setPadding(dp(10), dp(6), dp(10), 0)
+    }
+    private val panel = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply { setColor(ink); cornerRadius = dp(14).toFloat() }
+        addView(caption)
+        val row = LinearLayout(context)
+        for ((label, action) in callbacks) row.addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+            text = label; isAllCaps = false; textSize = 14f
+            setTextColor(Color.rgb(218, 239, 178)); minWidth = 0; minimumWidth = 0
+            setPadding(dp(7), 0, dp(7), 0); setOnClickListener { action() }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(row)
+    }
+    private fun params(width: Int, height: Int, extra: Int) = WindowManager.LayoutParams(
+        width, height, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or extra, PixelFormat.TRANSLUCENT)
+    private val panelParams = params(minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(20)), -2, 0).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(12) }
+    val imeVisible get() = panel.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+    fun show(box: Rect?, text: String) {
+        if (!ring.isAttachedToWindow) windows.addView(ring, params(-1, -1,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN))
+        val height = windows.currentWindowMetrics.bounds.height()
+        val gravity = (if (box != null && box.centerY() > height / 2) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
+        val moved = panelParams.gravity != gravity
+        panelParams.gravity = gravity
+        if (caption.text.toString() != text) caption.text = text
+        if (!panel.isAttachedToWindow) windows.addView(panel, panelParams)
+        else if (moved) windows.updateViewLayout(panel, panelParams)
+        if (box != ring.box) { ring.box = box?.let(::Rect); ring.invalidate() }
+    }
+    fun hideRing() { ring.box = null; ring.invalidate() }
+    fun close() {
+        if (panel.isAttachedToWindow) windows.removeViewImmediate(panel)
+        if (ring.isAttachedToWindow) windows.removeViewImmediate(ring)
+    }
+}

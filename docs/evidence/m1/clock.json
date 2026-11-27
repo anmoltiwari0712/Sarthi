@@ -1,0 +1,78 @@
+{
+  "schema": "sarthi.screen/v1",
+  "snapshot_id": "m1-869802",
+  "package": "com.android.deskclock",
+  "ime_visible": false,
+  "elements": [
+    {
+      "id": "n4",
+      "label": "More options",
+      "role": "button",
+      "bounds": [
+        975,
+        146,
+        1080,
+        272
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n20",
+      "label": "",
+      "role": "button",
+      "bounds": [
+        466,
+        2085,
+        613,
+        2232
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n21",
+      "label": "Alarm",
+      "role": "button",
+      "bounds": [
+        0,
+        136,
+        243,
+        325
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n23",
+      "label": "Timer",
+      "role": "button",
+      "bounds": [
+        487,
+        136,
+        731,
+        325
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    },
+    {
+      "id": "n24",
+      "label": "Stopwatch",
+      "role": "button",
+      "bounds": [
+        731,
+        136,
+        975,
+        325
+      ],
+      "clickable": true,
+      "editable": false,
+      "scrollable": false
+    }
+  ]
+}
