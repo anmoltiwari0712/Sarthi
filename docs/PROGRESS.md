@@ -41,6 +41,12 @@ For each entry, record milestone and timestamp, commit or uncommitted paths, com
 - **Review build** `3396b9e`, local Docker and host Ollama. [Open the Console](http://localhost:8080). See the [M2 report](evidence/m2/REPORT.md) for exact prompts, observations, scores, missed goals, test commands and speech/device limits.
 - **Next action** Review one correct tap and one wrong tap, then give the same goal again on the resulting screen. The [handoff](../HANDOFF.md) includes the launch command.
 
+### Repository checkpoint · November 28, 2026 IST
+
+- Created `anmoltiwari0712/Sarthi2.0` on GitHub with private visibility and pushed the full `main` history.
+- GitHub reported `isPrivate: true`, the default branch is `main`, and the local branch tracks `origin/main`.
+- Going forward, every milestone must be tested, committed and pushed before its owner-review handoff.
+
 ## Submission evidence
 
 | Check | Current state | Evidence to record |

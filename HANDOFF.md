@@ -9,6 +9,7 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 | Work completed | Owner approved M0 and M1. M2 Brain, Console Try-it, recorded replay and session protocol are implemented. |
 | Active milestone | **M2 · AWAITING REVIEW.** |
 | Tested implementation | `3396b9e`. Evidence and reproducer in the [M2 report](docs/evidence/m2/REPORT.md). |
+| Private remote | `origin` → `https://github.com/anmoltiwari0712/Sarthi2.0.git`. GitHub verified `PRIVATE`; `main` tracks `origin/main`. |
 | Last verification | Eighteen service/contract tests, paired socket smoke, environment check, route check, local-model and keyless development runs, and browser review passed as described in the report. |
 | Review preview | [Brain Console](http://localhost:8080) remains open with Clock, Local AI and a timer suggestion. Try tapping the highlighted control, or tap Stopwatch and replan. |
 | Key evidence | 28/30 with local AI enabled, 24/30 keyless. All 28 non-policy AI requests returned validated model decisions. Two unrelated goals produced misleading suggestions. |
@@ -39,4 +40,4 @@ Open this file and the active row in the tracker. Once Git exists, run `git stat
 
 Update the checkpoint **when starting work, after each runnable slice, after a failed check, and before stopping**. Write the exact command, working directory, app URL or Android launch target, commit or uncommitted paths, actual result, and one next action. Record blockers with their reproduction steps. Store redacted evidence paths only. Keep credentials, raw screen content and private recordings out of the handoff.
 
-At every milestone end, launch the changed surface and leave it open, record exactly what the owner can try and how to relaunch it, set the tracker to **AWAITING REVIEW**, and stop. Save the owner's decision in the tracker before starting another milestone. A passed build and an approved review are separate facts.
+At every milestone end, run the milestone checks, commit all in-scope implementation and evidence, push `main` to the private `origin`, and verify the local branch matches `origin/main`. Then launch the changed surface and leave it open, record exactly what the owner can try and how to relaunch it, set the tracker to **AWAITING REVIEW**, and stop. Save the owner's decision in the tracker before starting another milestone. A passed build, a pushed commit and an approved review are separate facts.
