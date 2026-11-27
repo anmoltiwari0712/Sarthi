@@ -5,13 +5,13 @@ import android.view.accessibility.AccessibilityNodeInfo
 import java.util.ArrayDeque
 
 internal data class TrialControl(val id: String, val label: String, val resource: String, val box: Rect,
-                                val role: String, val editable: Boolean, val scrollable: Boolean) {
+                                val role: String, val editable: Boolean, val scrollable: Boolean, val clickable: Boolean = true) {
     val identity get() = resource to label
 }
 internal data class TrialScreen(val controls: List<TrialControl>, val nodes: Int, val sensitive: Boolean)
 
 /** Trial data lives in memory. Never read text values of editable fields. */
-internal fun readTrialScreen(root: AccessibilityNodeInfo): TrialScreen {
+internal fun readTrialScreen(root: AccessibilityNodeInfo, live: Boolean = false): TrialScreen {
     data class Entry(val node: AccessibilityNodeInfo, val owner: Int?, val depth: Int)
     val queue = ArrayDeque<Entry>()
     queue.add(Entry(root, null, 0))
@@ -29,14 +29,19 @@ internal fun readTrialScreen(root: AccessibilityNodeInfo): TrialScreen {
         val label = cleanLabel(raw)
         var owner = parent
         val box = Rect().also(node::getBoundsInScreen)
-        if (node.isClickable && node.isEnabled && !box.isEmpty) {
+        if ((node.isClickable || live && (node.isScrollable || node.isEditable)) && node.isEnabled && !box.isEmpty) {
             owner = controls.size
             val role = when {
                 node.isEditable -> "text field"
                 node.isCheckable -> "toggle"
                 else -> "button"
             }
-            controls.add(TrialControl("n$nodes", label, resource, box, role, node.isEditable, node.isScrollable))
+            val name = when {
+                live && node.isEditable -> "Text field"
+                live && node.isScrollable && label.isBlank() -> "Scrollable area"
+                else -> label
+            }
+            controls.add(TrialControl("n$nodes", name, resource, box, role, node.isEditable, node.isScrollable, node.isClickable))
         } else if (parent != null && controls[parent].label.isBlank() && label.isNotBlank()) {
             controls[parent] = controls[parent].copy(label = label)
         }

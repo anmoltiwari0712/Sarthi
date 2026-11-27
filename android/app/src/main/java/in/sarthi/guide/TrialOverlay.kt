@@ -53,7 +53,8 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
         if (!ring.isAttachedToWindow) windows.addView(ring, params(-1, -1,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN))
         val height = windows.currentWindowMetrics.bounds.height()
-        val gravity = (if (box != null && box.centerY() > height / 2) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
+        val gravity = if (box == null) panelParams.gravity else
+            (if (box.centerY() > height / 2) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
         val moved = panelParams.gravity != gravity
         panelParams.gravity = gravity
         if (caption.text.toString() != text) caption.text = text

@@ -34,6 +34,12 @@ adb shell am start -n in.sarthi.guide/.MainActivity
 
 Use the language selector for English, Hindi or Tamil. Select **Preview a guidance step** to see the example target from the shared fixture. The home screen works independently of Docker.
 
+### Use live Android guidance
+
+Start the Brain as described above and connect your test phone or emulator to the same computer. Run `adb -s SERIAL reverse tcp:8080 tcp:8080`, replacing SERIAL with its entry in `adb devices`. Open SARTHI → **Set up live guidance**, read the disclosure and enable the Android accessibility service named **Live guidance**. Return to SARTHI. Type your goal or choose **Speak a goal** if your device offers speech input. **Start from Home** lets you choose an app. **Start in Settings** opens Android Settings. These buttons start screen sharing with the paired local Brain.
+
+The ring points at a control. Tap it yourself, then wait for the caption to update. **Back** explains the system Back gesture. **Done** asks you to confirm completion. **Stop** closes the session. Android requests the configured Ollama planner, and the Brain uses its limited matcher if the model is unavailable. Reconnection starts a fresh session with the current goal and screen. See the [M3 test record](docs/evidence/m3/REPORT.md).
+
 ### Try the M1 device trial
 
 Use a test emulator. Open **Try a real screen**, read the disclosure and select **I agree**. Enable **Sarthi device trial** through Android Accessibility settings and return to the app. The optional microphone grant enables a session-scoped microphone test. **Check speech in three languages** reports installed support and attempts a stock phrase in each language.

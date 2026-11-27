@@ -27,10 +27,12 @@ Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the 
 
 ## M3 · Connect Android to the Brain · Nov 28–29
 
-- [ ] Implement localized disclosure and consent, active-session serialization, device-side redaction, paired USB transport and reconnect. Include a short on-device practice for first-time users.
-- [ ] Wire push-to-talk → transcript → Brain decision → current target ring → caption → speech → observation. Keep the microphone silent while SARTHI speaks. Implement local repeat, slower, guide back and stop, plus quiet waiting.
+- [x] Implement localized disclosure and consent, active-session serialization, device-side redaction, paired USB transport and reconnect. Include a short on-device practice for first-time users.
+- [x] Wire push-to-talk → transcript → Brain decision → current target ring → caption → speech → observation. Keep the microphone silent while SARTHI speaks. Implement local repeat, slower, guide back and stop, plus quiet waiting.
 - [ ] Exercise the text-size goal from Home and an unrelated Settings screen. Save a redacted trace and usable footage. Stage on the emulator and repeat on the physical phone as soon as it becomes available.
 - **Launch and stop:** Open Android and the Brain. The owner says the goal in their own words, taps the highlighted controls and confirms the result. Record the device, input method and any manual intervention.
+
+Emulator review and its remaining physical-phone and speech checks are recorded in the [M3 report](evidence/m3/REPORT.md).
 
 ## M4 · Recovery, choices and honest limits · Nov 29
 

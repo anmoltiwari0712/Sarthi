@@ -1,0 +1,27 @@
+<resources>
+    <string name="live_title">Live guidance</string>
+    <string name="live_disclosure">During a session, Sarthi sends your goal, visible control labels, positions and taps to the Brain on your USB-connected computer. The Brain can use its configured model. Screenshots and field entries are excluded. Stop ends sharing. Voice input uses your device’s speech service.</string>
+    <string name="live_setup">Set up live guidance</string>
+    <string name="live_enable">Enable Sarthi live guidance</string>
+    <string name="live_goal">Your goal</string>
+    <string name="live_speak">Speak a goal</string>
+    <string name="live_home">Start from Home</string>
+    <string name="live_settings">Start in Settings</string>
+    <string name="live_repeat">Repeat</string>
+    <string name="live_slower">Slower</string>
+    <string name="live_back">Back</string>
+    <string name="live_stop">Stop</string>
+    <string name="live_done">Done</string>
+    <string name="live_connect">Connecting to the Brain…</string>
+    <string name="live_wait">Waiting for a screen…</string>
+    <string name="live_back_hint">Go back one screen.</string>
+    <string name="live_confirm">Goal complete?</string>
+    <string name="live_yes">Yes, finish</string>
+    <string name="live_continue">Keep guiding</string>
+    <string name="live_no_voice">Voice input unavailable. Type your goal.</string>
+    <string name="live_practice">Practice tapping the highlighted button</string>
+    <string name="live_tap">Tap here</string>
+    <string name="live_practiced">Practice complete</string>
+    <string name="live_private">Sarthi paused to protect private information.</string>
+    <string name="live_pick_app">Open the app you want help with. Swipe up to see your apps.</string>
+</resources>

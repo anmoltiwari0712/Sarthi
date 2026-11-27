@@ -1,0 +1,27 @@
+<resources>
+    <string name="live_title">लाइव मार्गदर्शन</string>
+    <string name="live_disclosure">सत्र के दौरान सारथी आपका लक्ष्य, दिख रहे बटनों के नाम, स्थान और टैप USB से जुड़े कंप्यूटर के ब्रेन को भेजता है। ब्रेन अपने मॉडल का उपयोग कर सकता है। स्क्रीनशॉट और फ़ील्ड में लिखे मान नहीं भेजे जाते। रोकें से साझाकरण बंद होता है। आवाज़ आपके डिवाइस की वाणी सेवा उपयोग करती है।</string>
+    <string name="live_setup">लाइव मार्गदर्शन शुरू करें</string>
+    <string name="live_enable">सारथी लाइव मार्गदर्शन सक्षम करें</string>
+    <string name="live_goal">आपका लक्ष्य</string>
+    <string name="live_speak">बोलें</string>
+    <string name="live_home">होम से शुरू करें</string>
+    <string name="live_settings">सेटिंग्स से शुरू करें</string>
+    <string name="live_repeat">दोहराएँ</string>
+    <string name="live_slower">धीरे</string>
+    <string name="live_back">पीछे</string>
+    <string name="live_stop">रोकें</string>
+    <string name="live_done">पूरा</string>
+    <string name="live_connect">ब्रेन से जुड़ रहा है…</string>
+    <string name="live_wait">स्क्रीन की प्रतीक्षा…</string>
+    <string name="live_back_hint">एक स्क्रीन पीछे जाएँ।</string>
+    <string name="live_confirm">काम पूरा हुआ?</string>
+    <string name="live_yes">हाँ, समाप्त करें</string>
+    <string name="live_continue">जारी रखें</string>
+    <string name="live_no_voice">आवाज़ उपलब्ध नहीं है। लक्ष्य लिखें।</string>
+    <string name="live_practice">हाइलाइट किए बटन पर टैप करें</string>
+    <string name="live_tap">यहाँ टैप करें</string>
+    <string name="live_practiced">अभ्यास पूरा हुआ</string>
+    <string name="live_private">गोपनीय जानकारी की सुरक्षा के लिए सारथी रुक गया।</string>
+    <string name="live_pick_app">जिस ऐप में सहायता चाहिए उसे खोलें। सभी ऐप देखने के लिए ऊपर स्वाइप करें।</string>
+</resources>

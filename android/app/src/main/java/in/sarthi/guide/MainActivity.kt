@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 config.setLocale(Locale.forLanguageTag(language))
                 createConfigurationContext(config)
             }
-            CompositionLocalProvider(LocalContext provides localized, androidx.activity.compose.LocalActivity provides this@MainActivity) {
+            CompositionLocalProvider(LocalContext provides localized, androidx.activity.compose.LocalActivityResultRegistryOwner provides this@MainActivity, androidx.activity.compose.LocalActivity provides this@MainActivity) {
                 MaterialTheme(colorScheme = lightColorScheme(primary = Ink, surface = Paper, onSurface = Ink)) {
                     Home(language) {
                         language = it
@@ -109,7 +109,8 @@ private fun Home(language: String, selectLanguage: (String) -> Unit) {
             Text(message(R.string.foundation), color = Color(0xFFE1E9D7))
         }
         Spacer(Modifier.height(18.dp))
-        Button(onClick = { preview = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        LiveSetup(language)
+        OutlinedButton(onClick = { preview = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             shape = RoundedCornerShape(12.dp)) { Text(message(R.string.preview), fontSize = 17.sp) }
         TrialEntry(language)
     }

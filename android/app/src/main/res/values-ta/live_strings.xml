@@ -1,0 +1,27 @@
+<resources>
+    <string name="live_title">நேரடி வழிகாட்டல்</string>
+    <string name="live_disclosure">அமர்வில் உங்கள் இலக்கு, திரையில் உள்ள பொத்தான் பெயர்கள், இடங்கள் மற்றும் தட்டல்களை USB மூலம் இணைந்த கணினிக்கு சாரதி அனுப்பும். கணினி அதன் மாதிரியைப் பயன்படுத்தலாம். திரைப் படங்களும் உள்ளீடுகளும் அனுப்பப்படாது. நிறுத்து என்பதைத் தட்டினால் பகிர்வு முடியும். குரல் உள்ளீடு சாதனத்தின் பேச்சு சேவையைப் பயன்படுத்தும்.</string>
+    <string name="live_setup">வழிகாட்டலை அமை</string>
+    <string name="live_enable">சாரதி நேரடி வழிகாட்டலை இயக்கு</string>
+    <string name="live_goal">உங்கள் இலக்கு</string>
+    <string name="live_speak">இலக்கைச் சொல்லுங்கள்</string>
+    <string name="live_home">முகப்பிலிருந்து தொடங்கு</string>
+    <string name="live_settings">அமைப்பிலிருந்து தொடங்கு</string>
+    <string name="live_repeat">மீண்டும்</string>
+    <string name="live_slower">மெதுவாக</string>
+    <string name="live_back">பின்னால்</string>
+    <string name="live_stop">நிறுத்து</string>
+    <string name="live_done">முடிந்தது</string>
+    <string name="live_connect">இணைக்கப்படுகிறது…</string>
+    <string name="live_wait">திரைக்காகக் காத்திருக்கிறது…</string>
+    <string name="live_back_hint">ஒரு திரை பின்னால் செல்லுங்கள்.</string>
+    <string name="live_confirm">முடிந்ததா?</string>
+    <string name="live_yes">ஆம், முடி</string>
+    <string name="live_continue">தொடரவும்</string>
+    <string name="live_no_voice">குரல் கிடைக்கவில்லை. இலக்கை எழுதவும்.</string>
+    <string name="live_practice">குறிக்கப்பட்ட பொத்தானைத் தட்டுங்கள்</string>
+    <string name="live_tap">இங்கே தட்டவும்</string>
+    <string name="live_practiced">பயிற்சி முடிந்தது</string>
+    <string name="live_private">தனிப்பட்ட தகவலைப் பாதுகாக்க சாரதி நிறுத்தப்பட்டது.</string>
+    <string name="live_pick_app">உதவி தேவைப்படும் செயலியைத் திறக்கவும். செயலிகளைக் காண மேலே ஸ்வைப் செய்யவும்.</string>
+</resources>
