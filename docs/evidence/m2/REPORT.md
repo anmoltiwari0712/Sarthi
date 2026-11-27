@@ -39,3 +39,5 @@ python3 scripts/eval_brain.py --mode ollama
 ```
 
 Eighteen service and contract tests passed. The live socket test paired a local client, issued a turn, repeated it, verified a screen change, rejected a stale observation, ended the session and rejected an invalid pairing attempt. The environment and demo-route checks passed. Spoken input quality, physical-phone guidance, hosted CI and held-out evaluation remain unverified at M2.
+
+A fresh local Git clone of implementation `3396b9e` also passed `scripts/smoke_compose.sh` with no environment file, credentials or model configuration on port 18080. Its isolated container was closed after the check. The owner preview remains on port 8080.

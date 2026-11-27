@@ -1,12 +1,12 @@
 # SARTHI milestone tracker
 
-Last updated November 28, 2026 IST. M0 approved. M1 is running for owner review. See the [current handoff](../HANDOFF.md) for the next action and the [build plan](BUILD_PLAN.md) for individual tasks.
+Last updated November 28, 2026 IST. M1 approved. M2 awaiting owner review. See the [current handoff](../HANDOFF.md) for the next action and the [build plan](BUILD_PLAN.md) for individual tasks.
 
 | ID | Milestone | Status | Evidence, preview and owner decision |
 |---|---|---|---|
 | M0 | Foundations and first UI | APPROVED | Implementation `32d72fd`. Owner approved November 28. |
-| M1 | Device and provider spikes | AWAITING REVIEW | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner decision pending. |
-| M2 | Brain core, protocol and Console Try-it | TODO | — |
+| M1 | Device and provider spikes | APPROVED | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner approved. |
+| M2 | Brain core, protocol and Console Try-it | AWAITING REVIEW | Implementation `3396b9e`. [Development evaluation and review steps](evidence/m2/REPORT.md). |
 | M3 | Android closed loop | TODO | — |
 | M4 | Recovery, choices and limits | TODO | — |
 | M5 | Languages and product UI | TODO | — |
@@ -34,6 +34,12 @@ For each entry, record milestone and timestamp, commit or uncommitted paths, com
 - **Measured:** Two external app fixtures, real underlying emulator click events and stale ring removal. Local microphone sampling succeeded. Stock English speech completed on the Google Play test image. The planner selected the expected control on two of six development cases. [Full report and reproducer](evidence/m1/REPORT.md).
 - **Checks:** Debug/release builds, four Android tests, four Brain tests, environment coverage and schema checks for both fixtures passed. Lint completed with seven warnings and zero errors. Physical device, human speech quality ratings and a hosted CI run remain open.
 - **Next action:** Collect the owner's feedback before selecting M2 provider defaults. The proposed provider decision is in the report.
+
+### M2 · November 28, 2026 IST
+
+- **Owner decision pending.** M1 approved before M2 began. M3 starts after this review.
+- **Review build** `3396b9e`, local Docker and host Ollama. [Open the Console](http://localhost:8080). See the [M2 report](evidence/m2/REPORT.md) for exact prompts, observations, scores, missed goals, test commands and speech/device limits.
+- **Next action** Review one correct tap and one wrong tap, then give the same goal again on the resulting screen. The [handoff](../HANDOFF.md) includes the launch command.
 
 ## Submission evidence
 

@@ -6,16 +6,16 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 | Field | Current value |
 |---|---|
-| Work completed | M0 approved. M1 emulator trial, two real redacted screen fixtures, speech checks and local planner comparison are implemented. |
-| Active milestone | **M1 · AWAITING REVIEW.** |
-| Tested implementation | `86ac423`. The subsequent docs commit records the review state. |
-| Last verification | Debug and release APKs built. Four Android unit tests, four Brain tests and schema validation for both exported screens passed. Android lint reported zero errors and seven warnings. |
-| Review preview | Visible Android 16 emulator `emulator-5582` with the trial over Settings. The panel expires in five minutes or closes on Stop or leaving the chosen app. The [Console](http://localhost:8080) still shows the M0 sample. |
-| Key evidence | [M1 report](docs/evidence/m1/REPORT.md). The overlay passed test touches in Settings and Clock and cleared a scrolled-away target. Mic access succeeded. No installed offline recognition match for the three tested languages. English TTS completed on the Google Play image. The local planner chose the expected control on 2/6 development prompts despite 6/6 valid IDs. |
-| Scope and limits | The trial is debug-only, local and explicitly started. The Android trial target cycles via Next. The local model was tested separately on exported fixtures. No connected live guidance or physical-phone acceptance is claimed. |
-| Next action | Wait for the owner’s M1 review. After approval, start M2 by implementing the shared planner/validator/verifier and versioned service entry points. Keep the default keyless. Treat the tested local model as an optional development provider. |
+| Work completed | Owner approved M0 and M1. M2 Brain, Console Try-it, recorded replay and session protocol are implemented. |
+| Active milestone | **M2 · AWAITING REVIEW.** |
+| Tested implementation | `3396b9e`. Evidence and reproducer in the [M2 report](docs/evidence/m2/REPORT.md). |
+| Last verification | Eighteen service/contract tests, paired socket smoke, environment check, route check, local-model and keyless development runs, and browser review passed as described in the report. |
+| Review preview | [Brain Console](http://localhost:8080) remains open with Clock, Local AI and a timer suggestion. Try tapping the highlighted control, or tap Stopwatch and replan. |
+| Key evidence | 28/30 with local AI enabled, 24/30 keyless. All 28 non-policy AI requests returned validated model decisions. Two unrelated goals produced misleading suggestions. |
+| Scope | The browser operates on reviewed Android captures. The M1 Android debug trial works independently. Android's live Brain connection is M3. |
+| Next action | Wait for owner review. On approval start M3 with the consented Android session and local socket connection, then verify a complete real screen → instruction → human tap → fresh screen loop. |
 
-**Resume the visible trial.** On the emulator open SARTHI → Try a real screen → I agree → Start in Settings (or Clock). Enable the specifically named Sarthi device trial service if required. Mic permission is optional. The panel offers Next, Mic, Hear, Save and Stop. If Android resumes a previous Settings subpage outside the supported package, use Back to reach Settings home and restart the trial. The README includes build instructions. Use `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity` if the app is not visible. The temporary Google Play emulator used only for speech testing was closed.
+**Relaunch M2.** From the repo root on this Colima Mac, run `SARTHI_OLLAMA_URL=http://host.lima.internal:11434 SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up --build -d --wait` with the local Ollama service running. Open the Console and choose **Local AI**. For the default keyless experience, run plain `docker compose up --build -d --wait`. The [README](README.md) covers other Docker setups and the M1 Android trial.
 
 ## Read in this order
 
