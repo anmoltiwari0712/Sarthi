@@ -1,11 +1,11 @@
 # SARTHI milestone tracker
 
-Last updated November 28, 2026 IST. M0 is running and awaiting owner review. See the [current handoff](../HANDOFF.md) for the next action and the [build plan](BUILD_PLAN.md) for individual tasks.
+Last updated November 28, 2026 IST. M0 approved. M1 is running for owner review. See the [current handoff](../HANDOFF.md) for the next action and the [build plan](BUILD_PLAN.md) for individual tasks.
 
 | ID | Milestone | Status | Evidence, preview and owner decision |
 |---|---|---|---|
-| M0 | Foundations and first UI | AWAITING REVIEW | Implementation `32d72fd`. Console and Android home launched. Owner review pending. |
-| M1 | Device and provider spikes | TODO | — |
+| M0 | Foundations and first UI | APPROVED | Implementation `32d72fd`. Owner approved November 28. |
+| M1 | Device and provider spikes | AWAITING REVIEW | Implementation `86ac423`. [Measurements and evidence](evidence/m1/REPORT.md). Owner decision pending. |
 | M2 | Brain core, protocol and Console Try-it | TODO | — |
 | M3 | Android closed loop | TODO | — |
 | M4 | Recovery, choices and limits | TODO | — |
@@ -26,6 +26,14 @@ For each entry, record milestone and timestamp, commit or uncommitted paths, com
 - **Android:** JDK 17, API 36 emulator, debug APK. `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passed. Two unit tests passed. Lint found zero errors and eight warnings. Verified installation and foreground launch on a visible emulator. Physical phone and spoken guidance remain future gates.
 - **Other checks:** Environment coverage check passed. The build-tool dependency was updated after the initial npm audit finding. Final build audit reported zero findings. Gitleaks scanned the implementation commit and reported no leaks. A hosted CI run has not been performed.
 - **Decision:** Awaiting owner review. Both surfaces present a synthetic protocol example. Next work starts only after owner feedback. Review instructions are in the [handoff](../HANDOFF.md).
+
+### M1 · November 28, 2026 IST
+
+- **Owner decision:** M0 approved. M1 is open for review. M2 has not started.
+- **Preview:** API 36 visible emulator, debug app `in.sarthi.guide`. Open Try a real screen and start in Settings or Clock. The review panel times out after five minutes.
+- **Measured:** Two external app fixtures, real underlying emulator click events and stale ring removal. Local microphone sampling succeeded. Stock English speech completed on the Google Play test image. The planner selected the expected control on two of six development cases. [Full report and reproducer](evidence/m1/REPORT.md).
+- **Checks:** Debug/release builds, four Android tests, four Brain tests, environment coverage and schema checks for both fixtures passed. Lint completed with seven warnings and zero errors. Physical device, human speech quality ratings and a hosted CI run remain open.
+- **Next action:** Collect the owner's feedback before selecting M2 provider defaults. The proposed provider decision is in the report.
 
 ## Submission evidence
 

@@ -6,15 +6,16 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 | Field | Current value |
 |---|---|
-| Work completed | M0 implemented from scratch. The Compose Brain serves a React Console, runtime status and shared example. A Kotlin Android app opens the localized home and displays the same example target. |
-| Active milestone | **M0 · AWAITING REVIEW.** |
-| Last working app / commit | `32d72fd` on local `main`. The following documentation checkpoint records the review. |
-| Last verification | Clean local clone without keys started on macOS using a Linux ARM64 container. Four Python tests and two Android unit tests passed. SDK 36 APK built and launched. Android lint reported zero errors and eight warnings. Secret scan of the implementation commit found no leaks. Hosted CI and Linux x86-64 remain unverified. |
-| Running preview | [Console](http://localhost:8080) and visible Android 16 emulator `emulator-5582`, activity `in.sarthi.guide/.MainActivity`. [Android screenshot](docs/evidence/m0/android-home.png). |
-| Owner review | Review the two home screens, step through the Console sample, and try the Android language menu and example. Limit this checkpoint to the foundation. No external model, microphone or accessibility service is active. |
-| Next action | Wait for the owner's M0 feedback. Apply any requested M0 changes. Once approved, mark M0 APPROVED and begin M1 with a consented, redacted screen-capture spike. |
+| Work completed | M0 approved. M1 emulator trial, two real redacted screen fixtures, speech checks and local planner comparison are implemented. |
+| Active milestone | **M1 · AWAITING REVIEW.** |
+| Tested implementation | `86ac423`. The subsequent docs commit records the review state. |
+| Last verification | Debug and release APKs built. Four Android unit tests, four Brain tests and schema validation for both exported screens passed. Android lint reported zero errors and seven warnings. |
+| Review preview | Visible Android 16 emulator `emulator-5582` with the trial over Settings. The panel expires in five minutes or closes on Stop or leaving the chosen app. The [Console](http://localhost:8080) still shows the M0 sample. |
+| Key evidence | [M1 report](docs/evidence/m1/REPORT.md). The overlay passed test touches in Settings and Clock and cleared a scrolled-away target. Mic access succeeded. No installed offline recognition match for the three tested languages. English TTS completed on the Google Play image. The local planner chose the expected control on 2/6 development prompts despite 6/6 valid IDs. |
+| Scope and limits | The trial is debug-only, local and explicitly started. The Android trial target cycles via Next. The local model was tested separately on exported fixtures. No connected live guidance or physical-phone acceptance is claimed. |
+| Next action | Wait for the owner’s M1 review. After approval, start M2 by implementing the shared planner/validator/verifier and versioned service entry points. Keep the default keyless. Treat the tested local model as an optional development provider. |
 
-**Relaunch.** From the repo root, run `docker compose up -d --build --wait` and open the Console link above. With the SDK configured and visible emulator running, rebuild with `(cd android && ./gradlew :app:assembleDebug)`, then `adb -s emulator-5582 install -r android/app/build/outputs/apk/debug/app-debug.apk` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Substitute the current emulator serial after a restart.
+**Resume the visible trial.** On the emulator open SARTHI → Try a real screen → I agree → Start in Settings (or Clock). Enable the specifically named Sarthi device trial service if required. Mic permission is optional. The panel offers Next, Mic, Hear, Save and Stop. If Android resumes a previous Settings subpage outside the supported package, use Back to reach Settings home and restart the trial. The README includes build instructions. Use `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity` if the app is not visible. The temporary Google Play emulator used only for speech testing was closed.
 
 ## Read in this order
 

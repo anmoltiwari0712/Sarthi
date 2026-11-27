@@ -11,9 +11,10 @@ Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the 
 
 ## M1 · Retire device and provider risks · Nov 28
 
-- [ ] On a test emulator, inspect labelled and unlabelled controls across Settings and another app. Capture consented, redacted fixtures. Record model, OS and accessible coverage.
-- [ ] Draw a ring around a live target. Confirm a real finger tap reaches the underlying control, scroll moves or clears the ring, and the next settled screen is observed.
-- [ ] Test push-to-talk with another app foregrounded, then device speech output. Check available English, Hindi and Tamil voices. Probe an available planner with redacted fixtures and record valid target selections, errors and latency. Use the result to select a configurable default. Record a missing provider as an open dependency.
+- [x] On a test emulator, inspect labelled and unlabelled controls across Settings and another app. Capture consented, redacted fixtures. Record model, OS and accessible coverage.
+- [x] Draw a ring around a live target. Confirm a real finger tap reaches the underlying control, scroll moves or clears the ring, and the next settled screen is observed.
+- [x] Test push-to-talk with another app foregrounded, then device speech output. Check available English, Hindi and Tamil voices. Probe an available planner with redacted fixtures and record valid target selections, errors and latency. Use the result to select a configurable default. Record a missing provider as an open dependency.
+- **Trial evidence:** [M1 measurements](evidence/m1/REPORT.md). Tap-through passed with emulator-injected touches. A physical finger on a real phone and actual speech recognition accuracy remain open.
 - **Launch and stop:** Open the spike on an emulator or connected device with a real external screen. Have the owner try speaking and tapping. Record independently what worked for the microphone, overlay and model.
 
 ## M2 · Build the Brain as a separately testable service · Nov 28
