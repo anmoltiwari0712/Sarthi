@@ -40,8 +40,9 @@
     <string name="voice_emulator_input">No clear audio reached Sarthi. In emulator controls, open Microphone and enable host input. Check the selected microphone and microphone permission on your computer.</string>
     <string name="live_thinking">Finding your next step…</string>
     <string name="font_shortcut">Text settings</string>
-    <string name="font_open">Tap %1$s to find the text size controls.</string>
-    <string name="font_increase">Tap the highlighted plus beside Font size.</string>
+    <string name="font_open">Tap “%1$s” to find the text size controls.</string>
+    <string name="font_scroll">Scroll down to find Display, or tap the Sarthi circle and choose Text settings (or say “Text settings”).</string>
+    <string name="font_increase">Tap the highlighted plus (+) beside Font size.</string>
     <string name="font_slider">Use the Font size slider to choose a larger setting. If it is already at its limit, tap Stop.</string>
     <string name="font_recover">Go back to Display, or tap Text settings to open the font controls directly.</string>
     <string name="font_return">Your text-size goal is still active. Return to Settings, or tap Text settings.</string>

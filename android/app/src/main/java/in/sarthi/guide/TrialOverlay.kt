@@ -1,70 +1,231 @@
 package `in`.sarthi.guide
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.provider.Settings
+import android.text.TextUtils
 import android.view.*
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.*
 
 internal class TrialOverlay(private val context: Context, callbacks: List<Pair<String, () -> Unit>>,
                             private val compact: Boolean = false, private val labels: Context = context) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val ink = Color.rgb(35, 62, 44)
+    private val paper = Color.rgb(250, 248, 242)
+    private val lime = Color.rgb(211, 237, 149)
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
+    private fun dpf(value: Float) = value * context.resources.displayMetrics.density
+    private val animationsEnabled = runCatching {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+    }.getOrDefault(true)
     private val ring = object : View(context) {
         var badges: List<Rect> = emptyList()
         var box: Rect? = null
+            set(value) {
+                field = value
+                if (value != null && animationsEnabled) {
+                    if (!pulseAnimator.isRunning) pulseAnimator.start()
+                } else {
+                    pulseAnimator.cancel()
+                    pulseProgress = 0f
+                }
+            }
+        private var pulseProgress = 0f
+        private val pulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1250L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener {
+                pulseProgress = it.animatedValue as Float
+                invalidate()
+            }
+        }
         val location = IntArray(2)
         val rect = RectF()
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        val pulseRect = RectF()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        fun stopAnimation() {
+            pulseAnimator.cancel()
+        }
         override fun onDraw(canvas: Canvas) {
             getLocationOnScreen(location)
             for ((index, bounds) in badges.withIndex()) {
-                val x = (bounds.left + dp(13) - location[0]).toFloat()
+                val x = (bounds.left + dp(14) - location[0]).toFloat()
                 val y = (bounds.centerY() - location[1]).toFloat()
-                stroke.style = Paint.Style.FILL; stroke.color = ink
-                canvas.drawCircle(x, y, dp(12).toFloat(), stroke)
-                stroke.color = Color.WHITE; stroke.textAlign = Paint.Align.CENTER; stroke.textSize = dp(15).toFloat()
-                canvas.drawText((index + 1).toString(), x, y - (stroke.ascent() + stroke.descent()) / 2, stroke)
+                paint.style = Paint.Style.FILL
+                paint.color = ink
+                canvas.drawCircle(x, y, dpf(13f), paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = dpf(2f)
+                paint.color = lime
+                canvas.drawCircle(x, y, dpf(13f), paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.WHITE
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = dpf(14f)
+                paint.typeface = Typeface.DEFAULT_BOLD
+                canvas.drawText((index + 1).toString(), x, y - (paint.ascent() + paint.descent()) / 2f, paint)
             }
-            stroke.style = Paint.Style.STROKE
             val target = box ?: return
             rect.set(target)
             rect.offset(-location[0].toFloat(), -location[1].toFloat())
-            rect.inset(dp(4).toFloat(), dp(4).toFloat())
-            for ((width, tint) in listOf(6 to ink, 3 to Color.rgb(206, 239, 137))) {
-                stroke.strokeWidth = dp(width).toFloat()
-                stroke.color = tint
-                canvas.drawRoundRect(rect, dp(10).toFloat(), dp(10).toFloat(), stroke)
+            val smallTarget = rect.width() < dpf(72f) || rect.height() < dpf(72f)
+            val pad = if (smallTarget) -dpf(2f) else dpf(2f)
+            rect.inset(pad, pad)
+            val margin = dpf(6f)
+            if (width > margin * 2 && height > margin * 2) {
+                rect.left = rect.left.coerceAtLeast(margin)
+                rect.top = rect.top.coerceAtLeast(margin)
+                rect.right = rect.right.coerceAtMost(width - margin)
+                rect.bottom = rect.bottom.coerceAtMost(height - margin)
             }
+            val corner = if (smallTarget) dpf(16f) else dpf(14f)
+
+            // Soft translucent spotlight fill so the tap target stands out clearly.
+            paint.style = Paint.Style.FILL
+            paint.color = Color.argb(32, 211, 237, 149)
+            canvas.drawRoundRect(rect, corner, corner, paint)
+
+            // Gentle breathing outer halo.
+            if (animationsEnabled) {
+                val expand = dpf(3f) + dpf(6f) * pulseProgress
+                pulseRect.set(rect)
+                pulseRect.inset(-expand, -expand)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = dpf(3.5f)
+                paint.color = Color.argb(((1f - pulseProgress) * 125).toInt().coerceIn(20, 125), 140, 189, 54)
+                canvas.drawRoundRect(pulseRect, corner + expand * 0.6f, corner + expand * 0.6f, paint)
+            }
+
+            // Crisp double frame: dark Ink outer contrast + bright Lime inner ring.
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dpf(5f)
+            paint.color = ink
+            canvas.drawRoundRect(rect, corner, corner, paint)
+
+            paint.strokeWidth = dpf(2.6f)
+            paint.color = lime
+            canvas.drawRoundRect(rect, corner, corner, paint)
         }
     }
-    private val caption = TextView(context).apply {
-        setTextColor(Color.WHITE); textSize = 20f
-        setPadding(dp(10), dp(6), dp(10), 0)
+    private val headerStatus = TextView(context).apply {
+        textSize = 11f
+        setTextColor(ink)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        setPadding(dp(9), dp(3), dp(9), dp(3))
+        background = GradientDrawable().apply {
+            setColor(lime)
+            cornerRadius = dp(99).toFloat()
+        }
+        visibility = View.GONE
     }
+    private val headerRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val brandIcon = ImageView(context).apply {
+            setImageResource(R.drawable.ic_sarthi_wave)
+            setColorFilter(lime)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        addView(brandIcon, LinearLayout.LayoutParams(dp(16), dp(16)))
+        val brandTitle = TextView(context).apply {
+            text = runCatching { labels.getString(R.string.live_title) }.getOrDefault("Sarthi Guide").uppercase()
+            textSize = 11f
+            letterSpacing = 0.08f
+            setTextColor(lime)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setPadding(dp(7), 0, dp(8), 0)
+        }
+        addView(brandTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(headerStatus)
+    }
+    private val caption = TextView(context).apply {
+        setTextColor(paper)
+        textSize = 19f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setLineSpacing(dp(3).toFloat(), 1f)
+        setPadding(0, dp(10), 0, dp(14))
+    }
+    private val stopLabel = runCatching { labels.getString(R.string.live_stop) }.getOrDefault("Stop")
     private val panel = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply { setColor(ink); cornerRadius = dp(14).toFloat() }
+        elevation = dp(10).toFloat()
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(28, 51, 36))
+            cornerRadius = dp(20).toFloat()
+            setStroke(dp(1), Color.argb(95, 211, 237, 149))
+        }
+        addView(headerRow)
         addView(caption)
+        if (callbacks.isNotEmpty()) {
+            val divider = View(context).apply {
+                setBackgroundColor(Color.argb(38, 255, 255, 255))
+            }
+            addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                bottomMargin = dp(10)
+            })
+        }
         val columns = if (resources.configuration.fontScale >= 1.5f) 2 else 3
-        for (actions in callbacks.chunked(columns)) {
-          val row = LinearLayout(context)
-          for ((label, action) in actions) row.addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
-            text = label; isAllCaps = false; textSize = 14f
-            minimumHeight = dp(48)
-            setTextColor(Color.rgb(218, 239, 178)); minWidth = 0; minimumWidth = 0
-            setPadding(dp(7), 0, dp(7), 0); setOnClickListener { action() }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-          addView(row)
+        val rows = callbacks.chunked(columns)
+        for ((rowIndex, actions) in rows.withIndex()) {
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for ((colIndex, pair) in actions.withIndex()) {
+                val (label, action) = pair
+                val isStop = label.equals(stopLabel, ignoreCase = true)
+                val pillBg = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    if (isStop) {
+                        setColor(Color.argb(42, 255, 160, 142))
+                        setStroke(dp(1), Color.argb(110, 255, 180, 162))
+                    } else {
+                        setColor(Color.argb(36, 211, 237, 149))
+                        setStroke(dp(1), Color.argb(80, 211, 237, 149))
+                    }
+                }
+                val button = Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+                    text = label
+                    isAllCaps = false
+                    textSize = 13.5f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    minimumHeight = dp(44)
+                    minHeight = dp(44)
+                    minWidth = 0
+                    minimumWidth = 0
+                    setTextColor(if (isStop) Color.rgb(255, 210, 199) else lime)
+                    background = pillBg
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    setOnClickListener { action() }
+                }
+                val btnParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (colIndex > 0) marginStart = dp(7)
+                }
+                row.addView(button, btnParams)
+            }
+            val rowParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                if (rowIndex > 0) topMargin = dp(8)
+            }
+            addView(row, rowParams)
         }
     }
     private var expanded = !compact
     private var activeStatus = 0
     private val bubble = ImageButton(context).apply {
-        setImageResource(android.R.drawable.ic_btn_speak_now)
+        setImageResource(R.drawable.ic_sarthi_wave)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        setPadding(dp(13), dp(13), dp(13), dp(13))
+        elevation = 0f
+        outlineProvider = null
+        stateListAnimator = null
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         setOnClickListener {
             expanded = !expanded
             panel.visibility = if (expanded) View.VISIBLE else View.GONE
@@ -75,20 +236,39 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
     private val container = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.END
+        setBackgroundColor(Color.TRANSPARENT)
         if (compact) {
-            addView(bubble, dp(52), dp(52))
+            addView(bubble, dp(58), dp(58))
             panel.visibility = View.GONE
         }
-        addView(panel)
+        addView(panel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            if (compact) topMargin = dp(8)
+        })
+        updateBubble()
     }
     private fun updateBubble() {
         if (!compact) return
         val hearing = activeStatus == R.string.voice_hearing
-        bubble.setColorFilter(if (hearing) ink else Color.WHITE)
-        bubble.background = GradientDrawable().apply {
+        bubble.setColorFilter(if (hearing) ink else lime)
+        val halo = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(if (hearing) Color.rgb(206, 239, 137) else ink)
-            setStroke(dp(2), Color.WHITE)
+            setColor(Color.TRANSPARENT)
+            setStroke(dp(2), Color.argb(55, 35, 62, 44))
+        }
+        val circle = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (hearing) lime else ink)
+            setStroke(dp(2), if (hearing) paper else lime)
+        }
+        bubble.background = LayerDrawable(arrayOf(halo, circle)).apply {
+            val inset = dp(2)
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+        if (activeStatus != 0) {
+            headerStatus.text = labels.getString(activeStatus)
+            headerStatus.visibility = View.VISIBLE
+        } else {
+            headerStatus.visibility = View.GONE
         }
         bubble.contentDescription = listOfNotNull(if (activeStatus != 0) labels.getString(activeStatus) else null,
             labels.getString(if (expanded) R.string.voice_hide else R.string.voice_show)).joinToString(". ")
@@ -100,10 +280,10 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
     private fun params(width: Int, height: Int, extra: Int) = WindowManager.LayoutParams(
         width, height, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or extra, PixelFormat.TRANSLUCENT)
-    private val panelParams = params(minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(20)), -2, 0).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(12) }
+    private val panelParams = params(minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(24)), -2, 0).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(12) }
     private var atTop = false
     private fun positionPanel() {
-        val width = if (expanded) minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(20)) else dp(52)
+        val width = if (expanded) minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(24)) else dp(58)
         val gravity = (if (atTop) Gravity.TOP else Gravity.BOTTOM) or
             (if (compact) Gravity.END else Gravity.CENTER_HORIZONTAL)
         if (panelParams.gravity == gravity && panelParams.width == width) return
@@ -128,6 +308,7 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
     }
     fun hideRing() { ring.box = null; ring.invalidate() }
     fun close() {
+        ring.stopAnimation()
         if (container.isAttachedToWindow) windows.removeViewImmediate(container)
         if (ring.isAttachedToWindow) windows.removeViewImmediate(ring)
     }

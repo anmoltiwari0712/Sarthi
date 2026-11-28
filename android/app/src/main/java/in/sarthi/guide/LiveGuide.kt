@@ -113,7 +113,7 @@ class LiveGuide : AccessibilityService() {
             if (pkg != null) fontGuide = FontSizeGuide(fontScale(), pkg)
         }
         retryDelay = 1000
-        slowSpeech = false
+        slowSpeech = getSharedPreferences("guide", MODE_PRIVATE).getString("speech_pace", "normal") == "slow"
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             runCatching { startForegroundService(Intent(this, SessionMicrophone::class.java)) }
                 .onFailure { micFailed = true }
@@ -133,6 +133,7 @@ class LiveGuide : AccessibilityService() {
                 })
                 val selected = voice?.voices?.firstOrNull { !it.isNetworkConnectionRequired && it.locale.language == locale.language }
                 canSpeak = selected != null && voice?.setVoice(selected) == TextToSpeech.SUCCESS
+                if (canSpeak && slowSpeech) voice?.setSpeechRate(.72f)
             }
         }
         if (fontGuide == null) connect()
@@ -239,7 +240,7 @@ class LiveGuide : AccessibilityService() {
             }
             return
         }
-        if (words.trim().trimEnd('.', '!', '?', '।').equals(local.getString(R.string.font_shortcut), true) && fontGuide != null) {
+        if (isFontShortcutCommand(local, words) && fontGuide != null) {
             openTextSettings(); return
         }
         val current = step ?: return

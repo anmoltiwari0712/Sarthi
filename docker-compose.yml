@@ -8,6 +8,7 @@ services:
       SARTHI_LLM_API_KEY: ${SARTHI_LLM_API_KEY:-}
       SARTHI_OLLAMA_URL: ${SARTHI_OLLAMA_URL:-http://host.docker.internal:11434}
       SARTHI_OLLAMA_MODEL: ${SARTHI_OLLAMA_MODEL:-}
+      SARTHI_TTS_MODE: ${SARTHI_TTS_MODE:-auto}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
       interval: 5s

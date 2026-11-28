@@ -50,8 +50,23 @@ class GuideReply : ComponentActivity() {
 
 internal fun localCommand(context: android.content.Context, reply: String): Int? {
     val words = reply.trim().trimEnd('.', '?', '!', '।')
-    return listOf(R.string.live_repeat, R.string.live_slower, R.string.live_back, R.string.live_stop)
+    val exact = listOf(R.string.live_repeat, R.string.live_slower, R.string.live_back, R.string.live_stop)
         .firstOrNull { words.equals(context.getString(it), ignoreCase = true) }
+    if (exact != null) return exact
+    val lower = words.lowercase()
+    return when {
+        Regex("\\b(repeat|again)\\b|दोहरा|फिर से|फिर्से|दोबारा|दुबारा|एक बार और|phir se|dobara").containsMatchIn(lower) -> R.string.live_repeat
+        Regex("\\b(slower|slow)\\b|धीरे|धिरे|धीमे|आराम से|dhire|dheere").containsMatchIn(lower) -> R.string.live_slower
+        Regex("\\b(go back|back)\\b|पीछे|वापस|piche|wapas").containsMatchIn(lower) -> R.string.live_back
+        Regex("\\b(stop|cancel|exit)\\b|रोकें|रोको|रोक दो|बंद कर|समाप्त|roko|band kar").containsMatchIn(lower) -> R.string.live_stop
+        else -> null
+    }
+}
+
+internal fun isFontShortcutCommand(context: android.content.Context, reply: String): Boolean {
+    val words = reply.trim().trimEnd('.', '!', '?', '।')
+    if (words.equals(context.getString(R.string.font_shortcut), ignoreCase = true)) return true
+    return Regex("(?i)\\b(text settings|font settings)\\b|टेक्स्ट सेटिंग|टेक्सट सेटिंग|फ़ॉन्ट सेटिंग|फॉन्ट सेटिंग|फोंट सेटिंग|सीधे खोल").containsMatchIn(words)
 }
 
 internal fun choiceIndex(reply: String, labels: List<String>): Int? {

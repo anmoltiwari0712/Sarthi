@@ -35,7 +35,10 @@ internal fun readTrialScreen(root: AccessibilityNodeInfo, live: Boolean = false)
         val box = Rect().also(node::getBoundsInScreen)
         node.rangeInfo?.let { range ->
             if (live && label.isNotBlank()) sliders.add(box to label)
-            if (label.lowercase() in setOf("font size", "फ़ॉन्ट का आकार", "எழுத்துரு அளவு")) {
+            if (label.lowercase() in setOf(
+                    "font size", "फ़ॉन्ट का आकार", "फॉन्ट का आकार", "फ़ॉन्ट आकार", "फॉन्ट आकार", "எழுத்துரு அளவு",
+                )
+            ) {
                 fontSlider = box
                 fontAtMaximum = range.current >= range.max
             }

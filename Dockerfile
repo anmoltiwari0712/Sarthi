@@ -20,7 +20,7 @@ WORKDIR /voices
 RUN set -eu; \
     upstream=https://huggingface.co/rhasspy/piper-voices/resolve/5ec43b186ef915a195d3ddbcfd9916e76c503c3f; \
     tamil=https://huggingface.co/ezhilkumaran/piper-tamil/resolve/5e700a5c256baee2c49198afb25add46ab4b1ae8; \
-    for entry in "en-IN $upstream/en/en_US/ljspeech/medium en_US-ljspeech-medium MODEL_CARD" \
+    for entry in "en-IN $upstream/en/en_US/hfc_female/medium en_US-hfc_female-medium MODEL_CARD" \
                  "hi-IN $upstream/hi/hi_IN/rohan/medium hi_IN-rohan-medium MODEL_CARD" \
                  "ta-IN $tamil ta_IN-roja-medium README.md"; do \
       set -- $entry; \

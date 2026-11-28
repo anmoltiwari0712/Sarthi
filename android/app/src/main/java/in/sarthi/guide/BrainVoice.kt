@@ -24,13 +24,24 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-private val speechHttp = OkHttpClient.Builder().callTimeout(55, TimeUnit.SECONDS).build()
+private val speechHttp = OkHttpClient.Builder()
+    .connectTimeout(15, TimeUnit.SECONDS)
+    .readTimeout(55, TimeUnit.SECONDS)
+    .writeTimeout(25, TimeUnit.SECONDS)
+    .callTimeout(60, TimeUnit.SECONDS)
+    .build()
 private const val BASE = "http://127.0.0.1:8080/v1/voice/"
 
-internal class Recording(val language: String, private val handsFree: Boolean = false) {
+internal class Recording(
+    val language: String,
+    private val handsFree: Boolean = false,
+    private val quietLimitBytes: Int = 28800,
+) {
     val stop = AtomicBoolean(false)
     @Volatile var cancelled = false
     @Volatile var call: Call? = null
+    @Volatile var maxPeakSeen = 0
+        private set
     fun cancel() { cancelled = true; stop.set(true); call?.cancel() }
 
     @SuppressLint("MissingPermission")
@@ -61,10 +72,15 @@ internal class Recording(val language: String, private val handsFree: Boolean = 
                     peak = maxOf(peak, kotlin.math.abs(amplitude))
                     energy += amplitude.toDouble() * amplitude
                 }
+                maxPeakSeen = maxOf(maxPeakSeen, peak)
                 totalRead += count
+                if (totalRead >= nextMeter) {
+                    onLevel(kotlin.math.sqrt(peak / 32768f))
+                    nextMeter = totalRead + 3200
+                }
                 if (handsFree) {
                     // Keep the onset of short replies, but discard ambient silence on device.
-                    val voiced = peak >= 550 && energy / (count / 2) >= 130.0 * 130.0
+                    val voiced = peak >= 380 && energy / (count / 2) >= 85.0 * 85.0
                     if (!hasSignal) {
                         leadIn.addLast(buffer.copyOf(count))
                         if (leadIn.size > 6) leadIn.removeFirst()
@@ -75,13 +91,9 @@ internal class Recording(val language: String, private val handsFree: Boolean = 
                         for (frame in leadIn) pcm.write(frame)
                     }
                     quietBytes = if (voiced) 0 else quietBytes + count
-                    if (quietBytes >= 28800 || pcm.size() >= 320000) break
+                    if (quietBytes >= quietLimitBytes || pcm.size() >= 320000) break
                 } else if (peak >= 100) hasSignal = true
                 pcm.write(buffer,0,count)
-                if (pcm.size() >= nextMeter) {
-                    onLevel(kotlin.math.sqrt(peak / 32768f))
-                    nextMeter = pcm.size() + 3200
-                }
             }
         } finally {
             if (recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()

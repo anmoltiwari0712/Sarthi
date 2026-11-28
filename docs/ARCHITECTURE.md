@@ -4,7 +4,44 @@
 
 SARTHI helps someone operate their own Android phone. The user says what they want, hears one instruction, and taps the highlighted control. Three pieces have different jobs. **The APK sees the phone. The Brain turns a goal and a screen into a checked instruction. Ollama runs the language model the Brain can consult.** The browser is a second way to exercise the Brain with recorded screens. One important exception runs on the phone itself: the increase-font-size demo.
 
-For a first reading, follow the diagram and the three journeys below. For implementation work, use the HTTP inventory, socket messages and data contracts. The final sections cover operating the system and the changes required for a hosted version.
+## Start here   What happens on the judge’s laptop
+
+The judge runs `docker compose up` from the project folder and opens `http://localhost:8080` in a browser. **Docker starts the judge’s own copy of the Brain and serves the website.** Here, “localhost” means the judge’s laptop. Your development Mac can be switched off. To try language-model planning, the judge also starts Ollama on their laptop, installs the configured Llama model and gives the Brain its address.
+
+```mermaid
+flowchart TB
+    Phone["SARTHI Android app<br/>Sees the real phone screen"]
+    subgraph Laptop["Judge's laptop"]
+        Browser["Web browser<br/>Shows recorded Android screens"]
+        subgraph Docker["Started together by Docker Compose"]
+            Brain["SARTHI Brain on port 8080<br/>Serves the website and checks each step"]
+            Whisper["Whisper<br/>Speech to text"]
+            Piper["Piper<br/>Text to spoken audio"]
+        end
+        Ollama["Ollama on port 11434<br/>Runs the optional Llama model"]
+    end
+    Browser <-->|"HTTP: send goal and screen, receive guidance"| Brain
+    Phone <-->|"ADB bridge: voice calls and live guidance"| Brain
+    Brain <-->|"Recorded voice in, words back"| Whisper
+    Brain <-->|"Instruction in, audio back"| Piper
+    Brain <-->|"Local AI: send possible actions, receive a suggestion"| Ollama
+```
+
+**Read one request through the arrows.** Imagine the judge selects **Local AI** on the website and types **“Open Timer.”**
+
+1. **Browser → Brain.** The browser sends the goal and the controls on the captured Clock screen. Typing skips speech recognition.
+2. **Brain → Ollama → Brain.** The Brain asks which available action fits. Llama selects Timer. The Brain checks that the suggestion belongs to the current screen and builds the instruction “You can tap Timer.”
+3. **Brain → Browser.** The browser receives the instruction and highlights Timer. For spoken output it separately requests audio from the Brain, which uses Piper. The person hears the instruction and chooses whether to tap.
+4. **Browser → Brain again.** After a simulated tap, the browser sends the resulting captured screen. The Brain reports whether the expected change occurred. On Android, the APK fills the browser’s role in this loop using the actual screen before and after the person’s tap.
+
+| What the judge wants to try | What they run | Who chooses the next step |
+|---|---|---|
+| Web demo with basic guidance | Docker and a browser | The Brain matches words in the goal to visible control labels. |
+| Web demo with Local AI | Docker, a browser, and configured Ollama with the model installed | Llama suggests a step. The Brain checks it. |
+| Android font-size voice demo | Docker, the APK on a phone or emulator, and an ADB connection | The phone finds the font control and checks the actual font scale. Docker supplies speech. Ollama can be off. |
+| General Android guidance with Local AI | Docker, the APK, ADB, and configured Ollama with the model installed | The APK sends live controls to the Brain. The Brain consults Llama when a model decision is needed and sends guidance back. |
+
+**How a phone finds the laptop.** With an authorized phone connected by USB, run `adb reverse tcp:8080 tcp:8080` on the laptop. This connects port 8080 on the phone to port 8080 on the laptop. The APK can then reach the Brain while Settings is open and the laptop’s browser is closed. An Android emulator uses the same command without a physical cable.
 
 ## Where each component lives
 
