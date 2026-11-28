@@ -4,6 +4,8 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 ## Current checkpoint
 
+For the implemented component layout, HTTP calls, socket messages, Ollama placement, and current limits, start with the [system design and call reference](docs/ARCHITECTURE.md).
+
 Read the [SARTHI product guide](docs/SARTHI-product-guide.docx) for how the font guide, local AI planner and speech services fit together, the flows demonstrated to date, and the proposed path to unfamiliar tasks.
 
 | Field | Current value |
