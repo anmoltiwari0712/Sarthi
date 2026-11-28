@@ -12,6 +12,7 @@ from .core.verifier import verify
 
 TTL = 30 * 60
 PAIRING = secrets.token_urlsafe(18)
+active_sessions = set()
 
 
 class Envelope(Wire):
@@ -114,6 +115,7 @@ async def serve(ws: WebSocket, provider):
                         await ws.close(1008, "Pairing required")
                         return
                     state = Session()
+                    active_sessions.add(state.id)
                     await send("session.start", {"expires_in_seconds": TTL})
                     continue
                 if msg.session_id != state.id:
@@ -145,3 +147,6 @@ async def serve(ws: WebSocket, provider):
                 return
     except WebSocketDisconnect:
         return
+    finally:
+        if state:
+            active_sessions.discard(state.id)

@@ -6,14 +6,14 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 | Field | Current value |
 |---|---|
-| Work completed | M0–M3 approved for the earlier walkthrough. M4 recovery and the reopened M3 voice fix are installed. |
-| Active milestone | **M4 · AWAITING REVIEW.** Owner verified laptop microphone input and clear playback of the first English instruction. M5 has not started. |
-| Tested implementation | Neural voice implementation `01697d6` and the [voice verification record](docs/evidence/m4/VOICE.md). Earlier M4 recovery baseline was `505bd28`. |
-| Private remote | `origin` is the private GitHub repository `anmoltiwari0712/Sarthi2.0`. |
-| Verification | Generated speech went through the Android microphone, produced a real Ollama step, played through the emulator speaker and played a follow-up after a tap. The browser also transcribed and played a response. Owner confirmed real laptop mic input and transcription on the updated build. Both Android builds, lint, Android unit tests, 23 Brain tests, socket smoke and three-language neural speech smoke passed. |
-| Review preview | API 36 emulator `emulator-5582`, live guide launched for owner review. Host mic forwarding is enabled. Brain and Console run on localhost:8080. |
-| Known limits | The owner confirmed the built-in laptop mic works. Owner heard the first English instruction clearly through the whole sentence. A Hindi synthesized sentence produced an inaccurate mixed-script transcript in the [Hindi spot check](docs/evidence/m4/VOICE.md#hindi-input-spot-check). Hindi recognition, Hindi/Tamil listening quality and physical-phone coverage remain open. Planner relevance still varies. |
-| Next action | Continue M4 review with a spoken choice or a wrong turn, then try Repeat and Slower. Compare with the [actual choice audio](docs/evidence/m4/spoken-choice.wav). Record their feedback here before starting M5. |
+| Work completed | M0–M4 approved to proceed. Owner requested the next milestone after reviewing M4. |
+| Active milestone | **M5 · AWAITING REVIEW.** |
+| Tested implementation | M5 on private main. See the [language checks and screenshots](docs/evidence/m5/REPORT.md). |
+| Private remote | origin is the private GitHub repository anmoltiwari0712/Sarthi2.0. |
+| Verification | Both APK variants, lint, Android unit tests, 23 Brain tests, paired socket and voice smoke passed. Console tested at 360px. |
+| Review preview | API 36 emulator-5582, normal font size. The local Console at http://localhost:8080 shows paired sessions under Brain online. Local AI is configured. |
+| Known limits | Hindi and Tamil free-form transcription still changes words. Physical-phone coverage, native listening review and human follow-up confirmation remain open. Planner completion detection still varies. |
+| Next action | Owner reviews M5 on the emulator. Record feedback on transcription and the spoken follow-up. M6 held-out evaluation begins after the review decision. |
 
 **Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose **Set up live guidance → Speak a goal**, finish recording and check the transcript. Choose **Start in Settings**, listen, tap the highlighted control, then try **Repeat**. The [README](README.md#use-live-android-guidance) covers microphone permissions and first-time setup.
 

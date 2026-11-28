@@ -38,4 +38,5 @@
     <string name="voice_reply">अपना जवाब बोलें</string>
     <string name="voice_listening">सुन रहा हूँ · माइक्रोफ़ोन का स्तर</string>
     <string name="voice_emulator_input">साफ़ आवाज़ नहीं मिली। एमुलेटर के Microphone नियंत्रण में होस्ट इनपुट चालू करें। कंप्यूटर पर चुना हुआ माइक्रोफ़ोन और उसकी अनुमति जाँचें।</string>
+    <string name="live_thinking">अगला कदम ढूँढ रहा हूँ…</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -61,9 +62,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Home(language: String, selectLanguage: (String) -> Unit) {
     val context = LocalContext.current
+    val largeType = androidx.compose.ui.platform.LocalConfiguration.current.fontScale >= 1.5f
     fun message(id: Int) = context.getString(id)
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     var preview by rememberSaveable { mutableStateOf(false) }
+    var liveSetup by rememberSaveable { mutableStateOf(false) }
     val targetLabel = remember {
         context.assets.open("turn.json").bufferedReader().use { readTurn(it).targetLabel() }
     }
@@ -85,14 +88,19 @@ private fun Home(language: String, selectLanguage: (String) -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(if (largeType) 20.dp else 48.dp))
         Text(message(R.string.guide), color = Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
         Spacer(Modifier.height(12.dp))
-        Text(message(R.string.question), fontFamily = FontFamily.Serif, fontSize = 46.sp, lineHeight = 52.sp, color = Ink)
+        Text(message(R.string.question), fontFamily = FontFamily.Serif,
+            fontSize = if (largeType) 32.sp else 46.sp, lineHeight = if (largeType) 40.sp else 52.sp, color = Ink)
         Spacer(Modifier.height(14.dp))
         Text(message(R.string.description), fontSize = 18.sp, lineHeight = 26.sp, color = Color(0xFF50614F))
         Spacer(Modifier.height(28.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Ink).padding(22.dp),
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Ink)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                LiveGuide.instance?.stopGuide()
+                liveSetup = true
+            }.padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -104,12 +112,10 @@ private fun Home(language: String, selectLanguage: (String) -> Unit) {
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text(message(R.string.voice), color = Paper, fontFamily = FontFamily.Serif, fontSize = 26.sp)
-            Spacer(Modifier.height(8.dp))
-            Text(message(R.string.foundation), color = Color(0xFFE1E9D7))
+            Text(message(R.string.live_setup), color = Paper, fontFamily = FontFamily.Serif, fontSize = 26.sp, lineHeight = 34.sp)
         }
         Spacer(Modifier.height(18.dp))
-        LiveSetup(language)
+        if (liveSetup) LiveSetup(language) { liveSetup = false }
         OutlinedButton(onClick = { preview = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             shape = RoundedCornerShape(12.dp)) { Text(message(R.string.preview), fontSize = 17.sp) }
         TrialEntry(language)

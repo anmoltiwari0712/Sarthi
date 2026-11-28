@@ -39,20 +39,24 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
         }
     }
     private val caption = TextView(context).apply {
-        setTextColor(Color.WHITE); textSize = 16f; maxLines = 3
+        setTextColor(Color.WHITE); textSize = 20f
         setPadding(dp(10), dp(6), dp(10), 0)
     }
     private val panel = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = GradientDrawable().apply { setColor(ink); cornerRadius = dp(14).toFloat() }
         addView(caption)
-        val row = LinearLayout(context)
-        for ((label, action) in callbacks) row.addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+        val columns = if (resources.configuration.fontScale >= 1.5f) 2 else 3
+        for (actions in callbacks.chunked(columns)) {
+          val row = LinearLayout(context)
+          for ((label, action) in actions) row.addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
             text = label; isAllCaps = false; textSize = 14f
+            minimumHeight = dp(48)
             setTextColor(Color.rgb(218, 239, 178)); minWidth = 0; minimumWidth = 0
             setPadding(dp(7), 0, dp(7), 0); setOnClickListener { action() }
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(row)
+          addView(row)
+        }
     }
     private fun params(width: Int, height: Int, extra: Int) = WindowManager.LayoutParams(
         width, height, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,

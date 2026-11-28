@@ -34,7 +34,8 @@ def recognize(pcm, language):
         with wave.open(str(audio), "wb") as writer:
             writer.setparams((1, 2, 16000, 0, "NONE", ""))
             writer.writeframes(pcm)
-        call(["whisper-cli", "-m", "/opt/sarthi/whisper.bin", "-l", language[:2], "-t", "2",
+        model = "whisper.bin" if language == "en-IN" else "whisper-small.bin"
+        call(["whisper-cli", "-m", f"/opt/sarthi/{model}", "-l", language[:2], "-t", "2",
               "-f", str(audio), "-nt", "-otxt", "-of", str(audio)])
         text = Path(str(audio) + ".txt").read_text().strip()
         if not text or text.startswith(("[", "(")) and text.endswith(("]", ")")):

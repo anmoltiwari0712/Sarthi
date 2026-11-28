@@ -13,7 +13,7 @@ class RecoveryTest {
     }
     @Test fun choicesAcceptOrdinalOrUniqueLabel() {
         val labels = listOf("Sound","Display")
-        for (answer in listOf("number two","the second one","Display","2"))
+        for (answer in listOf("number two","the second one","Display","2","नंबर दो","दूसरा विकल्प।","இரண்டாவது"))
             assertEquals(1,choiceIndex(answer,labels))
         assertNull(choiceIndex("third",labels))
         assertNull(choiceIndex("Display",listOf("Display","Display")))

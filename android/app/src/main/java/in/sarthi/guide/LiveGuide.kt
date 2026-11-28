@@ -109,7 +109,8 @@ class LiveGuide : AccessibilityService() {
                 listOf(action(R.string.live_reply, ::openReply), action(R.string.live_stop, ::stopGuide))
         } else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
             action(R.string.live_back) { caption = local.getString(R.string.live_back_hint); speak(); render() },
-            action(R.string.live_done, ::confirm), action(R.string.live_stop, ::stopGuide))
+            action(R.string.live_done, ::confirm), action(R.string.live_stop, ::stopGuide)) +
+            if (step != null) listOf(action(R.string.live_reply, ::openReply)) else emptyList()
         overlay = TrialOverlay(this, buttons)
     }
     private fun choices(): List<String> {
@@ -257,7 +258,15 @@ class LiveGuide : AccessibilityService() {
             if (replyStep.isNotEmpty() && step?.optString("step_id") == replyStep &&
                 step?.optString("snapshot_id") == snapshot.toString()) {
                 val index = replyIndex
-                if (index != null) select(index) else { goal = replyText; step = null; sent = -1; panel() }
+                val command = localCommand(local, replyText)
+                when {
+                    index != null -> select(index)
+                    command == R.string.live_stop -> { stopGuide(); return }
+                    command == R.string.live_repeat -> speak()
+                    command == R.string.live_slower -> { slowSpeech = true; voice?.setSpeechRate(.72f); speak() }
+                    command == R.string.live_back -> { caption = local.getString(R.string.live_back_hint); speak() }
+                    else -> { goal = replyText; step = null; sent = -1; panel() }
+                }
             }
             replyText = ""; replyStep = ""; replyIndex = null
         }
@@ -298,7 +307,8 @@ class LiveGuide : AccessibilityService() {
         val target = step?.takeIf { !confirming && it.optString("snapshot_id") == snapshot.toString() }?.optString("target")
         val badges = if (!confirming && step?.optString("snapshot_id") == snapshot.toString())
             choices().mapNotNull { id -> controls.find { it.id == id }?.box } else emptyList()
-        overlay?.show(controls.firstOrNull { it.id == target }?.box, caption, badges)
+        val displayed = if (pending && ready && !confirming) local.getString(R.string.live_thinking) else caption
+        overlay?.show(controls.firstOrNull { it.id == target }?.box, displayed, badges)
     }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (goal.isEmpty() || event == null || awaitingReply != null) return

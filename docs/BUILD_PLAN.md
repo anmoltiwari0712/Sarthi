@@ -44,10 +44,12 @@ Emulator review and its remaining physical-phone and speech checks are recorded 
 
 ## M5 · Language and product-quality UI · Nov 29
 
+Review build launched November 28. [Measurements, screenshots and remaining human checks](evidence/m5/REPORT.md).
+
 - [ ] Complete human voice acceptance on the actual review setup. Owner confirmed that the laptop microphone drives the Android meter and their speech is transcribed. Owner heard the full first English instruction clearly. Human review of the follow-up remains. Evidence is in the [voice record](evidence/m4/VOICE.md). Have a person speak a new goal, check the recognized words, hear the Brain’s instruction, tap the highlighted control, and hear the follow-up or Repeat. Record device, language, speech engines and listener confirmation. Show actionable status when either engine is unavailable.
 
 - [ ] Finish Android listening, thinking, guiding, waiting, recovering and completion states. Keep captions away from targets, 20sp or larger by default, and touch controls at least 48dp. Respect reduced motion. Check at 200% font size.
-- [ ] Finish responsive Console Try-it, replay, phone connection, provider status and results. Clearly distinguish the live phone, a replay and the keyless matcher. Review keyboard navigation, microphone-denied fallback and narrow layouts.
+- [x] Finish responsive Console Try-it, replay, phone connection, provider status and results. Clearly distinguish the live phone, a replay and the keyless matcher. Review keyboard navigation, microphone-denied fallback and narrow layouts.
 - [ ] Run English, Hindi and Tamil input, speech output, comprehension and local commands. Record what was understood, recognition errors and reviewer observations per language. Mark unavailable voices or missing native review explicitly.
 - **Launch and stop:** Open both products. Switch languages, increase text size, repeat an instruction, and stop a session. Save screenshots in each script and fix clipping or inaccessible controls before approval.
 

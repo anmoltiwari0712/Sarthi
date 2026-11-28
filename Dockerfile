@@ -29,10 +29,15 @@ RUN set -eu; \
       curl -fsSL --retry 3 "$2/$4" -o "$1.MODEL_CARD"; \
     done
 
+FROM speech AS multilingual
+RUN curl -fL --retry 3 -o /small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin && \
+    echo "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb  /small.bin" | sha256sum -c -
+
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libstdc++6 && rm -rf /var/lib/apt/lists/*
 COPY --from=speech /src/build/bin/whisper-cli /usr/local/bin/whisper-cli
 COPY --from=speech /tiny.bin /opt/sarthi/whisper.bin
+COPY --from=multilingual /small.bin /opt/sarthi/whisper-small.bin
 WORKDIR /app
 COPY server/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home guide

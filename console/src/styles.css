@@ -584,3 +584,14 @@ footer {
   overflow-y: auto;
   scrollbar-width: thin;
 }
+
+.workgrid > *, .receipts > * { min-width: 0; overflow-wrap: anywhere; }
+select:focus-visible, textarea:focus-visible { outline: 3px solid #936122; outline-offset: 2px; }
+@media (max-width: 480px) {
+  .options { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .options label, .options select { width: 100%; min-width: 0; }
+  .nav { gap: 10px; }
+  .navlabel { display: none; }
+  .workhead { flex-direction: column; }
+  .surfaces button, .viewtabs button, .secondary, .workform select { min-height: 48px; }
+}

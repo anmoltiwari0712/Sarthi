@@ -33,6 +33,24 @@ function Console() {
   const [error, setError] = useState(false);
   const [stage, setStage] = useState(0);
   const [details, setDetails] = useState(false);
+  const [sessions, setSessions] = useState<number>();
+  useEffect(() => {
+    if (!details) return;
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const response = await fetch("/v1/connections", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (!controller.signal.aborted) setSessions(data.active_sessions);
+      } catch {
+        if (!controller.signal.aborted) setSessions(undefined);
+      }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 3000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [details]);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -87,7 +105,8 @@ function Console() {
       <main className="wrap">
         {details && (
           <aside className="notice">
-            <strong>Brain connection</strong>
+            <strong>Live Android guidance</strong>
+            <span role="status">{sessions === undefined ? "Checking paired sessions…" : sessions ? `${sessions} active guidance session${sessions === 1 ? "" : "s"}` : "No active guidance session. Start live guidance on the paired phone."}</span>
             <span>
               Protocol {status?.protocol ?? "—"} · {providerLabel(status)} ·
               Local model ·{" "}
@@ -238,6 +257,6 @@ function Console() {
 function providerLabel(status?: Status) {
   if (!status) return "Status unavailable";
   if (status.ollama?.state === "ready") return "Local model available";
-  return status.planner === "key_not_set" ? "Key not set" : "Adapter pending";
+  return "Keyless label matching available";
 }
 createRoot(document.getElementById("root")!).render(<Console />);

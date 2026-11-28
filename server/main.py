@@ -10,7 +10,7 @@ from server.sarthi.core.planner import choose, plan
 from server.sarthi.core.verifier import verify
 from server.sarthi.providers import Ollama
 from server.sarthi.speech import router as voice_router
-from server.sarthi.session import PAIRING, serve
+from server.sarthi.session import PAIRING, active_sessions, serve
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +42,11 @@ def status():
 @app.get("/v1/examples/turn")
 def example_turn():
     return json.loads((ROOT / "protocol/examples/turn.json").read_text())
+
+
+@app.get("/v1/connections")
+async def connections():
+    return {"active_sessions": len(active_sessions)}
 
 
 @app.get("/v1/demo")

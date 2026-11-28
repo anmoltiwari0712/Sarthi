@@ -13,11 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun LiveSetup(language: String) {
+internal fun LiveSetup(language: String, close: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val ctx = LocalContext.current
     fun label(id: Int) = ctx.getString(id)
-    var show by remember { mutableStateOf(false) }
     var goal by remember { mutableStateOf("") }
     var issue by remember { mutableStateOf("") }
     var practiced by remember { mutableStateOf(false) }
@@ -29,15 +28,12 @@ internal fun LiveSetup(language: String) {
             return
         }
         if (!service.begin(goal, tag, home)) { issue = label(R.string.live_private); return }
-        show = false
+        close()
         activity.startActivity(if (home) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             else Intent(Settings.ACTION_SETTINGS))
         goal = ""
     }
-    Button(onClick = { show = true; LiveGuide.instance?.stopGuide() }, modifier = Modifier.fillMaxWidth()) {
-        Text(label(R.string.live_setup))
-    }
-    if (show) AlertDialog(onDismissRequest = { show = false }, title = { Text(label(R.string.live_title)) },
+    AlertDialog(onDismissRequest = close, title = { Text(label(R.string.live_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label(R.string.live_disclosure))
             OutlinedButton(onClick = { practiced = true }) {
@@ -56,5 +52,5 @@ internal fun LiveSetup(language: String) {
             OutlinedButton(onClick = { start(false) }, enabled = goal.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(label(R.string.live_settings))
             }
-        } }, confirmButton = { TextButton(onClick = { show = false }) { Text(label(R.string.close)) } })
+        } }, confirmButton = { TextButton(onClick = close) { Text(label(R.string.close)) } })
 }

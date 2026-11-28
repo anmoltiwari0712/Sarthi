@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,14 +27,14 @@ class GuideReply : ComponentActivity() {
             var text by rememberSaveable { mutableStateOf("") }
             var error by rememberSaveable { mutableStateOf("") }
             Surface {
-                Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(intent.getStringExtra("caption").orEmpty(), style = MaterialTheme.typography.titleLarge)
                     OutlinedTextField(text, { text = it.take(500) }, label = { Text(local.getString(R.string.live_reply)) })
                     VoiceInput(local, lang, R.string.voice_reply) { text = it; error = "" }
                     if (error.isNotEmpty()) Text(error)
                     Button(enabled = text.isNotBlank(), onClick = {
                         val index = if (labels.isEmpty()) null else choiceIndex(text, labels)
-                        if (labels.isNotEmpty() && index == null) error = local.getString(R.string.live_number)
+                        if (labels.isNotEmpty() && index == null && localCommand(local, text) == null) error = local.getString(R.string.live_number)
                         else { LiveGuide.instance?.reply(stepId, text, index); finish() }
                     }) { Text(local.getString(R.string.live_continue)) }
                     TextButton(onClick = { finish() }) { Text(local.getString(R.string.close)) }
@@ -46,11 +48,19 @@ class GuideReply : ComponentActivity() {
     }
 }
 
+internal fun localCommand(context: android.content.Context, reply: String): Int? {
+    val words = reply.trim().trimEnd('.', '?', '!', '।')
+    return listOf(R.string.live_repeat, R.string.live_slower, R.string.live_back, R.string.live_stop)
+        .firstOrNull { words.equals(context.getString(it), ignoreCase = true) }
+}
+
 internal fun choiceIndex(reply: String, labels: List<String>): Int? {
-    val words = reply.trim().lowercase().trimEnd('.', '?')
-    val ordinals = listOf(setOf("1","one","first","पहला","ஒன்று"),setOf("2","two","second","दूसरा","இரண்டு"),
-        setOf("3","three","third","तीसरा","மூன்று"))
-    val ordinal = words.removePrefix("the ").removePrefix("number ").removeSuffix(" one")
+    val words = reply.trim().lowercase().trimEnd('.', '?', '।', '!', ',').trimEnd()
+    val ordinals = listOf(setOf("1","one","first","१","एक","पहला","पहली","ஒன்று","முதல்","முதலாவது"),
+        setOf("2","two","second","२","दो","दूसरा","दूसरी","இரண்டு","இரண்டாவது"),
+        setOf("3","three","third","३","तीन","तीसरा","तीसरी","மூன்று","மூன்றாவது"))
+    val ordinal = words.removePrefix("the ").removePrefix("number ").removePrefix("नंबर ").removePrefix("எண் ")
+        .removeSuffix(" one").removeSuffix(" वाला").removeSuffix(" विकल्प")
     return labels.indices.singleOrNull { words == labels[it].lowercase() }
         ?: labels.indices.firstOrNull { ordinal in ordinals[it] }
 }
