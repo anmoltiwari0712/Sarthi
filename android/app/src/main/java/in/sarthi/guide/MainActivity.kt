@@ -1,12 +1,16 @@
 package `in`.sarthi.guide
 
+import android.content.res.Configuration
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,12 +31,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.content.res.Configuration
 import java.util.Locale
 
-private val Paper = Color(0xFFFAF8F2)
-private val Ink = Color(0xFF233E2C)
-private val Lime = Color(0xFFD3ED95)
+internal val Paper = Color(0xFFFAF8F2)
+internal val Ink = Color(0xFF233E2C)
+internal val Lime = Color(0xFFD3ED95)
 private val languages = linkedMapOf("en" to "English", "hi" to "हिन्दी", "ta" to "தமிழ்")
 
 class MainActivity : ComponentActivity() {
@@ -40,7 +43,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("guide", MODE_PRIVATE)
+        val reducedMotion = Settings.Global.getFloat(
+            contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
         setContent {
+            var showSplash by rememberSaveable { mutableStateOf(true) }
             var language by rememberSaveable { mutableStateOf(prefs.getString("language", "en") ?: "en") }
             val localized = remember(language) {
                 val config = Configuration(resources.configuration)
@@ -49,9 +58,19 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalContext provides localized, androidx.activity.compose.LocalActivityResultRegistryOwner provides this@MainActivity, androidx.activity.compose.LocalActivity provides this@MainActivity) {
                 MaterialTheme(colorScheme = lightColorScheme(primary = Ink, surface = Paper, onSurface = Ink)) {
-                    Home(language) {
-                        language = it
-                        prefs.edit().putString("language", it).apply()
+                    Crossfade(
+                        targetState = showSplash,
+                        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 380),
+                        label = "launchTransition",
+                    ) { splash ->
+                        if (splash) {
+                            SplashScreen { showSplash = false }
+                        } else {
+                            Home(language) {
+                                language = it
+                                prefs.edit().putString("language", it).apply()
+                            }
+                        }
                     }
                 }
             }
@@ -74,7 +93,7 @@ private fun Home(language: String, selectLanguage: (String) -> Unit) {
         .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Lime), contentAlignment = Alignment.Center) {
-                Wave(Modifier.size(25.dp), Ink)
+                SarthiWave(Modifier.size(25.dp), Ink)
             }
             Spacer(Modifier.width(10.dp))
             Text("Sarthi", fontFamily = FontFamily.Serif, fontSize = 30.sp, color = Ink)
@@ -108,7 +127,7 @@ private fun Home(language: String, selectLanguage: (String) -> Unit) {
                     drawCircle(Lime.copy(alpha = .45f), radius = size.minDimension * .39f, style = Stroke(1.dp.toPx()))
                 }
                 Box(Modifier.size(59.dp).background(Lime, CircleShape), contentAlignment = Alignment.Center) {
-                    Wave(Modifier.size(31.dp), Ink)
+                    SarthiWave(Modifier.size(31.dp), Ink)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -127,7 +146,7 @@ private fun Home(language: String, selectLanguage: (String) -> Unit) {
 }
 
 @Composable
-private fun Wave(modifier: Modifier, color: Color) {
+internal fun SarthiWave(modifier: Modifier, color: Color) {
     Canvas(modifier) {
         listOf(.3f, .63f, .94f, .63f, .3f).forEachIndexed { index, fraction ->
             val x = size.width * (.12f + .19f * index)

@@ -8,4 +8,7 @@
     <string name="preview_title">निर्देश का उदाहरण</string>
     <string name="sample">“%1$s” वाले बटन पर टैप करें।</string>
     <string name="close">बंद करें</string>
+    <string name="app_logo_desc">सारथी लोगो</string>
+    <string name="splash_tagline">“एक ऐसा AI जो आपके लिए आपका फ़ोन नहीं चलाता, बल्कि आपको खुद चलाना सिखाता है।”</string>
+    <string name="splash_continue">आगे बढ़ें</string>
 </resources>
