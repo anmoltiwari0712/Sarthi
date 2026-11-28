@@ -1,0 +1,74 @@
+{
+  "en_goal_positive": [
+    "I want to increase the font size",
+    "Increase the font size",
+    "Make the text bigger",
+    "Make words larger on my phone",
+    "The letters are too small please enlarge them",
+    "Bigger font please",
+    "How do I increase text size",
+    "Zoom in the letters",
+    "My eyes hurt make writing larger"
+  ],
+  "hi_goal_positive": [
+    "मुझे अपनी font size बढ़ाना है",
+    "फॉन्ट साइज बड़ा करना है",
+    "अक्षर बड़े करने हैं",
+    "लिखावट बड़ी करनी है",
+    "स्क्रीन के अक्षर बहुत छोटे हैं बड़े कर दो",
+    "फ़ॉन्ट का आकार बढ़ाओ",
+    "टेक्स्ट साइज बढ़ाना है",
+    "अक्षर थोड़े बड़े कर दीजिए",
+    "पढ़ने में दिक्कत है शब्द बड़े करने हैं"
+  ],
+  "en_comfort_yes": [
+    "yes",
+    "yes it is good now",
+    "looks good thank you",
+    "much better now",
+    "done",
+    "okay fine"
+  ],
+  "hi_comfort_yes": [
+    "हाँ",
+    "हाँ अब ठीक है",
+    "जी हाँ पढ़ पा रही हूँ",
+    "हो गया",
+    "ठीक है अब सही दिख रहा है",
+    "अच्छा है अब"
+  ],
+  "en_comfort_no": [
+    "no",
+    "not yet still small",
+    "make it a little bigger",
+    "increase more"
+  ],
+  "hi_comfort_no": [
+    "नहीं",
+    "अभी भी छोटा है",
+    "और बड़ा करो",
+    "थोड़ा और बढ़ाओ"
+  ],
+  "voice_commands": [
+    {"text": "repeat", "lang": "en-IN", "expected": "REPEAT"},
+    {"text": "say that again", "lang": "en-IN", "expected": "REPEAT"},
+    {"text": "slower", "lang": "en-IN", "expected": "SLOWER"},
+    {"text": "go back", "lang": "en-IN", "expected": "BACK"},
+    {"text": "stop", "lang": "en-IN", "expected": "STOP"},
+    {"text": "दोहराएँ", "lang": "hi-IN", "expected": "REPEAT"},
+    {"text": "फिर से बोलो", "lang": "hi-IN", "expected": "REPEAT"},
+    {"text": "धीरे बोलो", "lang": "hi-IN", "expected": "SLOWER"},
+    {"text": "वापस जाओ", "lang": "hi-IN", "expected": "BACK"},
+    {"text": "रोक दो", "lang": "hi-IN", "expected": "STOP"}
+  ],
+  "negative_conflict": [
+    {"text": "increase the volume", "lang": "en-IN"},
+    {"text": "make the text smaller", "lang": "en-IN"},
+    {"text": "decrease font size", "lang": "en-IN"},
+    {"text": "change the font color", "lang": "en-IN"},
+    {"text": "increase screen brightness", "lang": "en-IN"},
+    {"text": "अक्षर छोटे करने हैं", "lang": "hi-IN"},
+    {"text": "आवाज़ बढ़ाओ", "lang": "hi-IN"},
+    {"text": "चमक बढ़ा दो", "lang": "hi-IN"}
+  ]
+}

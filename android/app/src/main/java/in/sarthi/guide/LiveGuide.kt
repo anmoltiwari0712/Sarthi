@@ -40,6 +40,7 @@ class LiveGuide : AccessibilityService() {
     private var hearAfter = 0L
     private var utterance = 0L
     private var micStatus = 0
+    private val speechQueue = SpeechTurnQueue()
     private val finishTimeout = Runnable { if (finishing) stopGuide() }
     private val speaker = SpokenReply(::speechEnded) { text ->
         if (!canSpeak || voice?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance.toString()) != TextToSpeech.SUCCESS) {
@@ -204,22 +205,22 @@ class LiveGuide : AccessibilityService() {
         fun action(id: Int, call: () -> Unit) = local.getString(id) to call
         val buttons = if (confirming) listOf(action(R.string.live_yes, ::finishByVoice),
             action(R.string.live_continue, ::continueGuidance)) else if (awaitingGoal) listOf(
-            action(R.string.live_repeat, ::speak),
-            action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
+            action(R.string.live_repeat) { speak(interrupt = true) },
+            action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak(interrupt = true) },
             action(R.string.live_stop, ::stopGuide),
-        ) else if (fontGuide != null) listOf(action(R.string.live_repeat, ::speak),
-            action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
+        ) else if (fontGuide != null) listOf(action(R.string.live_repeat) { speak(interrupt = true) },
+            action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak(interrupt = true) },
             action(R.string.font_shortcut, ::openTextSettings), action(R.string.live_reply, ::openReply),
             action(R.string.live_stop, ::stopGuide))
         else if (choices().isNotEmpty() || step?.optString("kind") == "ASK_CLARIFY") {
             choices().indices.map { index -> (index + 1).toString() to { select(index) } } +
                 listOf(action(R.string.live_reply, ::openReply), action(R.string.live_stop, ::stopGuide))
-        } else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
+        } else listOf(action(R.string.live_repeat) { speak(interrupt = true) }, action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak(interrupt = true) },
             action(R.string.live_back) { caption = local.getString(R.string.live_back_hint); speak(); render() },
             action(R.string.live_done, ::confirm), action(R.string.live_stop, ::stopGuide)) +
             if (step != null) listOf(action(R.string.live_reply, ::openReply)) else emptyList()
         val retry = if (micFailed && micReady) listOf(action(R.string.voice_retry) {
-            micFailed = false; panel(); speak()
+            micFailed = false; panel(); speak(interrupt = true)
         }) else emptyList()
         overlay = TrialOverlay(
             context = this,
@@ -257,6 +258,11 @@ class LiveGuide : AccessibilityService() {
         status(0)
     }
     private fun speechEnded() {
+        val next = speechQueue.onFinished()
+        if (next != null) {
+            playNow(next, interrupt = false)
+            return
+        }
         speaking = false
         hearAfter = SystemClock.elapsedRealtime() + 120
         if (finishing) stopGuide() else handler.postDelayed({ listen() }, 130)
@@ -265,12 +271,13 @@ class LiveGuide : AccessibilityService() {
         if (finishing) return
         finishing = true
         play(local.getString(R.string.voice_finished))
-        handler.postDelayed(finishTimeout, 12000)
+        handler.removeCallbacks(finishTimeout)
+        handler.postDelayed(finishTimeout, 20000)
     }
     private fun listen() {
         if (!micReady || micFailed || speaking || finishing || recorder != null ||
             SystemClock.elapsedRealtime() < hearAfter || caption.isBlank()) return
-        val session = Recording(language, handsFree = true, quietLimitBytes = 12800)
+        val session = Recording(language, handsFree = true, quietLimitBytes = if (confirming) 20800 else 16000)
         val turn = step?.optString("step_id")
         val question = confirming
         recorder = session
@@ -298,8 +305,8 @@ class LiveGuide : AccessibilityService() {
         Log.i("SarthiLive", "voice_heard=$words confirming=$confirming awaitingGoal=$awaitingGoal")
         when (localCommand(local, words)) {
             R.string.live_stop -> { finishByVoice(); return }
-            R.string.live_repeat -> { speak(); return }
-            R.string.live_slower -> { slowSpeech = true; voice?.setSpeechRate(.72f); speak(); return }
+            R.string.live_repeat -> { speak(interrupt = true); return }
+            R.string.live_slower -> { slowSpeech = true; voice?.setSpeechRate(.72f); speak(interrupt = true); return }
             R.string.live_back -> { play(local.getString(R.string.live_back_hint)); return }
         }
         if (awaitingGoal) {
@@ -398,10 +405,10 @@ class LiveGuide : AccessibilityService() {
         caption = local.getString(R.string.live_confirm)
         panel(); render(); speak()
     }
-    private fun speak() {
+    private fun speak(interrupt: Boolean = false) {
         if (caption.isBlank()) return
         val words = spokenCaption()
-        play(if (confirming && micReady && !micFailed) "$words ${local.getString(R.string.voice_confirm_hint)}" else words)
+        play(if (confirming && micReady && !micFailed) "$words ${local.getString(R.string.voice_confirm_hint)}" else words, interrupt)
     }
     private fun spokenCaption(): String {
         val current = step ?: return caption
@@ -411,17 +418,24 @@ class LiveGuide : AccessibilityService() {
         cancelCapture()
         utterance++
         speaking = false
+        speechQueue.clear()
         speaker.stop()
         voice?.stop()
         lastSpoken = ""
     }
-    private fun play(words: String) {
-        if (words.isBlank()) return
+    private fun play(words: String, interrupt: Boolean = false) {
+        val toSpeak = speechQueue.enqueue(words, interrupt) ?: return
+        playNow(toSpeak, interrupt)
+    }
+    private fun playNow(words: String, interrupt: Boolean) {
         cancelCapture()
         utterance++
         speaking = true
         lastSpoken = words
-        voice?.stop()
+        if (interrupt) {
+            speaker.stop()
+            voice?.stop()
+        }
         speaker.play(words, language, slowSpeech)
     }
     private fun connect() {
@@ -457,7 +471,7 @@ class LiveGuide : AccessibilityService() {
                 if (next.optString("kind") == "CHECK_SUCCESS") confirm() else {
                     render()
                     val words = spokenCaption()
-                    if (lastSpoken != words) play(words)
+                    if (speechQueue.latestStatement != words) play(words)
                 }
             }
         }
@@ -469,7 +483,7 @@ class LiveGuide : AccessibilityService() {
         val root = rootInActiveWindow
         val app = root?.packageName?.toString().orEmpty()
         if (entered && root == null) {
-            silence()
+            cancelCapture()
             step = null; sent = -1
             overlay?.show(null, local.getString(R.string.live_blank))
             return
@@ -546,8 +560,12 @@ class LiveGuide : AccessibilityService() {
             if (hintKey != lastHintKey) {
                 lastHintKey = hintKey
                 pendingWrongTapAt = 0L
-                hintOverrideUntil = 0L
-                hintOverrideText = ""
+                val onSliderPrompt = app == guide.settingsPackage && !dialogOpen &&
+                    (hint.message == R.string.font_increase || hint.message == R.string.font_slider)
+                if (!onSliderPrompt) {
+                    hintOverrideUntil = 0L
+                    hintOverrideText = ""
+                }
             }
             val baseText = if (dialogOpen) local.getString(R.string.font_dialog)
             else local.getString(hint.message, hint.target?.label.orEmpty())
@@ -557,7 +575,7 @@ class LiveGuide : AccessibilityService() {
                 hintOverrideText = ""
             }
 
-            if (app == guide.settingsPackage && currentScale < lastFontScale && fresh.fontSlider != null) {
+            if (app == guide.settingsPackage && currentScale < lastFontScale) {
                 pendingWrongTapAt = 0L
                 val warn = local.getString(R.string.font_tapped_smaller)
                 hintOverrideText = warn
@@ -590,12 +608,7 @@ class LiveGuide : AccessibilityService() {
         val keyboard = overlay?.imeVisible == true
         val hasDialog = root.windowId == dialogWindow || app.endsWith(".permissioncontroller")
         if (app != pkg || controls != visible || ime != keyboard || dialog != hasDialog) {
-            // A layout animation can move a badge several times during one sentence.
-            // Interrupt immediately when its app, dialog or referenced controls change.
-            val referenced = choices() + listOfNotNull(step?.optString("target"))
-            if (pkg != app || dialog != hasDialog || referenced.any { id ->
-                controls.find { it.id == id }?.label != visible.find { it.id == id }?.label
-            }) silence()
+            cancelCapture()
             dialog = hasDialog; reminders.reset(now)
             snapshot++; controls = visible; pkg = app; ime = keyboard; lastChange = now
             if (!confirming) caption = local.getString(R.string.live_wait)

@@ -233,15 +233,16 @@ internal object VoiceSimilarityMatrix {
     )
 
     val fontSubjects: List<String> = listOf(
-        "font", "font size", "text", "text size", "letters", "lettering", "writing", "words", "reading",
-        "फ़ॉन्ट", "फॉन्ट", "फोंट", "फांट", "फाउंट", "फवंट", "फोंड", "फ़ॉन", "फ़ॉन्ट साइज", "फांट साइज", "फोंट साइज",
-        "फोन साइज", "फ़ोन साइज", "फोंन साईज", "फ़ॉन साइज",
-        "अक्षर", "अख्शर", "अक्शर", "अछर", "अच्छर", "लिखावट", "लिखावध", "लिखाई", "टेक्स्ट", "टेक्सट", "शब्द",
+        "font", "font size", "fun size", "phone size", "phont", "text", "text size", "letters", "lettering", "writing", "words", "reading",
+        "lettuce", // Whisper ASR mis-hearing of "letters"
+        "फ़ॉन्ट", "फॉन्ट", "फोंट", "फांट", "फाउंट", "फवंट", "फोंड", "फ़ॉन", "फंट", "फ़ॉन्ट साइज", "फांट साइज", "फोंट साइज",
+        "फार्ट साईस", "फार्ट साइज", "फोन साइज", "फ़ोन साइज", "फोंन साईज", "फ़ॉन साइज", "टेएक्स ट साईज",
+        "अक्षर", "अख्शर", "अक्शर", "अख्षर", "आख्षर", "अछर", "अच्छर", "लिखावट", "लिखावध", "लिखाई", "टेक्स्ट", "टेक्सट", "शब्द",
         "akshar", "likhawat", "likhai", "shabd", "எழுத்து",
     )
 
     val fontIncreases: List<String> = listOf(
-        "increase", "increasing", "enlarge", "bigger", "larger", "zoom",
+        "increase", "increasing", "enlarge", "and large", "bigger", "larger", "zoom",
         "बढ़ाना", "बढ़ानी", "बढ़ाओ", "बड़ा", "बड़े", "बड़ी", "बड़ाना", "बदाना", "बदाओ", "बढाना", "बढाओ", "बड़वाओ",
         "ज़्यादा", "ज्यादा", "अधिक", "मोटा",
         "badhana", "badhao", "bada", "bade", "badi", "badao", "badana", "zyada", "jyada", "பெரிதாக்கு",
@@ -255,30 +256,32 @@ internal object VoiceSimilarityMatrix {
 
     val comfortMatrix: Map<ComfortAnswer, List<String>> = mapOf(
         ComfortAnswer.FINISH to listOf(
-            "yes", "yeah", "yep", "ok", "okay", "sure", "comfortable", "finish", "perfect", "done", "good",
+            "yes", "yeah", "yep", "yass", "ok", "okay", "ok fine", "fine", "sure", "comfortable",
+            "finish", "finished", "finnish", "yes finish", "yes finished", "yeah finish", "ye finish",
+            "is finish", "just finish", "perfect", "done", "good", "better", "much better", "looks good",
             "हाँ", "हां", "हा", "हाँ जी", "हां जी", "जी", "जी हाँ", "जी हां", "हूँ", "हूं", "हैं", "हाय", "हं", "हँ", "अहा", "आहा",
             "ठीक है", "टीक है", "तीक है", "तीके", "ठीक", "हाँ ठीक है", "अब ठीक है",
             "बढ़िया", "बढ़िया है", "आरामदायक", "हो गया", "अच्छा", "अच्छा है", "सही", "सही है",
             "बिलकुल", "काफी है", "काफ़ी है", "चलता है", "चलेगा",
             "ha", "haa", "haaa", "haan", "han", "hun", "hoon", "hain", "haan ji", "haa ji", "haanji", "haaji", "hanji",
-            "ji", "ji haan", "theek", "thik", "theek hai", "thik hai", "badhiya", "badiya",
-            "accha", "achha", "sahi", "sahi hai", "bilkul", "chalega", "ho gaya", "ho gya",
+            "ji", "jee ha", "ji haan", "theek", "thik", "theek hai", "thik hai", "badhiya", "badiya",
+            "accha", "achha", "sahi", "sahi hai", "bilkul", "chalega", "ho gaya", "ho gya", "hoge ha",
             "ஆமாம்", "ஆம்", "சரி",
         ),
         ComfortAnswer.CONTINUE to listOf(
             "no", "nope", "na", "naa", "nah", "nahi", "nahin", "nhi", "mat", "continue", "larger", "bigger", "still small",
             "नहीं", "नहि", "नही", "नइ", "नई", "ना", "नाही", "मत", "अभी नहीं",
             "जारी रखें", "और बड़ा", "और बढ़ा", "और बढ़ाओ", "थोड़ा और", "अभी छोटा", "छोटा है", "छोटा",
-            "aur bada", "aur badha", "aur badhao", "thoda aur", "abhi nahi", "chota", "chhota",
+            "aur bada", "aar bada", "aur badha", "aur badhao", "thoda aur", "thona aur", "abhi nahi", "chota", "chhota", "chhota hai",
             "இல்லை", "தொடரவும்",
         ),
     )
 
     val liveCommandMatrix: Map<Int, List<String>> = mapOf(
-        R.string.live_repeat to listOf("repeat", "again", "pardon", "दोहराएं", "दोहराओ", "फिर से", "फिर से बताओ", "दोबारा", "दुबारा", "dobara", "dubara", "phir se"),
-        R.string.live_slower to listOf("slower", "slow", "धीरे", "धीमे", "आराम से", "आहिस्ता", "dhire", "dheere", "dheeme"),
-        R.string.live_back to listOf("back", "go back", "previous", "पीछे", "पीछे जाओ", "पीछे चलो", "वापस", "वापस जाओ", "लौटो", "piche", "wapas"),
-        R.string.live_stop to listOf("stop", "cancel", "close", "रोकें", "रोको", "रोक दो", "रुक जाओ", "बंद करो", "बस करो", "खत्म करो", "roko", "ruko", "band karo"),
+        R.string.live_repeat to listOf("repeat", "again", "say again", "say that again", "pardon", "दोहराएं", "दोहराओ", "do harai", "फिर से", "फिर से बताओ", "phirse", "phrise", "दोबारा", "दुबारा", "dobara", "dubara", "phir se"),
+        R.string.live_slower to listOf("slower", "slow", "slor", "slora", "slow down", "धीरे", "धीमे", "आराम से", "आहिस्ता", "dhire", "dhi re", "dheere", "dheeme"),
+        R.string.live_back to listOf("back", "go back", "previous", "पीछे", "पीछे जाओ", "पीछे चलो", "वापस", "वापस जाओ", "लौटो", "piche", "wapas", "vapas"),
+        R.string.live_stop to listOf("stop", "cancel", "close", "रोकें", "रोको", "रोक दो", "रुक जाओ", "बंद करो", "बस करो", "खत्म करो", "roko", "ruko", "band karo", "rok do"),
     )
 
     val fontShortcutWords: List<String> = listOf(

@@ -29,36 +29,18 @@ import androidx.compose.ui.unit.sp
 internal fun HomePage(
     language: String,
     selectLanguage: (String) -> Unit,
-    onOpenMic: (prefillGoal: String?) -> Unit,
+    issue: String,
+    onStartTryOut: () -> Unit,
+    onOpenPermissions: () -> Unit,
 ) {
     val context = LocalContext.current
     val largeType = LocalConfiguration.current.fontScale >= 1.5f
     fun message(id: Int) = context.getString(id)
 
     var showLanguages by rememberSaveable { mutableStateOf(false) }
-    var showPermsPopup by rememberSaveable { mutableStateOf(false) }
-    var pendingTryOut by rememberSaveable { mutableStateOf(false) }
-    var issue by remember { mutableStateOf("") }
 
     val permState = rememberSarthiPermissionState()
-    val launcher = rememberLiveGuidanceLauncher(language)
     val profile = remember(language) { loadUserProfile(context) }
-
-    fun launchTryOut() {
-        issue = ""
-        launcher.startTryOut(
-            onSuccess = { issue = "" },
-            onIssue = { issue = it },
-        )
-    }
-
-    LaunchedEffect(permState.allGranted, pendingTryOut) {
-        if (permState.allGranted && pendingTryOut) {
-            pendingTryOut = false
-            showPermsPopup = false
-            launchTryOut()
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -123,7 +105,7 @@ internal fun HomePage(
             } else {
                 Modifier
                     .clip(RoundedCornerShape(99.dp))
-                    .clickable(role = Role.Button) { showPermsPopup = true }
+                    .clickable(role = Role.Button) { onOpenPermissions() }
             },
         )
 
@@ -176,14 +158,7 @@ internal fun HomePage(
                     modifier = Modifier
                         .size(108.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button) {
-                            if (permState.allGranted) {
-                                launchTryOut()
-                            } else {
-                                pendingTryOut = true
-                                showPermsPopup = true
-                            }
-                        },
+                        .clickable(role = Role.Button) { onStartTryOut() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Canvas(Modifier.fillMaxSize()) {
@@ -247,14 +222,7 @@ internal fun HomePage(
                 Spacer(Modifier.height(18.dp))
 
                 Button(
-                    onClick = {
-                        if (permState.allGranted) {
-                            launchTryOut()
-                        } else {
-                            pendingTryOut = true
-                            showPermsPopup = true
-                        }
-                    },
+                    onClick = onStartTryOut,
                     colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -287,32 +255,6 @@ internal fun HomePage(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        TextButton(
-            onClick = {
-                LiveGuide.instance?.stopGuide()
-                onOpenMic(null)
-            },
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) {
-            Text(
-                text = message(R.string.live_setup) + " →",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MutedSage,
-            )
-        }
-
         Spacer(Modifier.weight(0.4f, fill = true))
-    }
-
-    if (showPermsPopup) {
-        LaunchPermissionsPopup(
-            onDismiss = {
-                showPermsPopup = false
-                pendingTryOut = false
-            },
-        )
     }
 }

@@ -80,8 +80,11 @@ internal class TrialOverlay(
             rect.set(target)
             rect.offset(-location[0].toFloat(), -location[1].toFloat())
             val smallTarget = rect.width() < dpf(72f) || rect.height() < dpf(72f)
-            val pad = if (smallTarget) -dpf(2f) else dpf(2f)
-            rect.inset(pad, pad)
+
+            // Dynamic padding and corner radius based on target geometry
+            val pad = if (smallTarget) dpf(4f) else dpf(4f)
+            rect.inset(-pad, -pad)
+
             val margin = dpf(6f)
             if (width > margin * 2 && height > margin * 2) {
                 rect.left = rect.left.coerceAtLeast(margin)
@@ -89,32 +92,36 @@ internal class TrialOverlay(
                 rect.right = rect.right.coerceAtMost(width - margin)
                 rect.bottom = rect.bottom.coerceAtMost(height - margin)
             }
-            val corner = if (smallTarget) dpf(16f) else dpf(14f)
 
-            // Soft translucent spotlight fill so the tap target stands out clearly.
+            // Match modern Material 3 rounded rects (e.g. 20-22dp for buttons/tiles)
+            val corner = if (smallTarget) dpf(20f) else dpf(18f)
+
+            // 1. Subtle luminous spotlight fill (very soft, clean emerald-lime tint)
             paint.style = Paint.Style.FILL
-            paint.color = Color.argb(32, 211, 237, 149)
+            paint.color = Color.argb(22, 170, 225, 100)
             canvas.drawRoundRect(rect, corner, corner, paint)
 
-            // Gentle breathing outer halo.
+            // 2. Smooth breathing glow / pulse halo
             if (animationsEnabled) {
-                val expand = dpf(3f) + dpf(6f) * pulseProgress
+                val glowExpand = dpf(2f) + dpf(5f) * pulseProgress
                 pulseRect.set(rect)
-                pulseRect.inset(-expand, -expand)
+                pulseRect.inset(-glowExpand, -glowExpand)
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = dpf(3.5f)
-                paint.color = Color.argb(((1f - pulseProgress) * 125).toInt().coerceIn(20, 125), 140, 189, 54)
-                canvas.drawRoundRect(pulseRect, corner + expand * 0.6f, corner + expand * 0.6f, paint)
+                paint.strokeWidth = dpf(2.5f)
+                val glowAlpha = ((1f - pulseProgress) * 75).toInt().coerceIn(15, 75)
+                paint.color = Color.argb(glowAlpha, 160, 220, 85)
+                canvas.drawRoundRect(pulseRect, corner + glowExpand, corner + glowExpand, paint)
             }
 
-            // Crisp double frame: dark Ink outer contrast + bright Lime inner ring.
+            // 3. Polished outer shadow/drop contrast line for high readability on any background
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = dpf(5f)
-            paint.color = ink
+            paint.strokeWidth = dpf(3.5f)
+            paint.color = Color.argb(160, 25, 45, 30)
             canvas.drawRoundRect(rect, corner, corner, paint)
 
-            paint.strokeWidth = dpf(2.6f)
-            paint.color = lime
+            // 4. Vibrant, crisp modern focal border
+            paint.strokeWidth = dpf(2.2f)
+            paint.color = Color.rgb(198, 238, 120)
             canvas.drawRoundRect(rect, corner, corner, paint)
         }
     }

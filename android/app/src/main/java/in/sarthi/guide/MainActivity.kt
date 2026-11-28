@@ -41,7 +41,6 @@ class MainActivity : ComponentActivity() {
             var launchStage by rememberSaveable { mutableStateOf(LaunchStage.SPLASH) }
             var launchPopupDismissed by rememberSaveable { mutableStateOf(false) }
             var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
-            var draftGoal by rememberSaveable { mutableStateOf("") }
             var language by rememberSaveable { mutableStateOf(prefs.getString("language", "en") ?: "en") }
             val localized = remember(language) {
                 val config = Configuration(resources.configuration)
@@ -96,8 +95,6 @@ class MainActivity : ComponentActivity() {
                                         language = it
                                         prefs.edit().putString("language", it).apply()
                                     },
-                                    draftGoal = draftGoal,
-                                    onDraftGoalChange = { draftGoal = it },
                                     onReplaySplash = { launchStage = LaunchStage.SPLASH },
                                 )
                             }
@@ -120,10 +117,40 @@ private fun MainShell(
     onSelectTab: (AppTab) -> Unit,
     language: String,
     selectLanguage: (String) -> Unit,
-    draftGoal: String,
-    onDraftGoalChange: (String) -> Unit,
     onReplaySplash: () -> Unit,
 ) {
+    var showPermsPopup by rememberSaveable { mutableStateOf(false) }
+    var pendingTryOut by rememberSaveable { mutableStateOf(false) }
+    var issue by remember { mutableStateOf("") }
+
+    val permState = rememberSarthiPermissionState()
+    val launcher = rememberLiveGuidanceLauncher(language)
+
+    fun launchTryOut() {
+        issue = ""
+        launcher.startTryOut(
+            onSuccess = { issue = "" },
+            onIssue = { issue = it },
+        )
+    }
+
+    fun startVoiceGuideFromHome() {
+        if (permState.allGranted) {
+            launchTryOut()
+        } else {
+            pendingTryOut = true
+            showPermsPopup = true
+        }
+    }
+
+    LaunchedEffect(permState.allGranted, pendingTryOut) {
+        if (permState.allGranted && pendingTryOut) {
+            pendingTryOut = false
+            showPermsPopup = false
+            launchTryOut()
+        }
+    }
+
     Scaffold(
         containerColor = Paper,
         bottomBar = {
@@ -131,9 +158,10 @@ private fun MainShell(
                 selectedTab = currentTab,
                 onSelect = { target ->
                     if (target == AppTab.MIC) {
-                        LiveGuide.instance?.stopGuide()
+                        startVoiceGuideFromHome()
+                    } else {
+                        onSelectTab(target)
                     }
-                    onSelectTab(target)
                 },
             )
         },
@@ -144,19 +172,12 @@ private fun MainShell(
                 .padding(innerPadding),
         ) {
             when (currentTab) {
-                AppTab.HOME -> HomePage(
+                AppTab.HOME, AppTab.MIC -> HomePage(
                     language = language,
                     selectLanguage = selectLanguage,
-                    onOpenMic = { prefill ->
-                        if (prefill != null) onDraftGoalChange(prefill)
-                        onSelectTab(AppTab.MIC)
-                    },
-                )
-                AppTab.MIC -> MicPage(
-                    language = language,
-                    goal = draftGoal,
-                    onGoalChange = onDraftGoalChange,
-                    onGuidanceStarted = { onSelectTab(AppTab.HOME) },
+                    issue = issue,
+                    onStartTryOut = ::startVoiceGuideFromHome,
+                    onOpenPermissions = { showPermsPopup = true },
                 )
                 AppTab.SETTINGS -> SettingsPage(
                     language = language,
@@ -172,5 +193,14 @@ private fun MainShell(
                 )
             }
         }
+    }
+
+    if (showPermsPopup) {
+        LaunchPermissionsPopup(
+            onDismiss = {
+                showPermsPopup = false
+                pendingTryOut = false
+            },
+        )
     }
 }

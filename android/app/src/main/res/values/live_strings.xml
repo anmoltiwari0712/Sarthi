@@ -42,7 +42,7 @@
     <string name="font_shortcut">Text settings</string>
     <string name="font_open">Tap “%1$s” to find the text size controls.</string>
     <string name="font_scroll">Scroll down to find Display, or tap the Sarthi circle and choose Text settings (or say “Text settings”).</string>
-    <string name="font_increase">Tap the highlighted plus (+) beside Font size.</string>
+    <string name="font_increase">Tap the highlighted plus button beside Font size.</string>
     <string name="font_slider">Use the Font size slider to choose a larger setting. If it is already at its limit, tap Stop.</string>
     <string name="font_recover">Go back to Display, or tap Text settings to open the font controls directly.</string>
     <string name="font_return">Your text-size goal is still active. Return to Settings, or tap Text settings.</string>
@@ -67,5 +67,5 @@
     <string name="font_wrong_app">Oops, that’s another app. Press Back or Home to return, then open Settings.</string>
     <string name="font_wrong_submenu">Looks like you opened a different page. Tap the highlighted Back arrow at top-left to go back.</string>
     <string name="font_wrong_tap">Not that one — please tap inside the bright green ring.</string>
-    <string name="font_tapped_smaller">Oops, that made text smaller — tap the highlighted plus (+) on the right to make it bigger.</string>
+    <string name="font_tapped_smaller">Oops, that made text smaller — tap the highlighted plus button on the right to make it bigger.</string>
 </resources>

@@ -15,7 +15,7 @@ internal class FontSizeGuide(var baseline: Float, val settingsPackage: String) {
         fun matches(goal: String): Boolean {
             if (conflicting.containsMatchIn(goal)) return false
             if (subject.containsMatchIn(goal) && increase.containsMatchIn(goal)) return true
-            if (VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontConflicts, minThreshold = 0.80)) {
+            if (VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontConflicts, minThreshold = 0.83)) {
                 return false
             }
             return VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontSubjects, minThreshold = 0.68) &&
