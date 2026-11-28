@@ -75,17 +75,18 @@ internal fun detectVoiceIntent(raw: String): VoiceStepIntent? {
     if (Regex("\\b(all done|i'm done|im done|done|that's all|thats all|that's it|thats it|finished|finish|get started|let's start|lets start|start now|nothing else|no more)\\b|हो गया|बस इतना|पूरा|शुरू कर|सब हो गया|तैयार|ho gaya|shuru|முடிந்தது|போதும்|தொடங்கலாம்").containsMatchIn(lower)) {
         return VoiceStepIntent.DONE
     }
-    return null
+    return VoiceSimilarityMatrix.bestMatch(raw, VoiceSimilarityMatrix.intentMatrix, minThreshold = 0.78)
 }
 
 internal fun parseSpokenLanguage(raw: String): String? {
     val lower = raw.lowercase(Locale.ROOT)
-    return when {
+    val exact = when {
         Regex("\\benglish\\b|\\benglis\\b|\\binglish\\b|इंग्लिश|अंग्रेजी|अंग्रेज़ी|ஆங்கிலம்").containsMatchIn(lower) -> "en"
         Regex("\\bhindi\\b|\\bhindee\\b|\\bindie\\b|हिन्दी|हिंदी|हिनदी|इंदी|இந்தி").containsMatchIn(lower) -> "hi"
         Regex("\\btamil\\b|\\btamizh\\b|தமிழ்|तमिल|थामिल").containsMatchIn(lower) -> "ta"
         else -> null
     }
+    return exact ?: VoiceSimilarityMatrix.bestMatch(raw, VoiceSimilarityMatrix.languageMatrix, minThreshold = 0.74)
 }
 
 internal fun parseSpokenName(raw: String): String {
@@ -214,7 +215,7 @@ internal fun parseSpokenAge(raw: String): String? {
         val single = onesWords[tokens[i]]
         if (single != null && single in 1..19) return single.toString()
     }
-    return null
+    return VoiceSimilarityMatrix.bestMatch(normalized, VoiceSimilarityMatrix.ageWordsMatrix, minThreshold = 0.78)
 }
 
 internal data class ParsedPreferences(
@@ -227,15 +228,17 @@ internal fun parseSpokenFavoritesAndPace(raw: String): ParsedPreferences {
     val matched = mutableSetOf<String>()
     if (Regex("call|phone|contact|dial|कॉल|काल|कौल|कोल|कुल|अर्खाल|संपर्क|फ़ोन|फोन|அழை").containsMatchIn(lower)) matched += "calls"
     if (Regex("message|whatsapp|chat|sms|text|texting|संदेश|मैसेज|व्हाट्स|वाट्स|वॉट्स|செய்தி|வாட்ஸ்அப்").containsMatchIn(lower)) matched += "messages"
-    if (Regex("setting|font|display|bigger|text size|brightness|volume|सेटिंग|फ़ॉन्ट|फॉन्ट|फोंट|फांट|फवंट|अक्षर|अமைப்பு|எழுத்து").containsMatchIn(lower)) matched += "settings"
+    if (Regex("setting|font|display|bigger|text size|brightness|volume|सेटिंग|फ़ॉन्ट|फॉन्ट|फोंट|फांट|फवंट|अक्षर|அமைப்பு|எழுத்து").containsMatchIn(lower)) matched += "settings"
     if (Regex("clock|alarm|timer|time|घड़ी|घडी|अलार्म|अलाआम|टाइमर|கடிகாரம்|அலாரம்").containsMatchIn(lower)) matched += "clock"
     if (Regex("camera|photo|picture|gallery|selfie|कैमरा|केमरा|फ़ोटो|फोटो|तस्वीर|கேமரா|புகைப்பட").containsMatchIn(lower)) matched += "camera"
     if (Regex("youtube|video|watch|music|song|movie|reel|यूट्यूब|युट्युब|वीडियो|गाना|गाने|காணொளி|யூடியூப்").containsMatchIn(lower)) matched += "youtube"
 
+    matched += VoiceSimilarityMatrix.matchedKeys(raw, VoiceSimilarityMatrix.favoritesMatrix, minThreshold = 0.76)
+
     val pace = when {
         Regex("slow|slower|clear|clearer|gentle|धीरे|धिरे|धीमे|आराम से|dhire|dheere|மெதுவாக").containsMatchIn(lower) -> "slow"
         Regex("normal|regular|standard|fast|faster|सामान्य|तेज़|तेज|இயல்பு").containsMatchIn(lower) -> "normal"
-        else -> null
+        else -> VoiceSimilarityMatrix.bestMatch(raw, VoiceSimilarityMatrix.paceMatrix, minThreshold = 0.78)
     }
     return ParsedPreferences(matched, pace)
 }
@@ -306,7 +309,13 @@ internal class OnboardingVoiceController(private val context: Context) {
                 if (!disposed && expectedId == utteranceId) {
                     next()
                 }
-            }, 320L)
+            }, 120L)
+        }
+    }
+
+    fun prefetch(text: String, languageCode: String, slow: Boolean) {
+        if (!disposed && text.isNotBlank()) {
+            SpokenReply.prefetch(text, "$languageCode-IN", slow)
         }
     }
 
@@ -414,7 +423,7 @@ internal class OnboardingVoiceController(private val context: Context) {
         stopRecording()
         pausedByUser = false
         micLevel = 0f
-        val session = Recording("$languageCode-IN", handsFree = true, quietLimitBytes = 36000)
+        val session = Recording("$languageCode-IN", handsFree = true, quietLimitBytes = 14400)
         activeRecording = session
         phase = VoiceOrbPhase.LISTENING
         Thread {

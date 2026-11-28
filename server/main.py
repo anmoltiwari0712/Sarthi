@@ -1,4 +1,6 @@
 """SARTHI Brain and local judge Console."""
+import asyncio
+from contextlib import asynccontextmanager
 import json
 import os
 from pathlib import Path
@@ -9,12 +11,23 @@ from server.sarthi.contracts import Choice, Decision, Plan, Verify
 from server.sarthi.core.planner import choose, plan
 from server.sarthi.core.verifier import verify
 from server.sarthi.providers import Ollama
-from server.sarthi.speech import router as voice_router
+from server.sarthi.speech import prewarm_voice, router as voice_router
 from server.sarthi.session import PAIRING, active_sessions, serve
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[1]
-app = FastAPI(title="SARTHI Brain", version="0.2.0")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task = asyncio.create_task(prewarm_voice())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(title="SARTHI Brain", version="0.2.0", lifespan=lifespan)
 app.include_router(voice_router)
 
 

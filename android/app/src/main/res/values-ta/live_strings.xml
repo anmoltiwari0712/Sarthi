@@ -58,4 +58,14 @@
     <string name="voice_confirm_hint">முடிக்க ஆம் என்று சொல்லுங்கள். தொடர இல்லை என்று சொல்லுங்கள்.</string>
     <string name="voice_finished">முடிந்தது. வழிகாட்டலை நிறுத்துகிறேன்.</string>
     <string name="voice_touch_fallback">பதில் கேட்கவில்லை. பொத்தான்களைக் காண அல்லது மீண்டும் முயல வட்டத்தைத் தொடுங்கள்.</string>
+    <string name="live_tryout_prompt">வணக்கம்! என்ன செய்ய வேண்டும் என்று சொல்லுங்கள் — உதாரணமாக “I want to increase the font size” என்று சொல்லுங்கள்.</string>
+    <string name="live_tryout_fallback">“%1$s” என்று கேட்டேன். “I want to increase the font size” என்று சொல்லிப் பாருங்கள்.</string>
+    <string name="font_swipe_apps">நன்று! அனைத்து செயலிகளையும் பார்க்க திரையின் நடுவிலிருந்து மேல்நோக்கி ஸ்வைப் செய்து ‘Settings’ ஐக் கண்டறியவும்.</string>
+    <string name="font_tap_settings">அருமை! இப்போது ஒளிரும் ‘Settings’ ஐகானைத் தட்டவும்.</string>
+    <string name="font_scroll_settings">இப்போது ‘Display’ அல்லது ‘Display &amp; touch’ என்பதைக் காண கீழே உருட்டவும்.</string>
+    <string name="font_scroll_display">‘Display size and text’ என்பதைக் காண சற்று கீழே உருட்டவும்.</string>
+    <string name="font_wrong_app">இது வேறொரு செயலி. பின்னால் அல்லது முகப்புக்குச் சென்று ‘Settings’ ஐத் திறக்கவும்.</string>
+    <string name="font_wrong_submenu">தவறான அமைப்பைத் திறந்துவிட்டீர்கள். திரும்பச் செல்ல மேலே உள்ள ஒளிரும் அம்புக்குறியைத் தட்டவும்.</string>
+    <string name="font_wrong_tap">அதுவல்ல — ஒளிரும் பச்சை வளையத்திற்குள் தட்டவும்.</string>
+    <string name="font_tapped_smaller">எழுத்து சிறிதாகிவிட்டது — பெரிதாக்க வலதுபுறத்தில் உள்ள ஒளிரும் கூட்டல் (+) ஐத் தட்டவும்.</string>
 </resources>

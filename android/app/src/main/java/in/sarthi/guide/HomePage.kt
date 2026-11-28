@@ -1,8 +1,5 @@
 package `in`.sarthi.guide
 
-import android.content.Intent
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,13 +15,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -35,24 +32,31 @@ internal fun HomePage(
     onOpenMic: (prefillGoal: String?) -> Unit,
 ) {
     val context = LocalContext.current
-    val activity = LocalActivity.current
     val largeType = LocalConfiguration.current.fontScale >= 1.5f
     fun message(id: Int) = context.getString(id)
 
     var showLanguages by rememberSaveable { mutableStateOf(false) }
-    var preview by rememberSaveable { mutableStateOf(false) }
-    val targetLabel = remember {
-        context.assets.open("turn.json").bufferedReader().use { readTurn(it).targetLabel() }
-    }
-    val serviceReady = LiveGuide.instance != null
+    var showPermsPopup by rememberSaveable { mutableStateOf(false) }
+    var pendingTryOut by rememberSaveable { mutableStateOf(false) }
+    var issue by remember { mutableStateOf("") }
+
+    val permState = rememberSarthiPermissionState()
+    val launcher = rememberLiveGuidanceLauncher(language)
     val profile = remember(language) { loadUserProfile(context) }
-    val quickPrompts = remember(profile.favorites, language) {
-        val chosen = favoriteNavOptions
-            .filter { it.id in profile.favorites }
-            .take(3)
-            .map { message(it.promptRes) }
-        chosen.ifEmpty {
-            listOf(message(R.string.home_quick_font), message(R.string.home_quick_display))
+
+    fun launchTryOut() {
+        issue = ""
+        launcher.startTryOut(
+            onSuccess = { issue = "" },
+            onIssue = { issue = it },
+        )
+    }
+
+    LaunchedEffect(permState.allGranted, pendingTryOut) {
+        if (permState.allGranted && pendingTryOut) {
+            pendingTryOut = false
+            showPermsPopup = false
+            launchTryOut()
         }
     }
 
@@ -107,21 +111,23 @@ internal fun HomePage(
             }
         }
 
-        Spacer(Modifier.height(if (largeType) 16.dp else 24.dp))
+        Spacer(Modifier.height(if (largeType) 12.dp else 16.dp))
 
         StatusChip(
-            text = message(if (serviceReady) R.string.home_status_ready else R.string.home_status_setup),
-            active = serviceReady,
-            modifier = if (serviceReady) {
+            text = message(
+                if (permState.allGranted) R.string.home_status_ready else R.string.home_status_setup,
+            ),
+            active = permState.allGranted,
+            modifier = if (permState.allGranted) {
                 Modifier
             } else {
-                Modifier.clip(RoundedCornerShape(99.dp)).clickable(role = Role.Button) {
-                    activity?.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }
+                Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .clickable(role = Role.Button) { showPermsPopup = true }
             },
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
             text = if (profile.name.isNotBlank()) {
@@ -134,156 +140,179 @@ internal fun HomePage(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = message(R.string.question),
-            fontFamily = FontFamily.Serif,
-            fontSize = if (largeType) 30.sp else 40.sp,
-            lineHeight = if (largeType) 38.sp else 46.sp,
+
+        Spacer(Modifier.weight(0.25f, fill = true))
+        Spacer(Modifier.height(14.dp))
+
+        Surface(
             color = Ink,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = message(R.string.description),
-            fontSize = 17.sp,
-            lineHeight = 25.sp,
-            color = MutedSage,
-        )
-
-        Spacer(Modifier.height(22.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(Ink)
-                .clickable(role = Role.Button) {
-                    LiveGuide.instance?.stopGuide()
-                    onOpenMic(null)
-                }
-                .padding(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            shape = RoundedCornerShape(30.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Box(Modifier.size(94.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawCircle(Lime.copy(alpha = .24f), style = Stroke(1.5.dp.toPx()))
-                    drawCircle(
-                        Lime.copy(alpha = .45f),
-                        radius = size.minDimension * .39f,
-                        style = Stroke(1.dp.toPx()),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Surface(
+                    color = Lime.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(99.dp),
+                    border = BorderStroke(1.dp, Lime.copy(alpha = 0.4f)),
+                ) {
+                    Text(
+                        text = message(R.string.home_tryout_badge),
+                        color = Lime,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     )
                 }
+
+                Spacer(Modifier.height(14.dp))
+
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .background(Lime, CircleShape),
+                        .size(108.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) {
+                            if (permState.allGranted) {
+                                launchTryOut()
+                            } else {
+                                pendingTryOut = true
+                                showPermsPopup = true
+                            }
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    SarthiWave(Modifier.size(30.dp), Ink)
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(Lime.copy(alpha = 0.22f), style = Stroke(2.dp.toPx()))
+                        drawCircle(
+                            Lime.copy(alpha = 0.45f),
+                            radius = size.minDimension * 0.40f,
+                            style = Stroke(1.5.dp.toPx()),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .background(Lime, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SarthiWave(Modifier.size(36.dp), Ink)
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                Text(
+                    text = message(R.string.home_tryout_title),
+                    color = Paper,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = if (largeType) 24.sp else 28.sp,
+                    lineHeight = if (largeType) 30.sp else 35.sp,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = message(R.string.home_tryout_desc),
+                    color = Paper.copy(alpha = 0.86f),
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(Modifier.height(14.dp))
+
+                Surface(
+                    color = Paper.copy(alpha = 0.10f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Lime.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = message(R.string.home_tryout_sample),
+                        color = Lime,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 23.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+
+                Spacer(Modifier.height(18.dp))
+
+                Button(
+                    onClick = {
+                        if (permState.allGranted) {
+                            launchTryOut()
+                        } else {
+                            pendingTryOut = true
+                            showPermsPopup = true
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    Text(
+                        text = message(R.string.home_tryout_cta),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
+        }
+
+        if (issue.isNotBlank()) {
             Spacer(Modifier.height(12.dp))
-            Text(
-                text = message(R.string.live_setup),
-                color = Paper,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                lineHeight = 32.sp,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = message(R.string.home_mic_sub),
-                color = Lime.copy(alpha = 0.9f),
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
+            Surface(
+                color = WarnSurface,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, WarnBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = issue,
+                    color = WarnInk,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(14.dp))
 
-        Text(
-            text = message(R.string.home_quick_title),
-            fontFamily = FontFamily.Serif,
-            fontSize = 20.sp,
-            color = Ink,
-        )
-        Spacer(Modifier.height(10.dp))
-
-        quickPrompts.forEachIndexed { index, prompt ->
-            if (index > 0) Spacer(Modifier.height(8.dp))
-            QuickPromptCard(
-                text = prompt,
-                onClick = { onOpenMic(prompt) },
-            )
-        }
-
-        Spacer(Modifier.height(22.dp))
-
-        Text(
-            text = message(R.string.home_practice_title),
-            fontFamily = FontFamily.Serif,
-            fontSize = 20.sp,
-            color = Ink,
-        )
-        Spacer(Modifier.height(10.dp))
-
-        OutlinedButton(
-            onClick = { preview = true },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, CardBorder),
+        TextButton(
+            onClick = {
+                LiveGuide.instance?.stopGuide()
+                onOpenMic(null)
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
-            Text(message(R.string.preview), fontSize = 16.sp, color = Ink)
+            Text(
+                text = message(R.string.live_setup) + " →",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = MutedSage,
+            )
         }
 
-        TrialEntry(language)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.weight(0.4f, fill = true))
     }
 
-    if (preview) {
-        AlertDialog(
-            onDismissRequest = { preview = false },
-            title = { Text(message(R.string.preview_title)) },
-            text = { Text(context.getString(R.string.sample, targetLabel), fontSize = 18.sp) },
-            confirmButton = {
-                TextButton(onClick = { preview = false }) { Text(message(R.string.close)) }
+    if (showPermsPopup) {
+        LaunchPermissionsPopup(
+            onDismiss = {
+                showPermsPopup = false
+                pendingTryOut = false
             },
         )
-    }
-}
-
-@Composable
-private fun QuickPromptCard(text: String, onClick: () -> Unit) {
-    Surface(
-        color = CardSurface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CardBorder),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "“$text”",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = Ink,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = "→",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Ink,
-            )
-        }
     }
 }

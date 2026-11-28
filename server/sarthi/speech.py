@@ -3,12 +3,17 @@ import asyncio
 import array
 from collections import OrderedDict
 import io
+import json
 import logging
 import os
 from functools import lru_cache
+import shutil
 from threading import Lock
 import subprocess
 import tempfile
+from urllib.error import URLError
+from urllib.request import Request as UrlRequest, urlopen
+import uuid
 import wave
 from pathlib import Path
 
@@ -27,8 +32,76 @@ NEURAL_VOICES: dict[Language, str] = {
     "hi-IN": "hi-IN-SwaraNeural",
     "ta-IN": "ta-IN-PallaviNeural",
 }
-AUDIO_CACHE_LIMIT = 64
+AUDIO_CACHE_LIMIT = 256
 _audio_cache: OrderedDict[tuple[str, str, bool, str], bytes] = OrderedDict()
+
+_WHISPER_PORTS = {
+    "whisper.bin": 18081,
+    "whisper-small.bin": 18082,
+}
+_whisper_procs: dict[str, subprocess.Popen] = {}
+_whisper_lock = Lock()
+
+
+def _ensure_whisper_server(model_name: str) -> int | None:
+    port = _WHISPER_PORTS.get(model_name)
+    model_path = f"/opt/sarthi/{model_name}"
+    if port is None or not Path(model_path).is_file() or not shutil.which("whisper-server"):
+        return None
+    with _whisper_lock:
+        proc = _whisper_procs.get(model_name)
+        if proc is not None and proc.poll() is None:
+            return port
+        _whisper_procs[model_name] = subprocess.Popen(
+            [
+                "whisper-server",
+                "--host", "127.0.0.1",
+                "--port", str(port),
+                "-m", model_path,
+                "-t", "2",
+                "-bo", "1",
+                "-bs", "1",
+                "-nf",
+                "-nt",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return port
+
+
+def _infer_via_server(wav_bytes: bytes, model_name: str, lang_short: str, audio_ctx: int) -> str | None:
+    port = _ensure_whisper_server(model_name)
+    if port is None:
+        return None
+    boundary = f"----sarthi{uuid.uuid4().hex}"
+    fields = {
+        "language": lang_short,
+        "audio_ctx": str(audio_ctx),
+        "response_format": "json",
+        "best_of": "1",
+        "beam_size": "1",
+    }
+    body = bytearray()
+    for name, value in fields.items():
+        body.extend(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n".encode())
+    body.extend(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"input.wav\"\r\n"
+        f"Content-Type: audio/wav\r\n\r\n".encode()
+    )
+    body.extend(wav_bytes)
+    body.extend(f"\r\n--{boundary}--\r\n".encode())
+    req = UrlRequest(
+        f"http://127.0.0.1:{port}/inference",
+        data=bytes(body),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    try:
+        with urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode())
+        return payload.get("text", "").strip()
+    except (OSError, URLError, ValueError):
+        return None
 
 
 class Utterance(BaseModel):
@@ -41,21 +114,29 @@ def recognize(pcm, language):
     samples = array.array("h", pcm)
     if max(map(abs, samples), default=0) < 100:
         raise HTTPException(422, "No speech detected")
-    with tempfile.TemporaryDirectory() as folder:
-        audio = Path(folder) / "input.wav"
-        with wave.open(str(audio), "wb") as writer:
+    model = "whisper.bin" if language == "en-IN" else "whisper-small.bin"
+    duration_s = len(pcm) / 32000.0
+    audio_ctx = min(1500, max(160, int((duration_s + 1.2) * 50)))
+
+    with io.BytesIO() as wav_buf:
+        with wave.open(wav_buf, "wb") as writer:
             writer.setparams((1, 2, 16000, 0, "NONE", ""))
             writer.writeframes(pcm)
-        model = "whisper.bin" if language == "en-IN" else "whisper-small.bin"
-        duration_s = len(pcm) / 32000.0
-        audio_ctx = min(1500, max(300, int((duration_s + 3.0) * 50)))
-        call(["whisper-cli", "-m", f"/opt/sarthi/{model}", "-l", language[:2], "-t", "2",
-              "-bo", "1", "-bs", "1", "-ac", str(audio_ctx), "-nf",
-              "-f", str(audio), "-nt", "-otxt", "-of", str(audio)])
-        text = Path(str(audio) + ".txt").read_text().strip()
-        if not text or text.startswith(("[", "(")) and text.endswith(("]", ")")):
-            raise HTTPException(422, "No speech detected")
-        return {"text": text[:500]}
+        wav_bytes = wav_buf.getvalue()
+
+    text = _infer_via_server(wav_bytes, model, language[:2], audio_ctx)
+    if text is None:
+        with tempfile.TemporaryDirectory() as folder:
+            audio = Path(folder) / "input.wav"
+            audio.write_bytes(wav_bytes)
+            call(["whisper-cli", "-m", f"/opt/sarthi/{model}", "-l", language[:2], "-t", "2",
+                  "-bo", "1", "-bs", "1", "-ac", str(audio_ctx), "-nf",
+                  "-f", str(audio), "-nt", "-otxt", "-of", str(audio)])
+            text = Path(str(audio) + ".txt").read_text().strip()
+
+    if not text or text.startswith(("[", "(")) and text.endswith(("]", ")")):
+        raise HTTPException(422, "No speech detected")
+    return {"text": text[:500]}
 
 
 def call(command, data=None):
@@ -161,3 +242,24 @@ async def speak(utterance: Utterance):
     if len(_audio_cache) > AUDIO_CACHE_LIMIT:
         _audio_cache.popitem(last=False)
     return Response(wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+async def prewarm_voice():
+    """Keep Whisper models warm in RAM and pre-cache initial Hindi/English speech."""
+    await run_in_threadpool(_ensure_whisper_server, "whisper.bin")
+    await run_in_threadpool(_ensure_whisper_server, "whisper-small.bin")
+    warm_utterances: list[tuple[str, Language]] = [
+        ("Namaste! I’m Sarthi, your personal phone guide. What language feels most comfortable for you to talk in — English, Hindi, or Tamil?", "en-IN"),
+        ("बहुत बढ़िया! अब से मैं आपसे हिन्दी में ही बात करूँगा।", "hi-IN"),
+        ("बहुत अच्छा! अब बताइए, आज मैं किसकी मदद करने वाला हूँ? आप अपना नाम बता सकते हैं, या जिनके लिए यह फ़ोन सेट कर रहे हैं उनका नाम।", "hi-IN"),
+        ("माफ़ कीजिए, मैं ठीक से सुन नहीं पाया — क्या आप फिर से बोलेंगे?", "hi-IN"),
+        ("बताइए, आज मैं आपके फ़ोन में किस काम में मदद करूँ? जैसे आप कह सकते हैं — मुझे फ़ॉन्ट का आकार बढ़ाना है।", "hi-IN"),
+        ("अक्षर बड़े करने के लिए ‘फ़ॉन्ट आकार’ के पास चमकते हुए प्लस (+) पर टैप करें।", "hi-IN"),
+        ("नीचे स्क्रॉल करके Display ढूँढें, या गोले को छूकर ‘टेक्स्ट सेटिंग्स’ चुनें — आप बोलकर भी ‘टेक्स्ट सेटिंग्स’ कह सकते हैं।", "hi-IN"),
+        ("देखिए, अक्षर अब बड़े हो गए हैं! क्या यह आकार पढ़ने में आरामदायक है? पूरा करने के लिए ‘हाँ’ कहें, या और बड़ा करने के लिए ‘नहीं’ कहें।", "hi-IN"),
+    ]
+    for text, lang in warm_utterances:
+        try:
+            await speak(Utterance(text=text, language=lang, slow=False))
+        except Exception:  # noqa: BLE001 — pre-warming is best-effort
+            pass

@@ -60,7 +60,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun SplashScreen(onFinish: () -> Unit) {
+internal fun SplashScreen(
+    autoAdvance: Boolean = true,
+    onFinish: () -> Unit,
+) {
     val context = LocalContext.current
     val largeType = LocalConfiguration.current.fontScale >= 1.5f
     val reducedMotion = remember(context) {
@@ -72,8 +75,9 @@ internal fun SplashScreen(onFinish: () -> Unit) {
     }
 
     var entered by remember { mutableStateOf(reducedMotion) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(autoAdvance) {
         entered = true
+        if (!autoAdvance) return@LaunchedEffect
         delay(2600L)
         onFinish()
     }

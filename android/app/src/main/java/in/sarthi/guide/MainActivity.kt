@@ -23,6 +23,7 @@ import java.util.Locale
 private enum class LaunchStage {
     SPLASH,
     ONBOARDING,
+    PERMISSIONS,
     MAIN,
 }
 
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
         ) == 0f
         setContent {
             var launchStage by rememberSaveable { mutableStateOf(LaunchStage.SPLASH) }
+            var launchPopupDismissed by rememberSaveable { mutableStateOf(false) }
             var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
             var draftGoal by rememberSaveable { mutableStateOf("") }
             var language by rememberSaveable { mutableStateOf(prefs.getString("language", "en") ?: "en") }
@@ -51,6 +53,9 @@ class MainActivity : ComponentActivity() {
                 androidx.activity.compose.LocalActivityResultRegistryOwner provides this@MainActivity,
                 androidx.activity.compose.LocalActivity provides this@MainActivity,
             ) {
+                val permState = rememberSarthiPermissionState()
+                val showLaunchPopup =
+                    launchStage == LaunchStage.SPLASH && !launchPopupDismissed && !permState.allGranted
                 MaterialTheme(
                     colorScheme = lightColorScheme(
                         primary = Ink,
@@ -59,32 +64,47 @@ class MainActivity : ComponentActivity() {
                         onSurface = Ink,
                     ),
                 ) {
-                    Crossfade(
-                        targetState = launchStage,
-                        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 380),
-                        label = "launchTransition",
-                    ) { stage ->
-                        when (stage) {
-                            LaunchStage.SPLASH -> SplashScreen { launchStage = LaunchStage.ONBOARDING }
-                            LaunchStage.ONBOARDING -> OnboardingScreen(
-                                language = language,
-                                selectLanguage = {
-                                    language = it
-                                    prefs.edit().putString("language", it).apply()
-                                },
-                                onComplete = { launchStage = LaunchStage.MAIN },
-                            )
-                            LaunchStage.MAIN -> MainShell(
-                                currentTab = currentTab,
-                                onSelectTab = { currentTab = it },
-                                language = language,
-                                selectLanguage = {
-                                    language = it
-                                    prefs.edit().putString("language", it).apply()
-                                },
-                                draftGoal = draftGoal,
-                                onDraftGoalChange = { draftGoal = it },
-                                onReplaySplash = { launchStage = LaunchStage.SPLASH },
+                    Box(Modifier.fillMaxSize()) {
+                        Crossfade(
+                            targetState = launchStage,
+                            animationSpec = tween(durationMillis = if (reducedMotion) 0 else 380),
+                            label = "launchTransition",
+                        ) { stage ->
+                            when (stage) {
+                                LaunchStage.SPLASH -> SplashScreen(autoAdvance = !showLaunchPopup) {
+                                    launchStage = LaunchStage.ONBOARDING
+                                }
+                                LaunchStage.ONBOARDING -> OnboardingScreen(
+                                    language = language,
+                                    selectLanguage = {
+                                        language = it
+                                        prefs.edit().putString("language", it).apply()
+                                    },
+                                    onComplete = {
+                                        val allReady = readSarthiPermissions(this@MainActivity).allGranted
+                                        launchStage = if (allReady) LaunchStage.MAIN else LaunchStage.PERMISSIONS
+                                    },
+                                )
+                                LaunchStage.PERMISSIONS -> PermissionsGateScreen(
+                                    onReady = { launchStage = LaunchStage.MAIN },
+                                )
+                                LaunchStage.MAIN -> MainShell(
+                                    currentTab = currentTab,
+                                    onSelectTab = { currentTab = it },
+                                    language = language,
+                                    selectLanguage = {
+                                        language = it
+                                        prefs.edit().putString("language", it).apply()
+                                    },
+                                    draftGoal = draftGoal,
+                                    onDraftGoalChange = { draftGoal = it },
+                                    onReplaySplash = { launchStage = LaunchStage.SPLASH },
+                                )
+                            }
+                        }
+                        if (showLaunchPopup) {
+                            LaunchPermissionsPopup(
+                                onDismiss = { launchPopupDismissed = true },
                             )
                         }
                     }

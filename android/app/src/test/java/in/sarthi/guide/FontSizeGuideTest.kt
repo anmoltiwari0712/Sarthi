@@ -10,6 +10,9 @@ class FontSizeGuideTest {
             "I want to increase the font size.",
             "Can I make the letters bigger?",
             "फ़ॉन्ट का आकार बढ़ाना है",
+            "मुझे अपनी font size बढ़ाना है",
+            "मुछे अपनी फांट साईज बदाना है",
+            "मुछे अपनी फोंन साईज बदाना है",
             "मुछी फांट का आकार बदाना है",
             "अख्शर बड़े करनी है",
             "लिखावध बड़ी कर दो",
@@ -41,6 +44,54 @@ class FontSizeGuideTest {
             nodes = 1,
             sensitive = false,
         )
-        assertEquals(R.string.font_scroll, guide.hint("com.android.settings", unscrolledSettings).message)
+        assertEquals(R.string.font_scroll_settings, guide.hint("com.android.settings", unscrolledSettings).message)
+
+        val unscrolledDisplay = TrialScreen(
+            controls = listOf(
+                TrialControl("n0", "Navigate up", "button", Rect(0, 0, 120, 120), "button", editable = false, scrollable = false, clickable = true),
+                TrialControl("n3", "Brightness level", "row", Rect(0, 200, 500, 320), "button", editable = false, scrollable = false, clickable = true),
+            ),
+            nodes = 2,
+            sensitive = false,
+        )
+        assertEquals(R.string.font_scroll_display, guide.hint("com.android.settings", unscrolledDisplay).message)
+    }
+
+    @Test fun guidesFromHomeAndRecoversFromWrongClicks() {
+        val guide = FontSizeGuide(1.0f, "com.android.settings")
+        val launcherPkg = "com.google.android.apps.nexuslauncher"
+
+        val homeTop = TrialScreen(
+            controls = listOf(TrialControl("c1", "Phone", "icon", Rect(10, 10, 100, 100), "button", editable = false, scrollable = false, clickable = true)),
+            nodes = 1,
+            sensitive = false,
+        )
+        val swipeHint = guide.hint(launcherPkg, homeTop, launcherPackage = launcherPkg, reachedSettings = false)
+        assertEquals(R.string.font_swipe_apps, swipeHint.message)
+        assertNull(swipeHint.target)
+
+        val appDrawer = TrialScreen(
+            controls = listOf(TrialControl("c2", "Settings", "icon", Rect(200, 400, 340, 540), "button", editable = false, scrollable = false, clickable = true)),
+            nodes = 1,
+            sensitive = false,
+        )
+        val settingsHint = guide.hint(launcherPkg, appDrawer, launcherPackage = launcherPkg, reachedSettings = false)
+        assertEquals(R.string.font_tap_settings, settingsHint.message)
+        assertEquals("Settings", settingsHint.target?.label)
+
+        val wrongApp = guide.hint("com.android.chrome", homeTop, launcherPackage = launcherPkg, reachedSettings = false)
+        assertEquals(R.string.font_wrong_app, wrongApp.message)
+
+        val wrongSubmenu = TrialScreen(
+            controls = listOf(
+                TrialControl("b1", "Navigate up", "button", Rect(0, 50, 120, 160), "button", editable = false, scrollable = false, clickable = true),
+                TrialControl("b2", "Default apps", "row", Rect(0, 220, 500, 320), "button", editable = false, scrollable = false, clickable = true),
+            ),
+            nodes = 2,
+            sensitive = false,
+        )
+        val submenuHint = guide.hint("com.android.settings", wrongSubmenu, launcherPackage = launcherPkg, reachedSettings = true)
+        assertEquals(R.string.font_wrong_submenu, submenuHint.message)
+        assertEquals("Navigate up", submenuHint.target?.label)
     }
 }

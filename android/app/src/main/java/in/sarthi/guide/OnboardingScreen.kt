@@ -63,7 +63,7 @@ private val introTiles = listOf(
     OnboardingTile(R.string.tile3_badge, R.string.tile3_title, R.string.tile3_desc, R.string.tile3_perk1, R.string.tile3_perk2, 2),
 )
 
-private const val TOTAL_PAGES = 7
+private const val TOTAL_PAGES = 6
 
 @Composable
 internal fun OnboardingScreen(
@@ -115,11 +115,6 @@ internal fun OnboardingScreen(
             localizedLabel(lang, R.string.speak_ask_age_named, currentProfile.name)
         } else {
             localizedLabel(lang, R.string.speak_ask_age_self)
-        }
-        6 -> if (currentProfile.name.isNotBlank()) {
-            localizedLabel(lang, R.string.speak_ask_favorites_named, currentProfile.name)
-        } else {
-            localizedLabel(lang, R.string.speak_ask_favorites_self)
         }
         else -> null
     }
@@ -223,7 +218,7 @@ internal fun OnboardingScreen(
                     if (parsedAge != null) {
                         updateProfile(current.copy(age = parsedAge))
                         val confirm = localizedLabel(lang, R.string.speak_confirm_age, parsedAge)
-                        voice.speakThen(confirm, lang, slow) { advanceTo(6) }
+                        voice.speakThen(confirm, lang, slow) { onComplete() }
                     } else {
                         unclearAttempts++
                         val msg = if (unclearAttempts <= 1) {
@@ -233,46 +228,6 @@ internal fun OnboardingScreen(
                         }
                         voice.speakAndListen(msg, lang, slow, feedbackHint = msg, onTranscript = onSpokenTranscript)
                     }
-                }
-            }
-            6 -> {
-                val parsed = parseSpokenFavoritesAndPace(spoken)
-                val intent = detectVoiceIntent(spoken)
-                if (parsed.toggledFavorites.isNotEmpty() || parsed.speechPace != null) {
-                    val updatedPace = parsed.speechPace ?: current.speechPace
-                    val nextSlow = updatedPace == "slow"
-                    updateProfile(
-                        current.copy(
-                            favorites = current.favorites + parsed.toggledFavorites,
-                            speechPace = updatedPace,
-                        ),
-                    )
-                    if (intent == VoiceStepIntent.DONE) {
-                        val msg = localizedLabel(lang, R.string.speak_confirm_done)
-                        voice.speakThen(msg, lang, nextSlow) { onComplete() }
-                    } else if (parsed.toggledFavorites.isNotEmpty()) {
-                        val names = parsed.toggledFavorites.mapNotNull { id ->
-                            favoriteNavOptions.find { it.id == id }?.let { localizedLabel(lang, it.labelRes) }
-                        }.joinToString(", ")
-                        val msg = localizedLabel(lang, R.string.speak_confirm_favorites, names)
-                        voice.speakAndListen(msg, lang, nextSlow, onTranscript = onSpokenTranscript)
-                    } else {
-                        val msg = localizedLabel(lang, R.string.speak_confirm_pace_only)
-                        voice.speakAndListen(msg, lang, nextSlow, onTranscript = onSpokenTranscript)
-                    }
-                } else if (intent == VoiceStepIntent.DONE || intent == VoiceStepIntent.SKIP) {
-                    val msg = localizedLabel(lang, R.string.speak_confirm_done)
-                    voice.speakThen(msg, lang, slow) { onComplete() }
-                } else if (intent != null && handleCommonIntent(intent)) {
-                    // handled
-                } else {
-                    unclearAttempts++
-                    val msg = if (unclearAttempts <= 1) {
-                        localizedLabel(lang, R.string.fallback_fav_1, spoken)
-                    } else {
-                        localizedLabel(lang, R.string.fallback_fav_2)
-                    }
-                    voice.speakAndListen(msg, lang, slow, feedbackHint = msg, onTranscript = onSpokenTranscript)
                 }
             }
         }
@@ -294,7 +249,7 @@ internal fun OnboardingScreen(
                 askedMicPermission = true
                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
-            delay(260L)
+            delay(180L)
             voice.speakAndListen(
                 prompt = prompt,
                 languageCode = latestLanguage,
@@ -302,6 +257,15 @@ internal fun OnboardingScreen(
                 autoListen = true,
                 onTranscript = onSpokenTranscript,
             )
+            // Pre-warm likely next prompt and fallbacks while the current question plays.
+            voice.prefetch(localizedLabel(latestLanguage, R.string.speak_did_not_catch), latestLanguage, latestSlowSpeech)
+            voice.prefetch(localizedLabel(latestLanguage, R.string.speak_skip_ack), latestLanguage, latestSlowSpeech)
+            val nextPrompt = spokenPromptFor(page + 1, latestLanguage, latestProfile)
+            if (nextPrompt != null) voice.prefetch(nextPrompt, latestLanguage, latestSlowSpeech)
+            if (page == 3) {
+                voice.prefetch(localizedLabel("hi", R.string.speak_confirm_language), "hi", latestSlowSpeech)
+                voice.prefetch(localizedLabel("hi", R.string.speak_ask_name), "hi", latestSlowSpeech)
+            }
         }
     }
 
@@ -385,7 +349,7 @@ internal fun OnboardingScreen(
                     onTranscript = onSpokenTranscript,
                     label = ::label,
                 )
-                5 -> VoiceAgeTile(
+                else -> VoiceAgeTile(
                     voice = voice,
                     language = language,
                     profile = profile,
@@ -393,17 +357,6 @@ internal fun OnboardingScreen(
                     slowSpeech = slowSpeech,
                     compact = largeType,
                     prompt = spokenPromptFor(5, language, profile).orEmpty(),
-                    onTranscript = onSpokenTranscript,
-                    label = ::label,
-                )
-                else -> VoiceFavoritesTile(
-                    voice = voice,
-                    language = language,
-                    profile = profile,
-                    onProfileChange = ::updateProfile,
-                    slowSpeech = slowSpeech,
-                    compact = largeType,
-                    prompt = spokenPromptFor(6, language, profile).orEmpty(),
                     onTranscript = onSpokenTranscript,
                     label = ::label,
                 )
@@ -734,140 +687,6 @@ private fun VoiceAgeTile(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
         )
-
-        Spacer(Modifier.height(4.dp))
-    }
-}
-
-@Composable
-private fun VoiceFavoritesTile(
-    voice: OnboardingVoiceController,
-    language: String,
-    profile: UserProfile,
-    onProfileChange: (UserProfile) -> Unit,
-    slowSpeech: Boolean,
-    compact: Boolean,
-    prompt: String,
-    onTranscript: (String) -> Unit,
-    label: (Int) -> String,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        TileBadge(label(R.string.tile_fav_badge))
-
-        Text(
-            text = label(R.string.tile5_title),
-            fontFamily = FontFamily.Serif,
-            fontSize = if (compact) 25.sp else 31.sp,
-            lineHeight = if (compact) 31.sp else 37.sp,
-            color = Ink,
-        )
-
-        Text(
-            text = label(R.string.tile5_desc),
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            color = MutedSage,
-        )
-
-        SiriVoiceOrb(
-            controller = voice,
-            languageCode = language,
-            promptToSpeak = prompt,
-            slowSpeech = slowSpeech,
-            onTranscript = onTranscript,
-        )
-
-        Text(
-            text = label(R.string.tile5_fav_label),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Ink,
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            favoriteNavOptions.chunked(2).forEach { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    pair.forEach { option ->
-                        val selected = option.id in profile.favorites
-                        Surface(
-                            color = if (selected) ActivePill else CardSurface,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.5.dp, if (selected) Ink else CardBorder),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .heightIn(min = 54.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(role = Role.Checkbox) {
-                                    val updated = if (selected) profile.favorites - option.id
-                                    else profile.favorites + option.id
-                                    onProfileChange(profile.copy(favorites = updated))
-                                },
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = (if (selected) "✓ " else "") + label(option.labelRes),
-                                    fontSize = 14.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = Ink,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Text(
-            text = label(R.string.tile5_pace_label),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Ink,
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf("normal" to R.string.pace_normal, "slow" to R.string.pace_slow).forEach { (paceId, titleRes) ->
-                val selected = profile.speechPace == paceId
-                Surface(
-                    color = if (selected) Ink else CardSurface,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, if (selected) Ink else CardBorder),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 50.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(role = Role.RadioButton) {
-                            onProfileChange(profile.copy(speechPace = paceId))
-                        },
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
-                        Text(
-                            text = label(titleRes),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (selected) Lime else Ink,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-            }
-        }
 
         Spacer(Modifier.height(4.dp))
     }

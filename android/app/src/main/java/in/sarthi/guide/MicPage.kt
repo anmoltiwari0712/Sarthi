@@ -31,12 +31,13 @@ import kotlinx.coroutines.delay
 
 private fun detectMicPageAction(raw: String): String? {
     val lower = raw.lowercase().trim()
-    return when {
+    val exact = when {
         Regex("\\b(clear|reset|change goal|new goal)\\b|साफ़|साफ|हटा|मिटा|बदल|नया लक्ष्य|दूसरा लक्ष्य|தெளிவாக்கு|மாற்று").containsMatchIn(lower) -> "clear"
         Regex("\\b(start from home|from home|open home)\\b|होम से|होम स्क्रीन|घर से|முகப்பிலிருந்து").containsMatchIn(lower) -> "home"
         Regex("\\b(start in settings|open settings|start guidance|begin now|let's start|lets start|start now)\\b|सेटिंग्स से|सेटिंग्स खोल|सेटिंग से|सेटिंग खोल|शुरू कर|शुरू कीजिए|प्रारंभ|चलो शुरू|haan shuru|shuru kar|अமைப்பிலிருந்து").containsMatchIn(lower) -> "settings"
         else -> null
     }
+    return exact ?: VoiceSimilarityMatrix.bestMatch(raw, VoiceSimilarityMatrix.micActionMatrix, minThreshold = 0.78)
 }
 
 @Composable
@@ -148,7 +149,7 @@ internal fun MicPage(
             askedPermission = true
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
-        delay(240L)
+        delay(160L)
         voice.speakAndListen(
             prompt = if (latestGoal.isBlank()) ctx.getString(R.string.mic_speak_ask_goal)
             else ctx.getString(R.string.mic_speak_prefill_ready, latestGoal),
@@ -157,6 +158,15 @@ internal fun MicPage(
             autoListen = true,
             onTranscript = onSpokenGoal,
         )
+        listOf(
+            R.string.font_scroll,
+            R.string.font_increase,
+            R.string.font_success,
+            R.string.voice_confirm_hint,
+            R.string.voice_finished,
+        ).forEach { id -> voice.prefetch(ctx.getString(id), language, slowSpeech) }
+        voice.prefetch(ctx.getString(R.string.font_open, "Display & touch"), language, slowSpeech)
+        voice.prefetch(ctx.getString(R.string.font_open, "Display size and text"), language, slowSpeech)
     }
 
     Column(

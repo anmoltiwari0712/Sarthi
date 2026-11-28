@@ -35,7 +35,7 @@ private const val BASE = "http://127.0.0.1:8080/v1/voice/"
 internal class Recording(
     val language: String,
     private val handsFree: Boolean = false,
-    private val quietLimitBytes: Int = 28800,
+    private val quietLimitBytes: Int = 14400,
 ) {
     val stop = AtomicBoolean(false)
     @Volatile var cancelled = false
@@ -48,14 +48,20 @@ internal class Recording(
     fun run(onLevel: (Float) -> Unit, onSend: () -> Unit): String? {
         val minimum = AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
-        val recorder = AudioRecord(MediaRecorder.AudioSource.MIC,16000,AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,maxOf(minimum,4096))
-        val buffer = ByteArray(1600)
+        val source = if (handsFree) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.MIC
+        val recorder = AudioRecord(source, 16000, AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, maxOf(minimum, 4096))
+        val buffer = ByteArray(640)
         val pcm = ByteArrayOutputStream()
         var hasSignal = false
         val leadIn = ArrayDeque<ByteArray>()
         var voicedFrames = 0
+        var sustainFrames = 0
         var quietBytes = 0
+        var noiseRms = 80.0
+        var speechRms = 0.0
+        var speechPeak = 0.0
+        var minPostSpeechRms = Double.MAX_VALUE
         var totalRead = 0
         var nextMeter = 0
         try {
@@ -67,31 +73,55 @@ internal class Recording(
                     .order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                 var peak = 0
                 var energy = 0.0
+                val sampleCount = count / 2
                 while (samples.hasRemaining()) {
                     val amplitude = samples.get().toInt()
                     peak = maxOf(peak, kotlin.math.abs(amplitude))
                     energy += amplitude.toDouble() * amplitude
                 }
+                val rms = if (sampleCount > 0) kotlin.math.sqrt(energy / sampleCount) else 0.0
                 maxPeakSeen = maxOf(maxPeakSeen, peak)
                 totalRead += count
                 if (totalRead >= nextMeter) {
                     onLevel(kotlin.math.sqrt(peak / 32768f))
-                    nextMeter = totalRead + 3200
+                    nextMeter = totalRead + 1920
                 }
                 if (handsFree) {
-                    // Keep the onset of short replies, but discard ambient silence on device.
-                    val voiced = peak >= 380 && energy / (count / 2) >= 85.0 * 85.0
+                    val thresholdRms = maxOf(170.0, noiseRms * 2.2, speechRms * 0.18)
+                    val thresholdPeak = maxOf(550, (noiseRms * 4.0).toInt(), (speechPeak * 0.10).toInt())
+                    val voiced = peak >= thresholdPeak && rms >= thresholdRms
                     if (!hasSignal) {
+                        if (!voiced && rms > 1.0) {
+                            noiseRms = (noiseRms * 0.88 + rms * 0.12).coerceIn(30.0, 500.0)
+                        }
                         leadIn.addLast(buffer.copyOf(count))
-                        if (leadIn.size > 6) leadIn.removeFirst()
+                        if (leadIn.size > 10) leadIn.removeFirst()
                         voicedFrames = if (voiced) voicedFrames + 1 else 0
-                        if (voicedFrames < 2) continue
+                        if (voicedFrames < 3) continue
                         hasSignal = true
+                        speechRms = maxOf(rms, 400.0)
+                        speechPeak = maxOf(peak.toDouble(), 1200.0)
+                        sustainFrames = 3
                         leadIn.removeLast()
                         for (frame in leadIn) pcm.write(frame)
+                    } else {
+                        if (rms > 1.0) {
+                            minPostSpeechRms = minOf(minPostSpeechRms, rms)
+                            if (!voiced) noiseRms = (noiseRms * 0.85 + rms * 0.15).coerceIn(30.0, 500.0)
+                        }
+                        if (voiced) {
+                            speechRms = maxOf(speechRms * 0.992, rms)
+                            speechPeak = maxOf(speechPeak * 0.994, peak.toDouble())
+                            sustainFrames++
+                            if (sustainFrames >= 3) quietBytes = 0 else quietBytes += count
+                        } else {
+                            speechRms *= 0.992
+                            speechPeak *= 0.994
+                            sustainFrames = 0
+                            quietBytes += count
+                        }
                     }
-                    quietBytes = if (voiced) 0 else quietBytes + count
-                    if (quietBytes >= quietLimitBytes || pcm.size() >= 320000) break
+                    if (quietBytes >= quietLimitBytes || pcm.size() >= 192000) break
                 } else if (peak >= 100) hasSignal = true
                 pcm.write(buffer,0,count)
             }
@@ -101,9 +131,14 @@ internal class Recording(
         }
         check(!cancelled)
         if (!hasSignal) return null
+        val rawBytes = pcm.toByteArray()
+        val trimBytes = if (handsFree && quietBytes > 5120) minOf(quietBytes - 5120, rawBytes.size - 4800).coerceAtLeast(0) else 0
+        val payload = if (trimBytes > 0) rawBytes.copyOfRange(0, rawBytes.size - trimBytes) else rawBytes
+        val minLogged = if (minPostSpeechRms == Double.MAX_VALUE) 0 else minPostSpeechRms.toInt()
+        Log.i("SarthiVoice", "captured bytes=${payload.size} quietCut=$quietBytes noiseRms=${noiseRms.toInt()} speechRms=${speechRms.toInt()} minRms=$minLogged maxPeak=$maxPeakSeen")
         onSend()
         val request = Request.Builder().url(BASE+"transcribe?language="+language)
-            .post(pcm.toByteArray().toRequestBody("application/octet-stream".toMediaType())).build()
+            .post(payload.toRequestBody("application/octet-stream".toMediaType())).build()
         val pending = speechHttp.newCall(request)
         call = pending
         if (cancelled) pending.cancel()
@@ -172,15 +207,95 @@ internal fun VoiceInput(local: Context, language: String, label: Int = R.string.
 }
 
 internal class SpokenReply(private val completed: () -> Unit, private val unavailable: (String) -> Unit) {
+    companion object {
+        private val cache = object : android.util.LruCache<Triple<String, String, Boolean>, ByteArray>(24) {}
+        private val inflight = java.util.Collections.synchronizedSet(mutableSetOf<Triple<String, String, Boolean>>())
+
+        internal fun prefetch(text: String, language: String, slow: Boolean) {
+            if (text.isBlank()) return
+            val key = Triple(text, language, slow)
+            synchronized(cache) { if (cache.get(key) != null) return }
+            if (!inflight.add(key)) return
+            val body = JSONObject().put("text", text).put("language", language).put("slow", slow).toString()
+            speechHttp.newCall(
+                Request.Builder().url(BASE + "speak")
+                    .post(body.toRequestBody("application/json".toMediaType())).build(),
+            ).enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    inflight.remove(key)
+                }
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        val bytes = response.use { if (it.isSuccessful) it.body?.bytes() else null }
+                        if (bytes != null) synchronized(cache) { cache.put(key, bytes) }
+                    } catch (_: IOException) {
+                    } finally {
+                        inflight.remove(key)
+                    }
+                }
+            })
+        }
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private var current: Call? = null
+    private var activeToken = 0L
     private var player: MediaPlayer? = null
     fun stop() {
+        activeToken++
         current?.cancel(); current = null
         player?.release(); player = null
     }
+
+    private fun startPlayback(data: ByteArray, token: Long, text: String) {
+        runCatching {
+            val output = MediaPlayer()
+            player = output
+            output.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
+            )
+            output.setDataSource(object : MediaDataSource() {
+                override fun getSize() = data.size.toLong()
+                override fun close() {}
+                override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+                    if (position < 0 || position >= data.size) return -1
+                    val count = minOf(size, data.size - position.toInt())
+                    data.copyInto(buffer, offset, position.toInt(), position.toInt() + count)
+                    return count
+                }
+            })
+            output.setOnPreparedListener { if (activeToken == token) it.start() }
+            output.setOnCompletionListener {
+                if (activeToken == token) {
+                    Log.i("SarthiLive", "spoken_instruction_completed")
+                    stop()
+                    completed()
+                }
+            }
+            output.setOnErrorListener { _, _, _ ->
+                if (activeToken == token) {
+                    stop()
+                    unavailable(text)
+                }
+                true
+            }
+            output.prepareAsync()
+        }.onFailure {
+            stop()
+            unavailable(text)
+        }
+    }
+
     fun play(text: String, language: String, slow: Boolean) {
         stop()
+        val token = activeToken
+        val key = Triple(text, language, slow)
+        val cached = synchronized(cache) { cache.get(key) }
+        if (cached != null) {
+            startPlayback(cached, token, text)
+            return
+        }
         val body = JSONObject().put("text",text).put("language",language).put("slow",slow).toString()
         val call = speechHttp.newCall(Request.Builder().url(BASE+"speak")
             .post(body.toRequestBody("application/json".toMediaType())).build())
@@ -189,29 +304,11 @@ internal class SpokenReply(private val completed: () -> Unit, private val unavai
             override fun onFailure(call: Call, e: IOException) { main.post { if (current === call) unavailable(text) } }
             override fun onResponse(call: Call, response: Response) {
                 val data = try { response.use { if (it.isSuccessful) it.body?.bytes() else null } } catch (_: IOException) { null }
+                if (data != null) synchronized(cache) { cache.put(key, data) }
                 main.post {
-                    if (current !== call) return@post
+                    if (current !== call || activeToken != token) return@post
                     if (data == null) { unavailable(text); return@post }
-                    runCatching {
-                        val output = MediaPlayer()
-                        player = output
-                        output.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                        output.setDataSource(object : MediaDataSource() {
-                            override fun getSize() = data.size.toLong()
-                            override fun close() {}
-                            override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
-                                if (position < 0 || position >= data.size) return -1
-                                val count = minOf(size,data.size-position.toInt())
-                                data.copyInto(buffer,offset,position.toInt(),position.toInt()+count)
-                                return count
-                            }
-                        })
-                        output.setOnPreparedListener { if (current === call) it.start() }
-                        output.setOnCompletionListener { if (current === call) { Log.i("SarthiLive","spoken_instruction_completed"); stop(); completed() } }
-                        output.setOnErrorListener { _,_,_ -> if (current === call) { stop(); unavailable(text) }; true }
-                        output.prepareAsync()
-                    }.onFailure { stop(); unavailable(text) }
+                    startPlayback(data, token, text)
                 }
             }
         })

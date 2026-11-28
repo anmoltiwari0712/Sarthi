@@ -58,4 +58,14 @@
     <string name="voice_confirm_hint">पूरा करने के लिए ‘हाँ’ कहें, या और बड़ा करने के लिए ‘नहीं’ कहें।</string>
     <string name="voice_finished">बहुत बढ़िया! मार्गदर्शन यहीं समाप्त कर रहा हूँ।</string>
     <string name="voice_touch_fallback">आपकी आवाज़ साफ़ नहीं आई। बटन देखने या फिर कोशिश करने के लिए गोले को छुएँ।</string>
+    <string name="live_tryout_prompt">नमस्ते! बताइए आप क्या करना चाहते हैं — जैसे बोलें, “मुझे अपनी font size बढ़ाना है”।</string>
+    <string name="live_tryout_fallback">मैंने “%1$s” सुना। कृपया बोलें — “मुझे अपनी font size बढ़ाना है”।</string>
+    <string name="font_swipe_apps">बहुत बढ़िया! अब अपनी होम स्क्रीन पर नीचे से ऊपर स्वाइप करें ताकि सभी ऐप्स दिखें और ‘Settings’ मिले।</string>
+    <string name="font_tap_settings">बहुत अच्छे! अब यहाँ चमकते हुए ‘Settings’ आइकन पर टैप करें।</string>
+    <string name="font_scroll_settings">अब सेटिंग्स में नीचे स्क्रॉल करके ‘Display’ (या ‘Display &amp; touch’) ढूँढें।</string>
+    <string name="font_scroll_display">थोड़ा नीचे स्क्रॉल करके ‘Display size and text’ ढूँढें।</string>
+    <string name="font_wrong_app">अरे, आप गलत ऐप में आ गए हैं। वापस जाने के लिए Home या Back दबाएँ और ‘Settings’ खोलें।</string>
+    <string name="font_wrong_submenu">लगता है आप गलत सेटिंग में आ गए हैं। वापस जाने के लिए ऊपर बाईं तरफ़ चमकते तीर पर टैप करें।</string>
+    <string name="font_wrong_tap">वो वाला नहीं — कृपया चमकते हुए हरे घेरे के अंदर टैप करें।</string>
+    <string name="font_tapped_smaller">अरे, इससे अक्षर छोटे हो गए — बड़े करने के लिए दाईं तरफ़ चमकते प्लस (+) पर टैप करें।</string>
 </resources>

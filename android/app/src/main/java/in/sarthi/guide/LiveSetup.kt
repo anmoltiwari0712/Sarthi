@@ -18,9 +18,14 @@ import androidx.compose.ui.unit.dp
 
 internal class LiveGuidanceLauncher(
     private val launch: (goal: String, home: Boolean, onSuccess: () -> Unit, onIssue: (String) -> Unit) -> Unit,
+    private val launchTryOut: (onSuccess: () -> Unit, onIssue: (String) -> Unit) -> Unit = { _, _ -> },
 ) {
     fun start(goal: String, home: Boolean, onSuccess: () -> Unit = {}, onIssue: (String) -> Unit) {
         launch(goal, home, onSuccess, onIssue)
+    }
+
+    fun startTryOut(onSuccess: () -> Unit = {}, onIssue: (String) -> Unit) {
+        launchTryOut(onSuccess, onIssue)
     }
 }
 
@@ -30,48 +35,75 @@ internal fun rememberLiveGuidanceLauncher(language: String): LiveGuidanceLaunche
     val ctx = LocalContext.current
     val tag = "$language-IN"
 
-    var pendingRequest by remember {
-        mutableStateOf<Triple<String, Boolean, Pair<() -> Unit, (String) -> Unit>>?>(null)
-    }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    fun executeStart(goal: String, home: Boolean, onSuccess: () -> Unit, onIssue: (String) -> Unit) {
+    fun ensureAccessibilityAndRun(action: () -> Unit) {
         val currentActivity = activity ?: return
-        val service = LiveGuide.instance
-        if (service == null) {
+        if (LiveGuide.instance == null) {
             currentActivity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             return
         }
-        if (!service.begin(goal, tag, home)) {
-            onIssue(ctx.getString(R.string.live_private))
-            return
+        action()
+    }
+
+    fun executeGoalStart(goal: String, home: Boolean, onSuccess: () -> Unit, onIssue: (String) -> Unit) {
+        val currentActivity = activity ?: return
+        ensureAccessibilityAndRun {
+            val service = LiveGuide.instance ?: return@ensureAccessibilityAndRun
+            if (!service.begin(goal, tag, home)) {
+                onIssue(ctx.getString(R.string.live_private))
+                return@ensureAccessibilityAndRun
+            }
+            onSuccess()
+            currentActivity.startActivity(
+                if (home) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                else Intent(Settings.ACTION_SETTINGS),
+            )
         }
-        onSuccess()
-        currentActivity.startActivity(
-            if (home) Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            else Intent(Settings.ACTION_SETTINGS),
-        )
+    }
+
+    fun executeTryOutStart(onSuccess: () -> Unit, onIssue: (String) -> Unit) {
+        val currentActivity = activity ?: return
+        ensureAccessibilityAndRun {
+            val service = LiveGuide.instance ?: return@ensureAccessibilityAndRun
+            if (!service.beginOpenEnded(tag)) {
+                onIssue(ctx.getString(R.string.live_setup))
+                return@ensureAccessibilityAndRun
+            }
+            onSuccess()
+            currentActivity.startActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            )
+        }
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        val pending = pendingRequest
-        pendingRequest = null
-        if (pending != null) {
-            executeStart(pending.first, pending.second, pending.third.first, pending.third.second)
+        val pending = pendingAction
+        pendingAction = null
+        pending?.invoke()
+    }
+
+    fun runWithPermissions(action: () -> Unit) {
+        val currentActivity = activity ?: return
+        if (LiveGuide.instance != null &&
+            currentActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingAction = action
+            permission.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            action()
         }
     }
 
     return remember(activity, ctx, tag) {
-        LiveGuidanceLauncher { goal, home, onSuccess, onIssue ->
-            val currentActivity = activity ?: return@LiveGuidanceLauncher
-            if (LiveGuide.instance != null &&
-                currentActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
-            ) {
-                pendingRequest = Triple(goal, home, onSuccess to onIssue)
-                permission.launch(Manifest.permission.RECORD_AUDIO)
-            } else {
-                executeStart(goal, home, onSuccess, onIssue)
-            }
-        }
+        LiveGuidanceLauncher(
+            launch = { goal, home, onSuccess, onIssue ->
+                runWithPermissions { executeGoalStart(goal, home, onSuccess, onIssue) }
+            },
+            launchTryOut = { onSuccess, onIssue ->
+                runWithPermissions { executeTryOutStart(onSuccess, onIssue) }
+            },
+        )
     }
 }
 

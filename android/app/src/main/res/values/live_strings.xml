@@ -58,4 +58,14 @@
     <string name="voice_confirm_hint">You can say yes to finish, or no to keep going.</string>
     <string name="voice_finished">All done. I’ll stop guiding now.</string>
     <string name="voice_touch_fallback">I couldn’t hear your reply. Tap the circle for controls or to try voice again.</string>
+    <string name="live_tryout_prompt">Hi! Tell me what you want to do — for example, say “I want to increase the font size.”</string>
+    <string name="live_tryout_fallback">I heard “%1$s”. Try saying “I want to increase the font size.”</string>
+    <string name="font_swipe_apps">Swipe up from the middle of your Home screen to open your apps list and find Settings.</string>
+    <string name="font_tap_settings">Great! Now tap the highlighted Settings icon.</string>
+    <string name="font_scroll_settings">Now scroll down in Settings to find Display (or Display &amp; touch).</string>
+    <string name="font_scroll_display">Scroll down a bit to find “Display size and text”.</string>
+    <string name="font_wrong_app">Oops, that’s another app. Press Back or Home to return, then open Settings.</string>
+    <string name="font_wrong_submenu">Looks like you opened a different page. Tap the highlighted Back arrow at top-left to go back.</string>
+    <string name="font_wrong_tap">Not that one — please tap inside the bright green ring.</string>
+    <string name="font_tapped_smaller">Oops, that made text smaller — tap the highlighted plus (+) on the right to make it bigger.</string>
 </resources>

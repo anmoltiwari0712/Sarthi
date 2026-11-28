@@ -11,8 +11,13 @@ import android.view.*
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.*
 
-internal class TrialOverlay(private val context: Context, callbacks: List<Pair<String, () -> Unit>>,
-                            private val compact: Boolean = false, private val labels: Context = context) {
+internal class TrialOverlay(
+    private val context: Context,
+    callbacks: List<Pair<String, () -> Unit>>,
+    private val compact: Boolean = false,
+    private val initialExpanded: Boolean = !compact,
+    private val labels: Context = context,
+) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val ink = Color.rgb(35, 62, 44)
     private val paper = Color.rgb(250, 248, 242)
@@ -217,7 +222,7 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
             addView(row, rowParams)
         }
     }
-    private var expanded = !compact
+    private var expanded = initialExpanded
     private var activeStatus = 0
     private val bubble = ImageButton(context).apply {
         setImageResource(R.drawable.ic_sarthi_wave)
@@ -239,7 +244,7 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
         setBackgroundColor(Color.TRANSPARENT)
         if (compact) {
             addView(bubble, dp(58), dp(58))
-            panel.visibility = View.GONE
+            panel.visibility = if (expanded) View.VISIBLE else View.GONE
         }
         addView(panel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             if (compact) topMargin = dp(8)
