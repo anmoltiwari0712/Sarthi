@@ -27,12 +27,14 @@ flowchart TD
 
 | Component | Owns |
 |---|---|
-| Android client | Explicit consent and active-session capture, accessibility events, fresh screen snapshots, device-side redaction, push-to-talk and speech output, local commands, pass-through ring and caption, patience timers and reconnect. |
+| Android client | Explicit consent and active-session capture, accessibility events, fresh screen snapshots, device-side redaction, initial push-to-talk, session microphone and speech output, local commands, pass-through ring and caption, patience timers and reconnect. |
 | Brain service | Python 3.12, FastAPI and Pydantic. Owns goal and recent turn history, second redaction pass, policy, model calls, deterministic validation and verification, opt-in redacted traces, replay and evaluation. Sessions expire after 30 idle minutes. Provider secrets stay here. |
 | Console | Vite, React and TypeScript compiled to static assets served by the Brain at `/`. Shows Try-it, replay and provider status. A paired live view can show the target and observed verifier verdict when implemented. Recorded screens enter the same planning path as live screens. |
 | Runtime | One default Docker Compose service starts the Brain and Console on port 8080. Android ships separately as an APK. A paired local USB connection uses `adb reverse tcp:8080 tcp:8080`. Public hosting and a containerized Android emulator are outside the deadline path. |
 
 Android handles the increase-font-size demo locally. It recognizes requests to enlarge text, inspects visible controls in the resolved system Settings app and associates each adjustment button with its slider. After a tap it reads the system font scale and asks the person to confirm comfort when the value increases. Its recovery button opens Android’s text settings. This capability uses the same speech services as general guidance and works with captions when disconnected. It creates no planner session. Other goals continue through the Brain below.
+
+While setup is visible, Android starts a microphone foreground service for the live session. The client waits until spoken playback ends before listening. It detects the end of a reply on device and sends the short audio clip to the existing Brain transcription endpoint. A clear comfort answer continues or finishes the current task. The compact overlay expands on tap for captions and touch controls. Stop, lock, service interruption and session expiry release capture.
 
 ## Inside the Brain
 

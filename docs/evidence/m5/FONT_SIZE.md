@@ -1,13 +1,19 @@
 # Increase font size on Android
 
-Review device: Android API 36 emulator, English system Settings, November 28. [Watch the 42-second emulator walkthrough](font-size-demo.mp4). The recording uses a typed goal and has no audio. Test voice separately using the steps below.
+Review device: Android API 36 emulator, English system Settings, November 28. [Watch the earlier 42-second navigation walkthrough](font-size-demo.mp4). This earlier recording has the previous expanded panel, a typed goal and no audio. The current build uses a microphone circle. Test voice separately using the steps below.
 
 ## Try it on the review build
 
 1. Open **Set up live guidance → Speak a goal**. Say “I want to increase the font size”, finish recording and check the transcript. You can edit the text before choosing **Start in Settings**.
-2. Follow the ring to **Display → Display size and text**. For a deliberate wrong turn, open **Sound** from the main Settings screen. Follow the recovery instruction to go back, or tap **Text settings** to jump to the controls.
+2. Follow the ring to **Display → Display size and text**. For a deliberate wrong turn, open **Sound** from the main Settings screen. Follow the recovery instruction to go back, or say **Text settings** to jump to the controls.
 3. Tap the highlighted plus beside **Font size**. The separate **Display size** control changes a different setting. SARTHI checks the system font scale before asking “The text is larger. Is this comfortable to read?”
-4. Choose **Yes** to finish, or **Keep guiding** to make another adjustment. **Repeat**, **Slower**, **Reply** and **Stop** are available while guiding.
+4. When the spoken question ends, say **yes** to finish or **no** to make another adjustment. The small circle turns light green while listening. Speak **Repeat**, **Slower** or **Stop** between instructions. Tap the circle for captions and touch controls, then tap it again to collapse.
+
+## Hands-free review on API 36
+
+The review emulator used a typed initial goal and the paired local speech service. Generated English replies entered through the emulator microphone. After the first increase (1.15 to 1.30), the recognizer returned “Keep guiding” and SARTHI highlighted the correct plus again. After the second increase (1.30 to 1.50), the recognizer returned “Yes, finish”; SARTHI spoke its closing, removed the overlay and stopped the microphone service. A short injected clip on the finish turn required a retry. The successful clip included a quiet lead-in. Human timing, ambient noise and this hands-free flow on a physical phone remain review items. The original font scale, host microphone and direct Brain connection were restored.
+
+[Listening circle](listening-circle.png) · [Instructions shown after tapping](tapped-circle.png).
 
 ## What the emulator demonstrated
 

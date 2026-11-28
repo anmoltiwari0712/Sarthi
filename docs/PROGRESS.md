@@ -82,3 +82,8 @@ Owner advanced from M4. Installed M5, launched Android and the Console and recor
 ### M5 repair · November 28, 2026 IST
 
 The owner reported that asking to increase font size led to a generic question at the Settings root. Reproduced on `dd73813`. The Android repair kept the goal through a wrong turn and a detour to Clock. Verified a change from 1.00 to 1.15 and confirmed completion on API 36. The demo also continued during a USB connection interruption. Debug and release assembly, Android unit tests and lint passed. The review emulator is back at 1.00 with SARTHI on its home screen. Awaiting the owner's hands-on and listening review before M6. [Walkthrough, evidence and outstanding checks](evidence/m5/FONT_SIZE.md).
+
+
+### M5 repair · Hands-free Android replies · November 28, 2026 IST
+
+The live overlay now opens as a microphone circle. Debug and release builds, Android unit tests and lint passed. On API 36 the local Brain transcribed synthetic replies delivered through the emulator microphone. “Keep guiding” resumed the font-size task. “Yes, finish” produced a spoken close and released capture. Verified the touch fallback on the actual Settings screen and restored the laptop microphone, direct Brain connection and 1.15 starting scale. Owner listening review remains open. [Steps and screenshot evidence](evidence/m5/FONT_SIZE.md#hands-free-review-on-api-36).

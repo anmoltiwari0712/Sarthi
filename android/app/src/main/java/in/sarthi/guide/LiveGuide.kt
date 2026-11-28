@@ -11,6 +11,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.content.pm.PackageManager
+import android.Manifest
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
@@ -29,8 +32,18 @@ class LiveGuide : AccessibilityService() {
     private var canSpeak = false
     private var slowSpeech = false
     private var lastSpoken = ""
-    private val speaker = SpokenReply { text ->
-        if (!canSpeak || voice?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "guide") != TextToSpeech.SUCCESS) {
+    private var micReady = false
+    private var micFailed = false
+    private var recorder: Recording? = null
+    private var speaking = false
+    private var finishing = false
+    private var hearAfter = 0L
+    private var utterance = 0L
+    private var micStatus = 0
+    private val finishTimeout = Runnable { if (finishing) stopGuide() }
+    private val speaker = SpokenReply(::speechEnded) { text ->
+        if (!canSpeak || voice?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance.toString()) != TextToSpeech.SUCCESS) {
+            speechEnded()
             lastSpoken = ""
             Toast.makeText(this, local.getString(R.string.voice_output_failed), Toast.LENGTH_LONG).show()
         }
@@ -101,10 +114,23 @@ class LiveGuide : AccessibilityService() {
         }
         retryDelay = 1000
         slowSpeech = false
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            runCatching { startForegroundService(Intent(this, SessionMicrophone::class.java)) }
+                .onFailure { micFailed = true }
+        }
         panel()
         val generation = started
         voice = TextToSpeech(this) { code ->
             if (generation == started && goal.isNotEmpty() && code == TextToSpeech.SUCCESS) {
+                voice?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) = ended(id)
+                    @Deprecated("Android callback")
+                    override fun onError(id: String?) = ended(id)
+                    private fun ended(id: String?) {
+                        handler.post { if (started == generation && id == utterance.toString()) speechEnded() }
+                    }
+                })
                 val selected = voice?.voices?.firstOrNull { !it.isNetworkConnectionRequired && it.locale.language == locale.language }
                 canSpeak = selected != null && voice?.setVoice(selected) == TextToSpeech.SUCCESS
             }
@@ -116,16 +142,8 @@ class LiveGuide : AccessibilityService() {
     private fun panel() {
         overlay?.close()
         fun action(id: Int, call: () -> Unit) = local.getString(id) to call
-        val buttons = if (confirming) listOf(action(R.string.live_yes, ::stopGuide), action(R.string.live_continue) {
-            confirming = false
-            fontGuide?.baseline = fontScale()
-            val current = step
-            if (current?.optString("kind") == "CHECK_SUCCESS" && current.optString("snapshot_id") == snapshot.toString()) {
-                pending = true
-                connection?.send("command", JSONObject().put("command","continue").put("step_id",current.getString("step_id")))
-            } else { step = null; sent = -1 }
-            panel()
-        }) else if (fontGuide != null) listOf(action(R.string.live_repeat, ::speak),
+        val buttons = if (confirming) listOf(action(R.string.live_yes, ::finishByVoice),
+            action(R.string.live_continue, ::continueGuidance)) else if (fontGuide != null) listOf(action(R.string.live_repeat, ::speak),
             action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
             action(R.string.font_shortcut, ::openTextSettings), action(R.string.live_reply, ::openReply),
             action(R.string.live_stop, ::stopGuide))
@@ -136,7 +154,107 @@ class LiveGuide : AccessibilityService() {
             action(R.string.live_back) { caption = local.getString(R.string.live_back_hint); speak(); render() },
             action(R.string.live_done, ::confirm), action(R.string.live_stop, ::stopGuide)) +
             if (step != null) listOf(action(R.string.live_reply, ::openReply)) else emptyList()
-        overlay = TrialOverlay(this, buttons)
+        val retry = if (micFailed && micReady) listOf(action(R.string.voice_retry) {
+            micFailed = false; panel(); speak()
+        }) else emptyList()
+        overlay = TrialOverlay(this, buttons + retry, compact = true, labels = local)
+        overlay?.voiceStatus(micStatus)
+    }
+    private fun continueGuidance() {
+        cancelCapture()
+        confirming = false
+        fontGuide?.baseline = fontScale()
+        val current = step
+        if (current?.optString("kind") == "CHECK_SUCCESS" && current.optString("snapshot_id") == snapshot.toString()) {
+            pending = true
+            connection?.send("command", JSONObject().put("command", "continue").put("step_id", current.getString("step_id")))
+        } else { step = null; sent = -1 }
+        panel()
+    }
+    internal fun enableSessionMic(): Boolean {
+        if (goal.isEmpty()) return false
+        micReady = true
+        return true
+    }
+    internal fun disableSessionMic() { micReady = false; cancelCapture() }
+    private fun status(value: Int) {
+        micStatus = value
+        overlay?.voiceStatus(value)
+    }
+    private fun cancelCapture() {
+        recorder?.cancel()
+        recorder = null
+        status(0)
+    }
+    private fun speechEnded() {
+        speaking = false
+        hearAfter = SystemClock.elapsedRealtime() + 250
+        if (finishing) stopGuide()
+    }
+    private fun finishByVoice() {
+        if (finishing) return
+        finishing = true
+        play(local.getString(R.string.voice_finished))
+        handler.postDelayed(finishTimeout, 12000)
+    }
+    private fun listen() {
+        if (!micReady || micFailed || speaking || finishing || recorder != null ||
+            SystemClock.elapsedRealtime() < hearAfter || caption.isBlank()) return
+        val session = Recording(language, handsFree = true)
+        val turn = step?.optString("step_id")
+        val question = confirming
+        recorder = session
+        status(R.string.voice_hearing)
+        Thread {
+            val result = runCatching { session.run({}, {
+                handler.post { if (recorder === session) status(R.string.voice_processing) }
+            }) }
+            handler.post {
+                if (recorder !== session) return@post
+                recorder = null
+                status(0)
+                if (turn != step?.optString("step_id") || question != confirming) return@post
+                result.onSuccess { words ->
+                    if (!words.isNullOrBlank()) handleVoice(words)
+                }.onFailure {
+                    micFailed = true
+                    panel()
+                    play(local.getString(R.string.voice_touch_fallback))
+                }
+            }
+        }.start()
+    }
+    private fun handleVoice(words: String) {
+        when (localCommand(local, words)) {
+            R.string.live_stop -> { finishByVoice(); return }
+            R.string.live_repeat -> { speak(); return }
+            R.string.live_slower -> { slowSpeech = true; voice?.setSpeechRate(.72f); speak(); return }
+            R.string.live_back -> { play(local.getString(R.string.live_back_hint)); return }
+        }
+        if (confirming) {
+            when (comfortAnswer(words)) {
+                ComfortAnswer.FINISH -> finishByVoice()
+                ComfortAnswer.CONTINUE -> continueGuidance()
+                null -> play(local.getString(R.string.voice_confirm_hint))
+            }
+            return
+        }
+        if (words.trim().trimEnd('.', '!', '?', '।').equals(local.getString(R.string.font_shortcut), true) && fontGuide != null) {
+            openTextSettings(); return
+        }
+        val current = step ?: return
+        if (pending || current.optString("snapshot_id") != snapshot.toString()) return
+        val options = choices()
+        if (options.isNotEmpty()) {
+            val labels = options.map { id -> controls.find { it.id == id }?.label.orEmpty() }
+            val index = choiceIndex(words, labels)
+            if (index != null) select(index) else play(local.getString(R.string.live_number))
+        } else if (current.optString("kind") == "ASK_CLARIFY" && words.isNotBlank()) {
+            if (privateGoal(words)) { stopGuide(); return }
+            goal = (goal + " — " + words).take(500)
+            step = null; sent = -1
+            panel()
+        }
     }
     private fun choices(): List<String> {
         val ids = step?.optJSONArray("choices") ?: return emptyList()
@@ -185,19 +303,26 @@ class LiveGuide : AccessibilityService() {
     }
     private fun speak() {
         if (caption.isBlank()) return
-        play(spokenCaption())
+        val words = spokenCaption()
+        play(if (confirming && micReady && !micFailed) "$words ${local.getString(R.string.voice_confirm_hint)}" else words)
     }
     private fun spokenCaption(): String {
         val current = step ?: return caption
         return if (caption == current.optString("caption")) current.optString("say", caption) else caption
     }
     private fun silence() {
+        cancelCapture()
+        utterance++
+        speaking = false
         speaker.stop()
         voice?.stop()
         lastSpoken = ""
     }
     private fun play(words: String) {
         if (words.isBlank()) return
+        cancelCapture()
+        utterance++
+        speaking = true
         lastSpoken = words
         voice?.stop()
         speaker.play(words, language, slowSpeech)
@@ -253,6 +378,7 @@ class LiveGuide : AccessibilityService() {
             return
         }
         if (root == null || app.isBlank() || app == packageName) {
+            cancelCapture()
             overlay?.close()
             if (entered && app == packageName && !returnFromReply) stopGuide()
             return
@@ -263,6 +389,7 @@ class LiveGuide : AccessibilityService() {
                 caption = local.getString(R.string.live_pick_app); speak()
             }
             overlay?.show(null, caption)
+            if (!finishing) listen()
             return
         }
         launcher = null
@@ -271,6 +398,7 @@ class LiveGuide : AccessibilityService() {
             Toast.makeText(this, local.getString(R.string.live_private), Toast.LENGTH_LONG).show()
             stopGuide(); return
         }
+        if (finishing) return
         fontGuide?.let { guide ->
             if (returnFromReply) {
                 returnFromReply = false
@@ -283,7 +411,7 @@ class LiveGuide : AccessibilityService() {
                     R.string.live_repeat -> speak()
                 }
             }
-            if (confirming) { overlay?.show(null, caption); return }
+            if (confirming) { overlay?.show(null, caption); listen(); return }
             if (app == guide.settingsPackage && fontScale() > guide.baseline) {
                 confirming = true
                 caption = local.getString(R.string.font_success)
@@ -295,7 +423,7 @@ class LiveGuide : AccessibilityService() {
             val text = if (dialogOpen) local.getString(R.string.font_dialog)
                 else local.getString(hint.message, hint.target?.label.orEmpty())
             overlay?.show(if (dialogOpen) null else hint.target?.box, text)
-            if (caption != text) { caption = text; speak() }
+            if (caption != text) { caption = text; speak() } else listen()
             return
         }
         val visible = fresh.controls.filter { it.label.isNotBlank() }
@@ -331,6 +459,7 @@ class LiveGuide : AccessibilityService() {
         }
         if (!ready && now >= retryAt) connect()
         render()
+        if (ready && !pending && (confirming || step != null)) listen()
         if (!ready || pending || confirming || now - lastChange < 450) return
         if (sent == snapshot && gesture == null && step?.optString("kind")?.startsWith("GUIDE_") == true &&
             caption != local.getString(R.string.live_pending)) {
@@ -390,6 +519,11 @@ class LiveGuide : AccessibilityService() {
         overlay?.hideRing()
     }
     internal fun stopGuide() {
+        finishing = false
+        handler.removeCallbacks(finishTimeout)
+        disableSessionMic()
+        stopService(Intent(this, SessionMicrophone::class.java))
+        micFailed = false
         fontGuide = null
         handler.removeCallbacks(tick); connection?.close(); connection = null
         overlay?.close(); overlay = null; silence(); voice?.shutdown(); voice = null

@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 private val speechHttp = OkHttpClient.Builder().callTimeout(55, TimeUnit.SECONDS).build()
 private const val BASE = "http://127.0.0.1:8080/v1/voice/"
 
-private class Recording(val language: String) {
+internal class Recording(val language: String, private val handsFree: Boolean = false) {
     val stop = AtomicBoolean(false)
     @Volatile var cancelled = false
     @Volatile var call: Call? = null
@@ -42,17 +42,41 @@ private class Recording(val language: String) {
         val buffer = ByteArray(1600)
         val pcm = ByteArrayOutputStream()
         var hasSignal = false
+        val leadIn = ArrayDeque<ByteArray>()
+        var voicedFrames = 0
+        var quietBytes = 0
+        var totalRead = 0
         var nextMeter = 0
         try {
             recorder.startRecording()
-            while (!stop.get() && pcm.size() < 640000) {
-                val count = recorder.read(buffer,0,minOf(buffer.size,640000-pcm.size()))
+            while (!stop.get() && totalRead < 640000) {
+                val count = recorder.read(buffer,0,minOf(buffer.size,640000-totalRead))
                 check(count > 0)
                 val samples = java.nio.ByteBuffer.wrap(buffer, 0, count)
                     .order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                 var peak = 0
-                while (samples.hasRemaining()) peak = maxOf(peak, kotlin.math.abs(samples.get().toInt()))
-                if (peak >= 100) hasSignal = true
+                var energy = 0.0
+                while (samples.hasRemaining()) {
+                    val amplitude = samples.get().toInt()
+                    peak = maxOf(peak, kotlin.math.abs(amplitude))
+                    energy += amplitude.toDouble() * amplitude
+                }
+                totalRead += count
+                if (handsFree) {
+                    // Keep the onset of short replies, but discard ambient silence on device.
+                    val voiced = peak >= 550 && energy / (count / 2) >= 130.0 * 130.0
+                    if (!hasSignal) {
+                        leadIn.addLast(buffer.copyOf(count))
+                        if (leadIn.size > 6) leadIn.removeFirst()
+                        voicedFrames = if (voiced) voicedFrames + 1 else 0
+                        if (voicedFrames < 2) continue
+                        hasSignal = true
+                        leadIn.removeLast()
+                        for (frame in leadIn) pcm.write(frame)
+                    }
+                    quietBytes = if (voiced) 0 else quietBytes + count
+                    if (quietBytes >= 28800 || pcm.size() >= 320000) break
+                } else if (peak >= 100) hasSignal = true
                 pcm.write(buffer,0,count)
                 if (pcm.size() >= nextMeter) {
                     onLevel(kotlin.math.sqrt(peak / 32768f))
@@ -135,7 +159,7 @@ internal fun VoiceInput(local: Context, language: String, label: Int = R.string.
     if (feedback.isNotEmpty()) Text(feedback)
 }
 
-internal class SpokenReply(private val unavailable: (String) -> Unit) {
+internal class SpokenReply(private val completed: () -> Unit, private val unavailable: (String) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private var current: Call? = null
     private var player: MediaPlayer? = null
@@ -172,7 +196,7 @@ internal class SpokenReply(private val unavailable: (String) -> Unit) {
                             }
                         })
                         output.setOnPreparedListener { if (current === call) it.start() }
-                        output.setOnCompletionListener { if (current === call) { Log.i("SarthiLive","spoken_instruction_completed"); stop() } }
+                        output.setOnCompletionListener { if (current === call) { Log.i("SarthiLive","spoken_instruction_completed"); stop(); completed() } }
                         output.setOnErrorListener { _,_,_ -> if (current === call) { stop(); unavailable(text) }; true }
                         output.prepareAsync()
                     }.onFailure { stop(); unavailable(text) }

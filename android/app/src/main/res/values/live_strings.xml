@@ -1,6 +1,6 @@
 <resources>
     <string name="live_title">Live guidance</string>
-    <string name="live_disclosure">During a session, Sarthi sends your goal, visible control labels, positions and taps to the Brain on your USB-connected computer. The Brain can use its configured model. Screenshots and field entries are excluded. Stop ends sharing. When you tap Speak, up to 20 seconds of audio are processed on your connected computer and discarded.</string>
+    <string name="live_disclosure">During guidance, SARTHI listens between instructions, including while Settings is open. Short voice clips are transcribed on your connected computer and discarded. Say Stop to end the session. Tap the circle for instructions and touch controls. The Brain can process your goal, visible control labels, positions and taps. Screenshots and field entries are excluded.</string>
     <string name="live_setup">Set up live guidance</string>
     <string name="live_enable">Enable Sarthi live guidance</string>
     <string name="live_goal">Your goal</string>
@@ -49,4 +49,12 @@
     <string name="font_dialog">Finish or dismiss the dialog, then continue adjusting the font size.</string>
     <string name="font_manual">Open Display or Accessibility in Settings, then look for Font size.</string>
     <string name="font_limit">Font size is already at its largest setting. Tap Stop to finish.</string>
+    <string name="voice_session_notice">Voice guidance is active</string>
+    <string name="voice_hearing">Listening</string>
+    <string name="voice_show">Show guidance</string>
+    <string name="voice_hide">Hide guidance</string>
+    <string name="voice_retry">Try voice again</string>
+    <string name="voice_confirm_hint">You can say yes to finish, or no to keep going.</string>
+    <string name="voice_finished">All done. I’ll stop guiding now.</string>
+    <string name="voice_touch_fallback">I couldn’t hear your reply. Tap the circle for controls or to try voice again.</string>
 </resources>

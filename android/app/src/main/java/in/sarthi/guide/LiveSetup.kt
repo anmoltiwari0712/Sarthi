@@ -1,5 +1,9 @@
 package `in`.sarthi.guide
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
@@ -33,6 +37,17 @@ internal fun LiveSetup(language: String, close: () -> Unit) {
             else Intent(Settings.ACTION_SETTINGS))
         goal = ""
     }
+    var pendingHome by remember { mutableStateOf<Boolean?>(null) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pendingHome?.let(::start)
+        pendingHome = null
+    }
+    fun requestStart(home: Boolean) {
+        if (LiveGuide.instance != null && activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingHome = home
+            permission.launch(Manifest.permission.RECORD_AUDIO)
+        } else start(home)
+    }
     AlertDialog(onDismissRequest = close, title = { Text(label(R.string.live_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label(R.string.live_disclosure))
@@ -46,10 +61,10 @@ internal fun LiveSetup(language: String, close: () -> Unit) {
                 Text(label(R.string.live_enable))
             }
             if (issue.isNotBlank()) Text(issue)
-            Button(onClick = { start(true) }, enabled = goal.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { requestStart(true) }, enabled = goal.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(label(R.string.live_home))
             }
-            OutlinedButton(onClick = { start(false) }, enabled = goal.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { requestStart(false) }, enabled = goal.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(label(R.string.live_settings))
             }
         } }, confirmButton = { TextButton(onClick = close) { Text(label(R.string.close)) } })

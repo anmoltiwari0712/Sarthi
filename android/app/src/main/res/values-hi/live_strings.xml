@@ -1,6 +1,6 @@
 <resources>
     <string name="live_title">लाइव मार्गदर्शन</string>
-    <string name="live_disclosure">सत्र के दौरान सारथी आपका लक्ष्य, दिख रहे बटनों के नाम, स्थान और टैप USB से जुड़े कंप्यूटर के ब्रेन को भेजता है। ब्रेन अपने मॉडल का उपयोग कर सकता है। स्क्रीनशॉट और फ़ील्ड में लिखे मान नहीं भेजे जाते। रोकें से साझाकरण बंद होता है। बोलें दबाने पर 20 सेकंड तक की आवाज़ आपके जुड़े कंप्यूटर पर संसाधित होकर मिट जाती है।</string>
+    <string name="live_disclosure">मार्गदर्शन के दौरान सारथी निर्देशों के बीच आपकी आवाज़ सुनता है, सेटिंग्स में भी। आवाज़ के छोटे अंश जुड़े कंप्यूटर पर लिखित रूप में बदलकर मिटा दिए जाते हैं। सत्र समाप्त करने के लिए रोकें कहें। निर्देश और बटन देखने के लिए गोले को छुएँ। ब्रेन आपका लक्ष्य, दिख रहे बटनों के नाम, स्थान और टैप समझ सकता है। स्क्रीनशॉट और फ़ील्ड की सामग्री नहीं भेजी जाती।</string>
     <string name="live_setup">लाइव मार्गदर्शन शुरू करें</string>
     <string name="live_enable">सारथी लाइव मार्गदर्शन सक्षम करें</string>
     <string name="live_goal">आपका लक्ष्य</string>
@@ -49,4 +49,12 @@
     <string name="font_dialog">संवाद बंद करें और फ़ॉन्ट आकार बदलना जारी रखें।</string>
     <string name="font_manual">सेटिंग्स में डिस्प्ले या सुलभता खोलें और फ़ॉन्ट आकार ढूँढें।</string>
     <string name="font_limit">अक्षर पहले से सबसे बड़े हैं। समाप्त करने के लिए रोकें चुनें।</string>
+    <string name="voice_session_notice">बोलकर मार्गदर्शन चालू है</string>
+    <string name="voice_hearing">सुन रहा हूँ</string>
+    <string name="voice_show">निर्देश दिखाएँ</string>
+    <string name="voice_hide">निर्देश छिपाएँ</string>
+    <string name="voice_retry">आवाज़ फिर आज़माएँ</string>
+    <string name="voice_confirm_hint">पूरा करने के लिए हाँ कहें या आगे बढ़ने के लिए नहीं कहें।</string>
+    <string name="voice_finished">हो गया। अब मार्गदर्शन बंद कर रहा हूँ।</string>
+    <string name="voice_touch_fallback">आपका जवाब नहीं सुन पाया। बटन देखने या फिर कोशिश करने के लिए गोले को छुएँ।</string>
 </resources>

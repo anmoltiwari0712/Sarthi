@@ -8,14 +8,14 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 |---|---|
 | Work completed | M0–M4 approved to proceed. Owner requested the next milestone after reviewing M4. |
 | Active milestone | **M5 · AWAITING REVIEW.** |
-| Tested implementation | M5 includes a repaired increase-font-size workflow. See the [demo recording and recovery checks](docs/evidence/m5/FONT_SIZE.md) and [language checks](docs/evidence/m5/REPORT.md). |
+| Tested implementation | M5 includes hands-free replies and a compact microphone circle in the increase-font-size workflow. See the [demo recording and recovery checks](docs/evidence/m5/FONT_SIZE.md) and [language checks](docs/evidence/m5/REPORT.md). |
 | Private remote | origin is the private GitHub repository anmoltiwari0712/Sarthi2.0. |
 | Verification | Both APK variants, lint, Android unit tests, 23 Brain tests, paired socket and voice smoke passed. Console tested at 360px. |
-| Review preview | API 36 emulator-5582, normal font size. The local Console at http://localhost:8080 shows paired sessions under Brain online. Local AI is configured. |
+| Review preview | API 36 emulator-5582, review font scale restored to 1.15, host microphone enabled. The local Console at http://localhost:8080 shows paired sessions under Brain online. Local AI is configured. |
 | Known limits | Hindi and Tamil free-form transcription still changes words. Physical-phone coverage, native listening review and human follow-up confirmation remain open. The font-size demo has device-side rules and a measured completion check. General planner completion still varies. |
-| Next action | Owner tries “I want to increase the font size” from Set up live guidance on the emulator, takes a wrong turn, and checks the spoken follow-up after increasing the font. M6 held-out evaluation begins after the review decision. |
+| Next action | Owner tries “I want to increase the font size” from Set up live guidance on the emulator, waits for the comfort question and answers “no” then, after another increase, “yes”. Collect human feedback on turn timing. M6 held-out evaluation begins after the review decision. |
 
-**Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose **Set up live guidance → Speak a goal**, finish recording and check the transcript. Choose **Start in Settings**, listen, tap the highlighted control, then try **Repeat**. The [README](README.md#use-live-android-guidance) covers microphone permissions and first-time setup.
+**Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose **Set up live guidance → Speak a goal**, finish recording and check the transcript. Choose **Start in Settings**, listen, tap the highlighted control, then say **Repeat** while the circle is light green. Tap the circle for the caption and controls. The [README](README.md#use-live-android-guidance) covers microphone permissions and first-time setup.
 
 **Relaunch M2.** From the repo root on this Colima Mac, run `SARTHI_OLLAMA_URL=http://host.lima.internal:11434 SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up --build -d --wait` with the local Ollama service running. Open the Console and choose **Local AI**. For the default keyless experience, run plain `docker compose up --build -d --wait`. The [README](README.md) covers other Docker setups and the M1 Android trial.
 

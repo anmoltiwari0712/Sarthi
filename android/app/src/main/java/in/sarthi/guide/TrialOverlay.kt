@@ -6,7 +6,8 @@ import android.graphics.drawable.GradientDrawable
 import android.view.*
 import android.widget.*
 
-internal class TrialOverlay(private val context: Context, callbacks: List<Pair<String, () -> Unit>>) {
+internal class TrialOverlay(private val context: Context, callbacks: List<Pair<String, () -> Unit>>,
+                            private val compact: Boolean = false, private val labels: Context = context) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val ink = Color.rgb(35, 62, 44)
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
@@ -58,29 +59,76 @@ internal class TrialOverlay(private val context: Context, callbacks: List<Pair<S
           addView(row)
         }
     }
+    private var expanded = !compact
+    private var activeStatus = 0
+    private val bubble = ImageButton(context).apply {
+        setImageResource(android.R.drawable.ic_btn_speak_now)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        setPadding(dp(13), dp(13), dp(13), dp(13))
+        setOnClickListener {
+            expanded = !expanded
+            panel.visibility = if (expanded) View.VISIBLE else View.GONE
+            updateBubble()
+            positionPanel()
+        }
+    }
+    private val container = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.END
+        if (compact) {
+            addView(bubble, dp(52), dp(52))
+            panel.visibility = View.GONE
+        }
+        addView(panel)
+    }
+    private fun updateBubble() {
+        if (!compact) return
+        val hearing = activeStatus == R.string.voice_hearing
+        bubble.setColorFilter(if (hearing) ink else Color.WHITE)
+        bubble.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (hearing) Color.rgb(206, 239, 137) else ink)
+            setStroke(dp(2), Color.WHITE)
+        }
+        bubble.contentDescription = listOfNotNull(if (activeStatus != 0) labels.getString(activeStatus) else null,
+            labels.getString(if (expanded) R.string.voice_hide else R.string.voice_show)).joinToString(". ")
+    }
+    fun voiceStatus(value: Int) {
+        activeStatus = value
+        updateBubble()
+    }
     private fun params(width: Int, height: Int, extra: Int) = WindowManager.LayoutParams(
         width, height, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or extra, PixelFormat.TRANSLUCENT)
     private val panelParams = params(minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(20)), -2, 0).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(12) }
-    val imeVisible get() = panel.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+    private var atTop = false
+    private fun positionPanel() {
+        val width = if (expanded) minOf(dp(400), windows.currentWindowMetrics.bounds.width() - dp(20)) else dp(52)
+        val gravity = (if (atTop) Gravity.TOP else Gravity.BOTTOM) or
+            (if (compact) Gravity.END else Gravity.CENTER_HORIZONTAL)
+        if (panelParams.gravity == gravity && panelParams.width == width) return
+        panelParams.gravity = gravity
+        panelParams.y = dp(if (compact && !atTop) 52 else 12)
+        panelParams.x = if (compact) dp(8) else 0
+        panelParams.width = width
+        if (container.isAttachedToWindow) windows.updateViewLayout(container, panelParams)
+    }
+    val imeVisible get() = container.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
     fun show(box: Rect?, text: String, badges: List<Rect> = emptyList()) {
         if (badges != ring.badges) { ring.badges = badges; ring.invalidate() }
         if (!ring.isAttachedToWindow) windows.addView(ring, params(-1, -1,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN))
         val height = windows.currentWindowMetrics.bounds.height()
         val focus = box ?: badges.maxByOrNull { it.bottom }
-        val gravity = if (focus == null) panelParams.gravity else
-            (if (focus.centerY() > height / 2) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
-        val moved = panelParams.gravity != gravity
-        panelParams.gravity = gravity
+        if (focus != null) atTop = focus.centerY() > height / 2
+        positionPanel()
         if (caption.text.toString() != text) caption.text = text
-        if (!panel.isAttachedToWindow) windows.addView(panel, panelParams)
-        else if (moved) windows.updateViewLayout(panel, panelParams)
+        if (!container.isAttachedToWindow) windows.addView(container, panelParams)
         if (box != ring.box) { ring.box = box?.let(::Rect); ring.invalidate() }
     }
     fun hideRing() { ring.box = null; ring.invalidate() }
     fun close() {
-        if (panel.isAttachedToWindow) windows.removeViewImmediate(panel)
+        if (container.isAttachedToWindow) windows.removeViewImmediate(container)
         if (ring.isAttachedToWindow) windows.removeViewImmediate(ring)
     }
 }
