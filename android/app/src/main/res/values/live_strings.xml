@@ -39,4 +39,14 @@
     <string name="voice_listening">Listening · microphone level</string>
     <string name="voice_emulator_input">No clear audio reached Sarthi. In emulator controls, open Microphone and enable host input. Check the selected microphone and microphone permission on your computer.</string>
     <string name="live_thinking">Finding your next step…</string>
+    <string name="font_shortcut">Text settings</string>
+    <string name="font_open">Tap %1$s to find the text size controls.</string>
+    <string name="font_increase">Tap the highlighted plus beside Font size.</string>
+    <string name="font_slider">Use the Font size slider to choose a larger setting. If it is already at its limit, tap Stop.</string>
+    <string name="font_recover">Go back to Display, or tap Text settings to open the font controls directly.</string>
+    <string name="font_return">Your text-size goal is still active. Return to Settings, or tap Text settings.</string>
+    <string name="font_success">The text is larger. Is this comfortable to read?</string>
+    <string name="font_dialog">Finish or dismiss the dialog, then continue adjusting the font size.</string>
+    <string name="font_manual">Open Display or Accessibility in Settings, then look for Font size.</string>
+    <string name="font_limit">Font size is already at its largest setting. Tap Stop to finish.</string>
 </resources>

@@ -32,6 +32,8 @@ flowchart TD
 | Console | Vite, React and TypeScript compiled to static assets served by the Brain at `/`. Shows Try-it, replay and provider status. A paired live view can show the target and observed verifier verdict when implemented. Recorded screens enter the same planning path as live screens. |
 | Runtime | One default Docker Compose service starts the Brain and Console on port 8080. Android ships separately as an APK. A paired local USB connection uses `adb reverse tcp:8080 tcp:8080`. Public hosting and a containerized Android emulator are outside the deadline path. |
 
+Android handles the increase-font-size demo locally. It recognizes requests to enlarge text, inspects visible controls in the resolved system Settings app and associates each adjustment button with its slider. After a tap it reads the system font scale and asks the person to confirm comfort when the value increases. Its recovery button opens Android’s text settings. This capability uses the same speech services as general guidance and works with captions when disconnected. It creates no planner session. Other goals continue through the Brain below.
+
 ## Inside the Brain
 
 **Who decides what?** The model connects everyday words to possible actions. Code checks that a suggested control exists and can be used. The person taps it. Code then compares the next screen with the expected change. Only the person can confirm that the overall result meets their need.

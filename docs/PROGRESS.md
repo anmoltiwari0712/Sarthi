@@ -9,7 +9,7 @@ Last updated November 28, 2026 IST. M1 approved. M2 approved. M3 approved. M4 ap
 | M2 | Brain core, protocol and Console Try-it | APPROVED | Implementation `3396b9e`. [Development evaluation and review steps](evidence/m2/REPORT.md). |
 | M3 | Android closed loop | APPROVED | Typed Android walkthrough approved. Voice loop repaired and verified with generated speech on November 28. Owner confirmed real microphone input and a clear first English instruction on build `01697d6`. [Emulator footage, trace and remaining device checks](evidence/m3/REPORT.md). |
 | M4 | Recovery, choices and limits | APPROVED | Implementation `505bd28`. [Report and recovery replay](evidence/m4/REPORT.md). |
-| M5 | Languages and product UI | AWAITING REVIEW | [M5 report and screenshots](evidence/m5/REPORT.md). |
+| M5 | Languages and product UI | AWAITING REVIEW | [M5 report and screenshots](evidence/m5/REPORT.md). [Font-size repair and demo](evidence/m5/FONT_SIZE.md). |
 | M6 | Held-out evaluation and freeze | TODO | — |
 | M7 | Submission package and rehearsal | TODO | — |
 
@@ -77,3 +77,8 @@ Replaced the original synthesizer with Piper in all three languages, separated s
 ### M5 · November 28, 2026 IST
 
 Owner advanced from M4. Installed M5, launched Android and the Console and recorded the language and accessibility checks in the M5 report. Await human follow-up and multilingual review.
+
+
+### M5 repair · November 28, 2026 IST
+
+The owner reported that asking to increase font size led to a generic question at the Settings root. Reproduced on `dd73813`. The Android repair kept the goal through a wrong turn and a detour to Clock. Verified a change from 1.00 to 1.15 and confirmed completion on API 36. The demo also continued during a USB connection interruption. Debug and release assembly, Android unit tests and lint passed. The review emulator is back at 1.00 with SARTHI on its home screen. Awaiting the owner's hands-on and listening review before M6. [Walkthrough, evidence and outstanding checks](evidence/m5/FONT_SIZE.md).

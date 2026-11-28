@@ -8,12 +8,12 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 |---|---|
 | Work completed | M0–M4 approved to proceed. Owner requested the next milestone after reviewing M4. |
 | Active milestone | **M5 · AWAITING REVIEW.** |
-| Tested implementation | M5 on private main. See the [language checks and screenshots](docs/evidence/m5/REPORT.md). |
+| Tested implementation | M5 includes a repaired increase-font-size workflow. See the [demo recording and recovery checks](docs/evidence/m5/FONT_SIZE.md) and [language checks](docs/evidence/m5/REPORT.md). |
 | Private remote | origin is the private GitHub repository anmoltiwari0712/Sarthi2.0. |
 | Verification | Both APK variants, lint, Android unit tests, 23 Brain tests, paired socket and voice smoke passed. Console tested at 360px. |
 | Review preview | API 36 emulator-5582, normal font size. The local Console at http://localhost:8080 shows paired sessions under Brain online. Local AI is configured. |
-| Known limits | Hindi and Tamil free-form transcription still changes words. Physical-phone coverage, native listening review and human follow-up confirmation remain open. Planner completion detection still varies. |
-| Next action | Owner reviews M5 on the emulator. Record feedback on transcription and the spoken follow-up. M6 held-out evaluation begins after the review decision. |
+| Known limits | Hindi and Tamil free-form transcription still changes words. Physical-phone coverage, native listening review and human follow-up confirmation remain open. The font-size demo has device-side rules and a measured completion check. General planner completion still varies. |
+| Next action | Owner tries “I want to increase the font size” from Set up live guidance on the emulator, takes a wrong turn, and checks the spoken follow-up after increasing the font. M6 held-out evaluation begins after the review decision. |
 
 **Relaunch Android.** Start the local Brain as below. Run `adb -s emulator-5582 reverse tcp:8080 tcp:8080` and `adb -s emulator-5582 shell am start -n in.sarthi.guide/.MainActivity`. Choose **Set up live guidance → Speak a goal**, finish recording and check the transcript. Choose **Start in Settings**, listen, tap the highlighted control, then try **Repeat**. The [README](README.md#use-live-android-guidance) covers microphone permissions and first-time setup.
 
@@ -30,7 +30,7 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 ## Decisions to carry forward
 
 - Build in this directory from scratch. The Android user speaks a goal and performs every action. The Brain selects one grounded next step and checks what happened afterward.
-- Text size is a development and filming scenario. Keep demo scripts, app packages, expected labels and task sequences out of the planner. Reserve unseen tasks until the prompt is frozen.
+- Text size is a known development and filming scenario. The Android client selects a bounded font-size capability for matching goals. It verifies Android's actual font scale. Exclude it from unseen-task evaluation. Keep demo scripts, app packages, expected labels and task sequences out of the planner. Reserve unseen tasks until the prompt is frozen.
 - A physical phone will be available later. Stage on the emulator and qualify the same APK on the phone. Record device, input method, provider mode and language with every result.
 - Use the pasted brief for planning. The authenticated problem wording, exact cutoff, judging rubric, and acceptance of the Console as the Compose main screen are unverified. Working deadline is November 30. Aim for a complete candidate on November 29. Provider access and spend are unconfirmed.
 - Public event rules list entrants as 18+. Building the prototype can proceed. Obtain direct organizer confirmation of eligibility before any under-18 entrant enters or submits. [Organizer FAQ](https://hackos.scaler.com/wispr/)

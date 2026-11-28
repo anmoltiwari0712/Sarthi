@@ -39,4 +39,14 @@
     <string name="voice_listening">सुन रहा हूँ · माइक्रोफ़ोन का स्तर</string>
     <string name="voice_emulator_input">साफ़ आवाज़ नहीं मिली। एमुलेटर के Microphone नियंत्रण में होस्ट इनपुट चालू करें। कंप्यूटर पर चुना हुआ माइक्रोफ़ोन और उसकी अनुमति जाँचें।</string>
     <string name="live_thinking">अगला कदम ढूँढ रहा हूँ…</string>
+    <string name="font_shortcut">टेक्स्ट सेटिंग्स</string>
+    <string name="font_open">अक्षर का आकार बदलने के लिए %1$s पर टैप करें।</string>
+    <string name="font_increase">फ़ॉन्ट आकार के पास हाइलाइट किए गए प्लस पर टैप करें।</string>
+    <string name="font_slider">फ़ॉन्ट आकार का स्लाइडर बढ़ाएँ। अधिकतम पर है तो रोकें चुनें।</string>
+    <string name="font_recover">डिस्प्ले पर वापस जाएँ या टेक्स्ट सेटिंग्स चुनें।</string>
+    <string name="font_return">सेटिंग्स पर लौटें या टेक्स्ट सेटिंग्स चुनें।</string>
+    <string name="font_success">अक्षर बड़े हो गए हैं। क्या अब पढ़ना आसान है?</string>
+    <string name="font_dialog">संवाद बंद करें और फ़ॉन्ट आकार बदलना जारी रखें।</string>
+    <string name="font_manual">सेटिंग्स में डिस्प्ले या सुलभता खोलें और फ़ॉन्ट आकार ढूँढें।</string>
+    <string name="font_limit">अक्षर पहले से सबसे बड़े हैं। समाप्त करने के लिए रोकें चुनें।</string>
 </resources>

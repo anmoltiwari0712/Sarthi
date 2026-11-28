@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -38,6 +39,21 @@ class LiveGuide : AccessibilityService() {
     private var language = ""
     private var local: Context = this
     private var caption = ""
+    private var fontGuide: FontSizeGuide? = null
+    private val fontCommands = listOf(R.string.live_repeat, R.string.live_slower, R.string.live_stop)
+    private fun fontScale() = Settings.System.getFloat(contentResolver, Settings.System.FONT_SCALE, 1f)
+
+    private fun openTextSettings() {
+        val pkg = fontGuide?.settingsPackage ?: return
+        val shortcut = Intent("android.settings.TEXT_READING_SETTINGS").setPackage(pkg)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(shortcut)
+        } catch (_: android.content.ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Toast.makeText(this, local.getString(R.string.font_manual), Toast.LENGTH_LONG).show()
+        }
+    }
     private var started = 0L
     private var lastChange = 0L
     private var retryAt = 0L
@@ -79,6 +95,10 @@ class LiveGuide : AccessibilityService() {
         val locale = Locale.forLanguageTag(tag)
         local = createConfigurationContext(Configuration(resources.configuration).apply { setLocale(locale) })
         started = SystemClock.elapsedRealtime()
+        if (FontSizeGuide.matches(goal)) {
+            val pkg = Intent(Settings.ACTION_SETTINGS).resolveActivity(packageManager)?.packageName
+            if (pkg != null) fontGuide = FontSizeGuide(fontScale(), pkg)
+        }
         retryDelay = 1000
         slowSpeech = false
         panel()
@@ -89,7 +109,7 @@ class LiveGuide : AccessibilityService() {
                 canSpeak = selected != null && voice?.setVoice(selected) == TextToSpeech.SUCCESS
             }
         }
-        connect()
+        if (fontGuide == null) connect()
         handler.post(tick)
         return true
     }
@@ -98,13 +118,18 @@ class LiveGuide : AccessibilityService() {
         fun action(id: Int, call: () -> Unit) = local.getString(id) to call
         val buttons = if (confirming) listOf(action(R.string.live_yes, ::stopGuide), action(R.string.live_continue) {
             confirming = false
+            fontGuide?.baseline = fontScale()
             val current = step
             if (current?.optString("kind") == "CHECK_SUCCESS" && current.optString("snapshot_id") == snapshot.toString()) {
                 pending = true
                 connection?.send("command", JSONObject().put("command","continue").put("step_id",current.getString("step_id")))
             } else { step = null; sent = -1 }
             panel()
-        }) else if (choices().isNotEmpty() || step?.optString("kind") == "ASK_CLARIFY") {
+        }) else if (fontGuide != null) listOf(action(R.string.live_repeat, ::speak),
+            action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
+            action(R.string.font_shortcut, ::openTextSettings), action(R.string.live_reply, ::openReply),
+            action(R.string.live_stop, ::stopGuide))
+        else if (choices().isNotEmpty() || step?.optString("kind") == "ASK_CLARIFY") {
             choices().indices.map { index -> (index + 1).toString() to { select(index) } } +
                 listOf(action(R.string.live_reply, ::openReply), action(R.string.live_stop, ::stopGuide))
         } else listOf(action(R.string.live_repeat, ::speak), action(R.string.live_slower) { slowSpeech = true; voice?.setSpeechRate(.72f); speak() },
@@ -126,13 +151,20 @@ class LiveGuide : AccessibilityService() {
             .put("snapshot_id", snapshot.toString()).put("selected_id", selected))
     }
     private fun openReply() {
-        val current = step ?: return
-        if (pending || current.optString("snapshot_id") != snapshot.toString()) return
-        awaitingReply = current.getString("step_id")
+        val labels: List<String>
+        if (fontGuide != null) {
+            labels = fontCommands.map { local.getString(it) }
+            awaitingReply = "font-$started"
+        } else {
+            val current = step ?: return
+            if (pending || current.optString("snapshot_id") != snapshot.toString()) return
+            awaitingReply = current.getString("step_id")
+            labels = choices().map { id -> controls.first { it.id == id }.label }
+        }
         silence(); overlay?.close()
-        val labels = choices().map { id -> controls.first { it.id == id }.label }
+        val prompt = if (fontGuide == null) caption else labels.joinToString(" · ")
         startActivity(Intent(this, GuideReply::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra("step", awaitingReply).putExtra("language",language).putExtra("caption",caption)
+            .putExtra("step", awaitingReply).putExtra("language",language).putExtra("caption",prompt)
             .putStringArrayListExtra("labels",ArrayList(labels)))
     }
     internal fun reply(id: String, text: String, index: Int?) {
@@ -239,6 +271,33 @@ class LiveGuide : AccessibilityService() {
             Toast.makeText(this, local.getString(R.string.live_private), Toast.LENGTH_LONG).show()
             stopGuide(); return
         }
+        fontGuide?.let { guide ->
+            if (returnFromReply) {
+                returnFromReply = false
+                val command = replyIndex?.let(fontCommands::getOrNull) ?: localCommand(local, replyText)
+                replyIndex = null; replyText = ""; replyStep = ""
+                when (command) {
+                    R.string.live_stop -> { stopGuide(); return }
+                    R.string.live_back -> play(local.getString(R.string.live_back_hint))
+                    R.string.live_slower -> { slowSpeech = true; voice?.setSpeechRate(.72f); speak() }
+                    R.string.live_repeat -> speak()
+                }
+            }
+            if (confirming) { overlay?.show(null, caption); return }
+            if (app == guide.settingsPackage && fontScale() > guide.baseline) {
+                confirming = true
+                caption = local.getString(R.string.font_success)
+                panel(); overlay?.show(null, caption); speak()
+                return
+            }
+            val hint = guide.hint(app, fresh)
+            val dialogOpen = root.windowId == dialogWindow
+            val text = if (dialogOpen) local.getString(R.string.font_dialog)
+                else local.getString(hint.message, hint.target?.label.orEmpty())
+            overlay?.show(if (dialogOpen) null else hint.target?.box, text)
+            if (caption != text) { caption = text; speak() }
+            return
+        }
         val visible = fresh.controls.filter { it.label.isNotBlank() }
         val keyboard = overlay?.imeVisible == true
         val hasDialog = root.windowId == dialogWindow || app.endsWith(".permissioncontroller")
@@ -331,6 +390,7 @@ class LiveGuide : AccessibilityService() {
         overlay?.hideRing()
     }
     internal fun stopGuide() {
+        fontGuide = null
         handler.removeCallbacks(tick); connection?.close(); connection = null
         overlay?.close(); overlay = null; silence(); voice?.shutdown(); voice = null
         awaitingReply = null; returnFromReply = false; replyText = ""; replyIndex = null; replyStep = ""; dialogWindow = null; dialog = false
