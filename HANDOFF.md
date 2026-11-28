@@ -34,7 +34,7 @@ Read the [SARTHI product guide](docs/SARTHI-product-guide.docx) for how the font
 - Build in this directory from scratch. The Android user speaks a goal and performs every action. The Brain selects one grounded next step and checks what happened afterward.
 - Text size is a known development and filming scenario. The Android client selects a bounded font-size capability for matching goals. It verifies Android's actual font scale. Exclude it from unseen-task evaluation. Keep demo scripts, app packages, expected labels and task sequences out of the planner. Reserve unseen tasks until the prompt is frozen.
 - A physical phone will be available later. Stage on the emulator and qualify the same APK on the phone. Record device, input method, provider mode and language with every result.
-- Use the pasted brief for planning. The authenticated problem wording, exact cutoff, judging rubric, and acceptance of the Console as the Compose main screen are unverified. Working deadline is November 30. Aim for a complete candidate on November 29. Provider access and spend are unconfirmed.
+- Use the pasted brief for planning. The authenticated problem wording, exact cutoff, judging rubric, and acceptance of the Console as the Compose main screen are unverified. The public organizer schedule lists November 29 for submission. Confirm the cutoff in the dashboard before relying on any November 30 buffer. [Organizer schedule](https://hackos.scaler.com/wispr/). Provider access and spend are unconfirmed.
 - Public event rules list entrants as 18+. Building the prototype can proceed. Obtain direct organizer confirmation of eligibility before any under-18 entrant enters or submits. [Organizer FAQ](https://hackos.scaler.com/wispr/)
 
 ## How to resume after an interruption

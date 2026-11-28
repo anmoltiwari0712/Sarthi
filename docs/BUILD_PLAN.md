@@ -1,6 +1,6 @@
 # November 28–30 build and release plan
 
-Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the [original specification](ORIGINAL_BRIEF.md). The dates below are targets in IST, assuming prompt owner reviews. Target a complete candidate and first submission rehearsal on November 29. Reserve November 30 for device qualification, release blockers and portal verification if the dashboard confirms that window.
+Use [the architecture](ARCHITECTURE.md) and keep the milestone numbers from the [original specification](ORIGINAL_BRIEF.md). The dates below are targets in IST, assuming prompt owner reviews. Plan to finish the rehearsal and submission by November 29, the public Round 2 submission date. The exact cutoff still needs dashboard confirmation. [Organizer schedule](https://hackos.scaler.com/wispr/).
 
 ## M0 · Runnable foundations and design direction · Nov 28
 
@@ -61,7 +61,7 @@ Review build launched November 28. [Measurements, screenshots and remaining huma
 - [ ] Run a clean Compose start without keys, APK install, accessibility permission revocation, missing-provider, disconnect and secret checks. Test a physical phone as soon as available. Qualify only the platforms tested.
 - **Launch and stop:** Run the frozen build with a tester-chosen task. Open the evaluation results and show one failure alongside successes. Get the owner's decision on the release candidate.
 
-## M7 · Submission package and rehearsal · Nov 29 target, Nov 30 buffer
+## M7 · Submission package and rehearsal · Nov 29 public submission date
 
 Use the [judge walkthrough](JUDGE_WALKTHROUGH.md) as the acceptance script for the release README. Check the default keyless browser run, configured live AI run and optional Android connection separately.
 
@@ -73,4 +73,4 @@ Use the [judge walkthrough](JUDGE_WALKTHROUGH.md) as the acceptance script for t
 
 ## Deadline cuts
 
-At every review, compare remaining time to the next launch and release rehearsal. If time slips, move cloud TTS, screenshot fallback, live mirroring, a second rehearsed journey, extra provider comparisons and the second phone to Round 3, in that order as applicable. Keep the full benchmark sizes in the original brief as later targets. Publish the sample sizes actually achieved by November 30. Protect general planning, grounded validation, observed recovery, the language checks, the keyless judge experience and time to package the evidence.
+At every review, compare remaining time to the next launch and release rehearsal. If time slips, move cloud TTS, screenshot fallback, live mirroring, a second rehearsed journey, extra provider comparisons and the second phone to Round 3, in that order as applicable. Keep the full benchmark sizes in the original brief as later targets. Publish the sample sizes actually achieved by the submission cutoff. Protect general planning, grounded validation, observed recovery, the language checks, the keyless judge experience and time to package the evidence.

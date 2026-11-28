@@ -1,6 +1,26 @@
-# How a judge will run SARTHI
+# How SARTHI connects and how a judge will run it
 
 This is the planned Round 2 experience. The build and release links are pending. The default entry point is a web app on the judge's computer. A separate Android install lets the judge use SARTHI over real phone apps.
+
+## Where the Brain lives
+
+“Brain” is our name for the server program. Docker starts a copy on whichever computer runs the project. On your Mac, `localhost` means your Mac. On a judge’s laptop, the same address means their laptop. **The judge runs their own copy. Your Mac can be switched off.** Buying a server or sharing your laptop’s network address is unnecessary for this submission design.
+
+![Implemented connections between the browser, the Android app, Docker and the optional model](sarthi-connections.png)
+
+The browser and APK are independent clients. Closing the browser leaves Android guidance available while Docker keeps running. The browser shows captured screens and the number of paired planning sessions. Live phone mirroring is a future feature.
+
+## Follow three requests through the diagram
+
+| A person does this | Calls made by the client | What happens next |
+|---|---|---|
+| Opens the website and tries “Open Timer” on a captured Clock screen | Browser gets the Console from `/`, examples from `/v1/demo` and provider status from `/v1/status`. Try-it posts the goal and captured controls to `/v1/plan`. | The Brain returns a suggested step and its source. A choice uses `/v1/choice`. A simulated tap uses `/v1/verify` with the resulting observation. Getting to the captured Timer tab demonstrates navigation. Starting a real countdown requires the Android device. |
+| Asks for general guidance on an actual phone screen | Android fetches a pairing code at `/v1/pairing`, opens `/v1/session` and sends the code. This WebSocket keeps a two-way connection open. Android sends a turn containing the goal and privacy-filtered controls. | The Brain checks the screen, selects and validates a step, and sends it back. Android highlights and speaks it. The person taps. Android sends an observation, and the Brain checks the result before guiding again. A dropped connection starts a fresh session with the goal and current screen. |
+| Says “I want to increase the font size” on Android | Android posts audio to `/v1/voice/transcribe`. The returned words activate the phone’s font-size guide. Android requests spoken instructions from `/v1/voice/speak`. | The phone chooses the control using the real Settings screen, measures the change in system font scale, asks about comfort, and handles a transcribed “yes” or “keep guiding”. Navigation uses local rules, so the Console’s paired-session count can stay at zero through a successful demo. |
+
+**What calls AI?** Both clients can use the Brain’s Whisper speech recognition and Piper speech synthesis. For general planning, Android requests Local AI and the browser lets the judge select it. Only the Brain calls Ollama. It checks installed models at `/api/tags` and requests a decision at `/api/chat`. Keyless planning matches words to visible controls. It is the browser default and a fallback when the Brain cannot obtain a valid model answer. Entering a paid API key alone adds no cloud planner.
+
+**What has been demonstrated?** The emulator font-size workflow reached a measured increase from 1.00 to 1.15. Other runs recovered from a wrong Settings page and a detour into Clock. With the USB connection interrupted, the font guide continued visually. Generated spoken replies continued and finished the task. The browser demonstrated wrong-turn recovery on captured Clock screens. The remaining release checks include a physical phone, a full human voice run and unfamiliar goals. [Android walkthrough](evidence/m5/FONT_SIZE.md) · [Recovery checks](evidence/m4/REPORT.md) · [Browser results](evidence/m2/REPORT.md).
 
 ## What the submission includes
 
@@ -26,9 +46,30 @@ A team-hosted Brain is a future deployment option. The current judge package run
 
 ## Optional real-phone review
 
-Keep the Brain running on the computer. Install the release APK on an Android phone and follow the README's consent and permission setup. For the planned USB demo, authorize the test phone, run `adb reverse tcp:8080 tcp:8080`, and pair SARTHI with the local Brain. A compatible demo APK and this transport must be verified together before release.
+On Android, `127.0.0.1` means the **phone itself**. The current APK expects port 8080 there. Android Debug Bridge (ADB) makes that address work by forwarding connections to the judge’s computer. On an emulator this bridge runs locally. On a physical phone it uses an authorized USB debugging connection. Installing the APK alone opens the app, but its Brain-backed speech and general planning require the connection.
 
-The Android app sends the spoken goal and a privacy-filtered description of the **actual** screen to the Brain over `/v1/session`. When a live decision is needed, the Brain calls the model. The model proposes a control and expected change. The Brain validates the proposal and the app points and speaks. The person taps and the phone reports what changed. The same provider configuration governs live AI for both clients. The default keyless Android path offers local speech, practice, and clear live-provider status.
+1. Keep Compose running with the default port. Install Android platform tools and connect one emulator or USB-debugging-enabled phone. Accept the phone’s authorization prompt.
+2. Run the commands below from the computer. Substitute the actual path to the APK downloaded from the planned release. With multiple devices, add `-s SERIAL` after `adb` for each device command.
+
+```sh
+adb devices
+adb install -r path/to/sarthi.apk
+adb reverse tcp:8080 tcp:8080
+adb reverse --list
+```
+
+3. Open SARTHI, enable **Live guidance** under Android accessibility settings and allow the microphone. Speak the font-size goal and start in Settings. The person performs each tap. On the tested Mac emulator, launch with `-allow-host-audio` and enable host microphone input.
+4. If speech fails, open `http://localhost:8080/healthz` on the laptop first. If healthy, check the device is authorized, the port mapping is listed, and the Android microphone meter moves. The health endpoint checks the Brain. The separate `/v1/status` endpoint reports Ollama readiness.
+
+The first Docker build needs internet to fetch dependencies and speech models. Replay, keyless planning and bundled speech need no paid provider key. For Local AI, run Ollama separately, download the configured model and let the container reach its address. The tested tag is `llama3.2:latest`. The default Compose port is bound to the computer’s loopback interface. [Platform-specific model configuration](../README.md#open-the-console).
+
+## What happens before and after submission
+
+- **Round 2 timing.** The public schedule lists November 29, 2026 for submission and December 2 for the shortlist. The earlier team plan used November 30. Plan against November 29 and confirm the exact cutoff, requested fields and acceptance of the Docker Console in the signed-in dashboard. The deliverables above describe our proposed package. [Organizer schedule and FAQ](https://hackos.scaler.com/wispr/).
+- **M5 review.** Finish a human spoken run on the review build and record which languages and devices were actually tested.
+- **M6 evaluation.** Freeze a candidate revision. Have an independent tester supply unfamiliar tasks, record completed outcomes and failures, and repeat the recovery checks. Keep the rehearsed font-size case separate from that score.
+- **M7 packaging.** Build the installable release APK from that revision, rehearse a fresh Compose checkout on another computer, and check the repository, video and pitch links from a judge’s perspective. Publication and submission are pending. The working repository is private.
+- **Round 3 if shortlisted.** The organizer lists an in-person finale on December 13. Our proposed continuation is to test across phones and apps, strengthen planning across multiple steps and verify actual task outcomes. If judges or users need an untethered phone demo, deploy the Brain at an authenticated HTTPS address, support secure WebSockets and update the APK’s server configuration. That would replace USB forwarding with an internet connection. A public service and the finale’s exact deliverables are still future work. [Organizer schedule](https://hackos.scaler.com/wispr/).
 
 ## Release rehearsal
 
