@@ -10,7 +10,7 @@ From the project root with Docker Engine and Compose available:
 docker compose up
 ```
 
-Open [the local Console](http://localhost:8080). Choose a recorded screen, type a goal and select **Find my next step**. Try tapping the suggested control, then repeat with a different control to see the verifier’s response. **Recorded replay** shows three emulator taps. For voice, choose **Speak a goal**, allow microphone access, speak, then choose **Stop listening**. The Console transcribes your goal, requests the next step and plays it. **Hear instruction** replays it if the browser pauses playback.
+Open [the local Console](http://localhost:8080). Select **Try now** to practise increasing the font size on a simulated Android phone. The browser chooses the steps and uses the existing speech endpoints for narration and optional spoken confirmation. Select **Test the Brain** to explore the planner. Choose a recorded screen, type a goal and select **Find my next step**. Try tapping the suggested control, then repeat with a different control to see the verifier’s response. **Recorded replay** shows three emulator taps. For voice, choose **Speak a goal**, allow microphone access, speak, then choose **Stop listening**. The Console transcribes your goal, requests the next step and plays it. **Hear instruction** replays it if the browser pauses playback.
 
 The default planner uses label matching and requires no credentials. To enable local AI with an existing Ollama installation, set the exact installed tag in `SARTHI_OLLAMA_MODEL` and a URL reachable from Docker in `SARTHI_OLLAMA_URL`. On the development Mac with Colima the tested command is:
 

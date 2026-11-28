@@ -35,7 +35,7 @@ The browser and APK are independent clients. Closing the browser leaves Android 
 
 1. Clone the submission repo. With Docker running, open a terminal in the repo and run `docker compose up`.
 2. Open `http://localhost:8080` in a browser. Docker runs the Brain and serves the Console files. The browser displays the Console. The phone and an Android emulator are both optional for this review.
-3. Choose **Replay** to watch a recorded session, or **Try it** to give a goal using the microphone or text fallback on a recorded screen. Try-it sends the goal and visible controls to the local Brain via `POST /v1/plan`.
+3. Choose **Try now** for the scripted font-size walkthrough. Tap Display, Display size and text and the plus, then reply to the comfort question. To inspect planning, open **Test the Brain**. Choose **Recorded replay** to watch a recorded session, or **Try it** to give a goal using the microphone or text fallback on a recorded screen. Try-it sends the goal and visible controls to the local Brain via `POST /v1/plan`.
 4. Check the visible provider status. With the default keyless configuration, replay works and Try-it uses limited local control matching. With **Local AI** selected, the Brain calls a configured Ollama model and validates its proposal. The browser shows the actual decision source. Replay works in both configurations.
 
 ## How judges can run AI

@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { BrainConsole } from "./BrainConsole";
 
+import { FontSizeDemo } from "./FontSizeDemo";
+
 type Control = { id: string; label: string };
 type Turn = {
   utterance: string;
@@ -27,7 +29,7 @@ export function Mark() {
   );
 }
 function Console() {
-  const [view, setView] = useState<"brain" | "sample">("brain");
+  const [view, setView] = useState<"demo" | "brain" | "sample">("demo");
   const [status, setStatus] = useState<Status>();
   const [turn, setTurn] = useState<Turn>();
   const [error, setError] = useState(false);
@@ -123,11 +125,14 @@ function Console() {
           </aside>
         )}
         <nav className="surfaces" aria-label="Console views">
+          <button aria-pressed={view === "demo"} onClick={() => setView("demo")}>
+            Guided demo
+          </button>
           <button
             aria-pressed={view === "brain"}
             onClick={() => setView("brain")}
           >
-            Brain workspace
+            Test the Brain
           </button>
           <button
             aria-pressed={view === "sample"}
@@ -136,7 +141,7 @@ function Console() {
             Sample walkthrough
           </button>
         </nav>
-        {view === "brain" ? (
+        {view === "demo" ? <FontSizeDemo /> : view === "brain" ? (
           <BrainConsole status={status} />
         ) : (
           <>
