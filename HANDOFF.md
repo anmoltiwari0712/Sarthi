@@ -4,6 +4,8 @@ Updated November 28, 2026 · All milestone dates use India Standard Time.
 
 ## Current checkpoint
 
+Read the [SARTHI product guide](docs/SARTHI-product-guide.docx) for how the font guide, local AI planner and speech services fit together, the flows demonstrated to date, and the proposed path to unfamiliar tasks.
+
 | Field | Current value |
 |---|---|
 | Work completed | M0–M4 approved to proceed. Owner requested the next milestone after reviewing M4. |
