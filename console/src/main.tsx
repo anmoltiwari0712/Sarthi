@@ -1,24 +1,13 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { BrainConsole } from "./BrainConsole";
 
-import { FontSizeDemo } from "./FontSizeDemo";
-
-type Control = { id: string; label: string };
-type Turn = {
-  utterance: string;
-  screen: { elements: Control[] };
-  step: { caption: string; say: string; target: string };
-  observation: { screen: { elements: Control[]; ime_visible: boolean } };
-};
 export type Status = {
   brain: string;
   protocol: string;
   planner: string;
   ollama: { state: string; model: string | null };
 };
-const stages = ["Read the screen", "Point to a control", "Check the result"];
 export function Mark() {
   return (
     <span className="mark" aria-hidden="true">
@@ -29,15 +18,11 @@ export function Mark() {
   );
 }
 function Console() {
-  const [view, setView] = useState<"demo" | "brain" | "sample">("demo");
   const [status, setStatus] = useState<Status>();
-  const [turn, setTurn] = useState<Turn>();
   const [error, setError] = useState(false);
-  const [stage, setStage] = useState(0);
   const [details, setDetails] = useState(false);
   const [sessions, setSessions] = useState<number>();
   useEffect(() => {
-    if (!details) return;
     const controller = new AbortController();
     async function refresh() {
       try {
@@ -52,7 +37,7 @@ function Console() {
     void refresh();
     const timer = window.setInterval(refresh, 3000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [details]);
+  }, []);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -62,24 +47,12 @@ function Console() {
       return response.json();
     }
     setError(false);
-    Promise.all([get("/v1/status"), get("/v1/examples/turn")])
-      .then(([ready, sample]) => {
-        setStatus(ready);
-        setTurn(sample);
-      })
+    get("/v1/status").then(ready => { if (!controller.signal.aborted) setStatus(ready); })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
   }, [attempt]);
-  const labels =
-    (stage === 2 ? turn?.observation.screen : turn?.screen)?.elements || [];
-  const instruction =
-    stage === 0
-      ? turn?.utterance
-      : stage === 1
-        ? turn?.step.say
-        : "The search field is open.";
   return (
     <>
       <header>
@@ -88,7 +61,7 @@ function Console() {
             <Mark />
             Sarthi
           </a>
-          <span className="navlabel">Guide console</span>
+          <span className="navlabel">Brain console</span>
           <button
             className="status"
             onClick={() => setDetails(!details)}
@@ -118,139 +91,37 @@ function Console() {
         )}
         {error && (
           <aside role="alert" className="notice">
-            Couldn’t load the Brain preview.{" "}
+            Couldn’t reach the Brain.{" "}
             <button onClick={() => setAttempt((x) => x + 1)}>
               Retry connection
             </button>
           </aside>
         )}
-        <nav className="surfaces" aria-label="Console views">
-          <button aria-pressed={view === "demo"} onClick={() => setView("demo")}>
-            Guided demo
-          </button>
-          <button
-            aria-pressed={view === "brain"}
-            onClick={() => setView("brain")}
-          >
-            Test the Brain
-          </button>
-          <button
-            aria-pressed={view === "sample"}
-            onClick={() => setView("sample")}
-          >
-            Sample walkthrough
-          </button>
-        </nav>
-        {view === "demo" ? <FontSizeDemo /> : view === "brain" ? (
-          <BrainConsole status={status} />
-        ) : (
-          <>
-            <section className="hero">
-              <div className="intro">
-                <div className="kicker">
-                  <span /> GUIDANCE PREVIEW
-                </div>
-                <h1>
-                  One step at
-                  <br />
-                  <em>your pace.</em>
-                </h1>
-                <p>
-                  See how Sarthi reads a screen, points to a control and checks
-                  what changed after your tap.
-                </p>
-                <button
-                  className="primary"
-                  disabled={!turn}
-                  onClick={() => setStage((stage + 1) % 3)}
-                >
-                  {
-                    ["Show the guidance", "See the result", "Restart preview"][
-                      stage
-                    ]
-                  }{" "}
-                  <span aria-hidden="true">→</span>
-                </button>
-                <div className="smallnote">
-                  Sample screen · No microphone required
-                </div>
-              </div>
-              <div className="scene">
-                <div className="orbits" aria-hidden="true" />
-                <section className="phone" aria-label="Example Android screen">
-                  <div className="speaker" />
-                  <div className="phonehead">Practice screen</div>
-                  <h2>{stage === 2 ? "Search" : "Settings"}</h2>
-                  {labels.map((e) => (
-                    <div
-                      key={e.id}
-                      className={
-                        "control " +
-                        (stage === 1 && e.id === turn?.step.target
-                          ? "selected"
-                          : "")
-                      }
-                    >
-                      {e.label}
-                      <span aria-hidden="true">›</span>
-                    </div>
-                  ))}
-                  {stage === 2 && (
-                    <div className="keyboard" aria-label="Keyboard visible">
-                      {Array.from({ length: 18 }, (_, i) => (
-                        <i key={i} />
-                      ))}
-                    </div>
-                  )}
-                  <div className="homebar" />
-                </section>
-                <div className="bubble" aria-live="polite">
-                  <Mark />
-                  <div>
-                    <small>
-                      {
-                        ["Spoken goal", "Sarthi guidance", "Observed result"][
-                          stage
-                        ]
-                      }
-                    </small>
-                    <strong>{instruction || "Loading example…"}</strong>
-                  </div>
-                </div>
-              </div>
-            </section>
-            <section className="flow">
-              <div className="sectionhead">
-                <h2>Inside this turn</h2>
-                <span>Protocol {status?.protocol ?? "—"}</span>
-              </div>
-              <div className="steps">
-                {stages.map((label, i) => (
-                  <button
-                    key={label}
-                    aria-pressed={i === stage}
-                    onClick={() => setStage(i)}
-                    disabled={!turn}
-                  >
-                    <span className="index">0{i + 1}</span>
-                    <span>
-                      <b>{label}</b>
-                      <small>
-                        {
-                          [
-                            "Available buttons and fields",
-                            "One instruction for the person",
-                            "The next screen after the tap",
-                          ][i]
-                        }
-                      </small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
+        <section className="workspace">
+          <div className="workhead">
+            <h1>
+              Sarthi <em>Brain</em> is ready.
+            </h1>
+          </div>
+          <div className="receipts" aria-live="polite">
+            <div>
+              <span>Android connection</span>
+              <strong>
+                {sessions === undefined
+                  ? "Checking paired sessions…"
+                  : sessions
+                    ? `${sessions} active guidance session${sessions === 1 ? "" : "s"}`
+                    : "Ready for Android app"}
+              </strong>
+              <small>Open the Sarthi app on your Android phone or emulator to run the live voice-guided walkthrough.</small>
+            </div>
+            <div>
+              <span>Speech &amp; guidance</span>
+              <strong>{status && !error ? "Whisper STT + Edge-TTS online" : "Waiting for Brain"}</strong>
+              <small>Protocol {status?.protocol ?? "—"} · {providerLabel(status)}</small>
+            </div>
+          </div>
+        </section>
         <footer>
           <span>Sarthi · Android guidance</span>
           <span>Planner · {providerLabel(status)}</span>

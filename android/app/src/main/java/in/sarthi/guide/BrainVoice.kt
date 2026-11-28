@@ -131,6 +131,7 @@ internal class Recording(
         }
         check(!cancelled)
         if (!hasSignal) return null
+        if (handsFree && maxPeakSeen < 1400) return null
         val rawBytes = pcm.toByteArray()
         val trimBytes = if (handsFree && quietBytes > 5120) minOf(quietBytes - 5120, rawBytes.size - 4800).coerceAtLeast(0) else 0
         val payload = if (trimBytes > 0) rawBytes.copyOfRange(0, rawBytes.size - trimBytes) else rawBytes

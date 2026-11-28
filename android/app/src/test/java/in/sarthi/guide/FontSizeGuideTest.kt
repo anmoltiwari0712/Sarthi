@@ -13,6 +13,7 @@ class FontSizeGuideTest {
             "मुझे अपनी font size बढ़ाना है",
             "मुछे अपनी फांट साईज बदाना है",
             "मुछे अपनी फोंन साईज बदाना है",
+            "मुझे अपनी फार्ट साईस बड़ाना है",
             "मुछी फांट का आकार बदाना है",
             "अख्शर बड़े करनी है",
             "लिखावध बड़ी कर दो",
@@ -21,6 +22,7 @@ class FontSizeGuideTest {
         )) assertTrue(goal, FontSizeGuide.matches(goal))
         for (goal in listOf(
             "increase the volume",
+            "मुझे अपना वालिम बड़ाना है",
             "make the text smaller",
             "don't increase font size",
             "change the font colour",

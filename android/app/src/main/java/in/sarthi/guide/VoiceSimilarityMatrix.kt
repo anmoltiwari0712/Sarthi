@@ -26,8 +26,8 @@ internal object VoiceSimilarityMatrix {
         setOf('न', 'ण', 'म', 'ं'),
         setOf('र', 'ल', 'व'),
         setOf('ि', 'ी', 'इ', 'ई', 'े', 'ै'),
-        setOf('ु', 'ू', 'उ', 'ऊ', 'ो', 'ौ', 'ॉ'),
-        setOf('अ', 'आ', 'ा'),
+        setOf('ु', 'ू', 'उ', 'ऊ', 'ो', 'ौ'),
+        setOf('अ', 'आ', 'ा', 'ॉ'),
     )
 
     private val lightModifiers = setOf('्', 'ं', 'ँ', 'ा', 'ि', 'ी', 'ु', 'ू', 'े', 'ै', 'ो', 'ौ', 'ॉ', 'h')
@@ -234,7 +234,8 @@ internal object VoiceSimilarityMatrix {
 
     val fontSubjects: List<String> = listOf(
         "font", "font size", "text", "text size", "letters", "lettering", "writing", "words", "reading",
-        "फ़ॉन्ट", "फॉन्ट", "फोंट", "फांट", "फाउंट", "फवंट", "फोंड", "फ़ॉन", "फोन साइज", "फ़ोन साइज", "फोंन साईज", "फ़ॉन साइज",
+        "फ़ॉन्ट", "फॉन्ट", "फोंट", "फांट", "फाउंट", "फवंट", "फोंड", "फ़ॉन", "फ़ॉन्ट साइज", "फांट साइज", "फोंट साइज",
+        "फोन साइज", "फ़ोन साइज", "फोंन साईज", "फ़ॉन साइज",
         "अक्षर", "अख्शर", "अक्शर", "अछर", "अच्छर", "लिखावट", "लिखावध", "लिखाई", "टेक्स्ट", "टेक्सट", "शब्द",
         "akshar", "likhawat", "likhai", "shabd", "எழுத்து",
     )
@@ -247,8 +248,9 @@ internal object VoiceSimilarityMatrix {
     )
 
     val fontConflicts: List<String> = listOf(
-        "smaller", "decrease", "reduce", "shrink", "color", "colour",
-        "कम करना", "घटाना", "छोटा करना", "छोटे करने", "छोटा करो", "रंग", "कलर", "குறை",
+        "smaller", "decrease", "reduce", "shrink", "color", "colour", "volume", "brightness",
+        "कम करना", "घटाना", "छोटा करना", "छोटे करने", "रंग", "कलर",
+        "वॉल्यूम", "वाल्यूम", "वालिम", "आवाज", "आवाज़", "ब्राइटनेस", "चमक", "குறை",
     )
 
     val comfortMatrix: Map<ComfortAnswer, List<String>> = mapOf(

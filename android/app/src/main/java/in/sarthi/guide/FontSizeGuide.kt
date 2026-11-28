@@ -18,8 +18,8 @@ internal class FontSizeGuide(var baseline: Float, val settingsPackage: String) {
             if (VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontConflicts, minThreshold = 0.80)) {
                 return false
             }
-            return VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontSubjects, minThreshold = 0.76) &&
-                VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontIncreases, minThreshold = 0.76)
+            return VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontSubjects, minThreshold = 0.68) &&
+                VoiceSimilarityMatrix.containsSimilarWord(goal, VoiceSimilarityMatrix.fontIncreases, minThreshold = 0.75)
         }
 
         private val settingsLabels = setOf(
