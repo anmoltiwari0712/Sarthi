@@ -10,8 +10,8 @@
 
 | Looking for... | Go to |
 | :--- | :--- |
-| **How do I test the interactive Web App right away (`docker compose up`)?** | [**Judge Guide — Part A: Web App (`:8080`)**](Readme/README_JUDGE.md#part-a--test-the-voice-first-web-app-primary--zero-setup) |
-| **How do I run the native Android app (Source or Pre-Built APK)?** | [**Judge Guide — Part B: Android App (Optional)**](Readme/README_JUDGE.md#part-b--test-the-native-android-app-optional) |
+| **How do I test the interactive Web App right away (`docker compose up`)?** | [**Judge Guide — Part A: Web App (`:8080`)**](Readme/README_JUDGE.md#part-a--primary-evaluation-always-on-voice-web-app) |
+| **How do I run the native Android app (Optional Bonus Prototype)?** | [**Judge Guide — Part B: Android App (Optional)**](Readme/README_JUDGE.md#part-b--bonus-prototype-native-android-app-optional--not-required) |
 | **Where is the Pitch Deck?** | [**SARTHI Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf) |
 | **Do I need any API keys?** | **No.** `docker compose up -d --build` runs `whisper.cpp` ASR + Edge-TTS / Piper ONNX locally with zero keys. *(Optional host Ollama can be enabled via `SARTHI_OLLAMA_MODEL`.)* |
 | **How do Always-On VAD, `whisper-server`, Edge-TTS/Piper, and `VoiceSimilarityMatrix` work?** | [**Developer Onboarding & Technical Guide**](Readme/README_DEVELOPER.md) |
