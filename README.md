@@ -10,7 +10,7 @@ Instead of tapping or taking over the screen, SARTHI listens in **English**, **H
 
 <br>
 
-**[Judge Guide](Readme/README_JUDGE.md)** · **[Pitch Deck (PDF)](Readme/SARTHI_Pitch_Deck.pdf)** · **[Quick Start](#quick-start)** · **[Quick Navigation](#quick-navigation)** · **[Features](#part-a--features)** · **[Bonus Android App](#part-b--bonus-android-prototype)** · **[Docs](#documentation)**
+**[Product Demo (YouTube)](https://www.youtube.com/watch?v=V32LU13kSes)** · **[Judge Guide](Readme/README_JUDGE.md)** · **[Pitch Deck (PDF)](Readme/SARTHI_Pitch_Deck.pdf)** · **[Quick Start](#quick-start)** · **[Quick Navigation](#quick-navigation)** · **[Features](#part-a--features)** · **[Bonus Android App](#part-b--bonus-android-prototype)** · **[Docs](#documentation)**
 
 </div>
 
@@ -22,6 +22,7 @@ Instead of tapping or taking over the screen, SARTHI listens in **English**, **H
 
 | Looking for... | Go to |
 | :--- | :--- |
+| **Product Demo Video (YouTube)** | [**Watch SARTHI Product Demo**](https://www.youtube.com/watch?v=V32LU13kSes) |
 | **Step-by-step Judge Evaluation (Part A Web App + screenshots)** | [**Judge Guide (`Readme/README_JUDGE.md`)**](Readme/README_JUDGE.md) |
 | **Pitch Deck (Problem, Demo, Architecture, Roadmap)** | [**SARTHI Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf) |
 | **Quick Launch (`docker compose up`)** | [**Part A — Quick Start**](#quick-start) |
@@ -124,6 +125,7 @@ bash scripts/smoke_compose.sh
 
 | Document | Purpose |
 | :--- | :--- |
+| [**Product Demo (YouTube)**](https://www.youtube.com/watch?v=V32LU13kSes) | End-to-end walkthrough video demonstrating SARTHI in action |
 | [**`Readme/README_JUDGE.md`**](Readme/README_JUDGE.md) | Step-by-step Judge Guide (Part A Web App primary + collapsible optional Part B Android App) |
 | [**`Readme/SARTHI_Pitch_Deck.pdf`**](Readme/SARTHI_Pitch_Deck.pdf) | SARTHI Pitch Deck |
 | [**`Readme/README_DEVELOPER.md`**](Readme/README_DEVELOPER.md) | Technical walkthrough of Always-On VAD, Whisper/TTS pipelines, `VoiceSimilarityMatrix`, and Android |

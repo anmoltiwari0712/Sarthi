@@ -8,6 +8,8 @@ Instead of taking over the screen or tapping behind the user's back, SARTHI list
 
 > ### What to Evaluate
 >
+> - **Product Demo Video:** [**Watch the SARTHI Demo on YouTube**](https://www.youtube.com/watch?v=V32LU13kSes)
+>
 > - **Part A — Interactive Web App at `http://localhost:8080/` (Primary Hackathon Submission):**
 >   Runs completely inside Docker with zero API keys and zero Android setup. **Start here.**
 >

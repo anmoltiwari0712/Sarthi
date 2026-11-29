@@ -11,6 +11,7 @@ Updated November 29, 2026 · All milestone dates use India Standard Time.
 | **Repository** | `anmoltiwari0712/Sarthi2.0` (`main` branch) |
 | **Part A — Web App *(Primary)*** | Always-on voice interactive SARTHI Web App (`console/`) served at `http://localhost:8080/` by Docker Compose (`whisper-server` + Edge-TTS / female Piper ONNX + `voiceSimilarityMatrix.ts`). |
 | **Part B — Android App *(Optional Bonus)*** | Native Kotlin/Compose Accessibility prototype (`android/`, `in.sarthi.guide`) with 6-step voice onboarding, **Try Out Voice Guide**, `LiveGuide`, `TrialOverlay`, `VoiceSimilarityMatrix`, and real `FONT_SCALE` verification. |
+| **Product Demo** | [**YouTube Video**](https://www.youtube.com/watch?v=V32LU13kSes) — End-to-end SARTHI product demo. |
 | **Judge Guide** | [`Readme/README_JUDGE.md`](Readme/README_JUDGE.md) — Clear Part A primary guide + collapsible optional Part B Android guide. |
 | **Pitch Deck** | [`Readme/SARTHI_Pitch_Deck.pdf`](Readme/SARTHI_Pitch_Deck.pdf) |
 | **Technical Docs** | [`Readme/README_DEVELOPER.md`](Readme/README_DEVELOPER.md), [`Readme/CODEBASE_SUMMARY.md`](Readme/CODEBASE_SUMMARY.md), [`Readme/02_ARCHITECTURE_AND_DESIGN.md`](Readme/02_ARCHITECTURE_AND_DESIGN.md). |

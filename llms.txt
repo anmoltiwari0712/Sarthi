@@ -48,6 +48,7 @@
 
 ## Documentation Map
 
+- [Product Demo (YouTube)](https://www.youtube.com/watch?v=V32LU13kSes): SARTHI product demo video.
 - [README.md](README.md): Project overview, Quick Navigation FAQ, Part A & Part B summary.
 - [Readme/SARTHI_Pitch_Deck.pdf](Readme/SARTHI_Pitch_Deck.pdf): SARTHI pitch deck.
 - [Readme/README_JUDGE.md](Readme/README_JUDGE.md): Canonical Judge Guide (Part A Web App primary, Part B Android optional — Source & Pre-Built APK).
