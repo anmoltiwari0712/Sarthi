@@ -207,8 +207,11 @@ export const COMFORT_MATRIX: Record<ComfortAnswer, readonly string[]> = {
     "finish", "finished", "finnish", "yes finish", "yes finished", "yeah finish", "ye finish",
     "is finish", "just finish", "perfect", "done", "good", "better", "much better", "looks good",
     "hi", "he", "ho", "hey", "hay", "hm", "hmm", "ah", "uh", "huh",
+    // Devanagari phonetic transcriptions of English confirmation words ("yes", "yeah", "ok", "done", "finish")
+    "यस", "येस", "येज़", "येज", "येष", "यास", "या", "येह", "येप", "ओके", "ओ के", "डन",
+    "फिनिश", "फ़िनिश", "फाइन", "फ़ाइन", "गुड", "कंफर्टेबल", "कम्फर्टेबल", "परफेक्ट",
     "हाँ", "हां", "हा", "ह", "हं", "हँ", "हूँ", "हूं", "हैं", "है", "हाय", "हाई", "ही", "हे", "हो",
-    "आ", "आँ", "आं", "अहा", "आहा", "हाँ जी", "हां जी", "जी", "जी हाँ", "जी हां", "ओके", "ओ के",
+    "आ", "आँ", "आं", "अहा", "आहा", "हाँ जी", "हां जी", "जी", "जी हाँ", "जी हां",
     "ठीक है", "टीक है", "तीक है", "तीके", "ठीक", "हाँ ठीक है", "अब ठीक है",
     "बढ़िया", "बढ़िया है", "आरामदायक", "हो गया", "अच्छा", "अच्छा है", "सही", "सही है",
     "बिलकुल", "बिल्कुल", "काफी है", "काफ़ी है", "चलता है", "चलेगा",
@@ -219,7 +222,8 @@ export const COMFORT_MATRIX: Record<ComfortAnswer, readonly string[]> = {
   ],
   CONTINUE: [
     "no", "nope", "na", "naa", "nah", "nahi", "nahin", "nhi", "mat", "continue",
-    "larger", "bigger", "still small", "नहीं", "नहि", "नही", "नइ", "नई", "ना", "नाही",
+    "larger", "bigger", "still small",
+    "नो", "नोप", "नहीं", "नहि", "नही", "नइ", "नई", "ना", "नाही",
     "मत", "अभी नहीं", "जारी रखें", "और बड़ा", "और बढ़ा", "और बढ़ाओ", "थोड़ा और",
     "अभी छोटा", "छोटा है", "छोटा", "aur bada", "aar bada", "aur badha", "aur badhao",
     "thoda aur", "thona aur", "abhi nahi", "chota", "chhota", "chhota hai", "இல்லை", "தொடரவும்",
