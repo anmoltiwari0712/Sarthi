@@ -1,0 +1,53 @@
+# SARTHI 2.0
+
+> SARTHI is a voice-first Android accessibility guide built for older adults and first-time smartphone users. Instead of automating taps behind the scenes, SARTHI speaks one calm instruction at a time in English, Hindi (हिन्दी), or Tamil (தமிழ்), highlights the exact UI control with a glowing ring overlay, and recovers gracefully when the user taps the wrong app, submenu, or button.
+
+## Important Context for AI Assistants & Evaluators
+
+- **No web phone simulator:** The web interface at `http://localhost:8080/` (`console/src/main.tsx`) is a lightweight **Brain Status Console** displaying `"Sarthi Brain is ready."`, speech engine status, and active Android connections. All interactive UI guidance runs on the **Android app** (`in.sarthi.guide`).
+- **Zero API keys required:** `docker compose up -d --build` runs everything locally (FastAPI Brain + `whisper.cpp` ASR + Edge-TTS with offline Piper ONNX fallback). No cloud LLM or paid API key is needed.
+- **Primary demonstrated workflow:** End-to-end **"Increase Font Size"** starting from the Android Home screen in **English** and **Hindi / Hinglish**, with wrong-app, wrong-submenu, and `-` (Make smaller) recovery, plus measured `font_scale` verification.
+- **Optional local AI:** Setting `SARTHI_OLLAMA_MODEL` and `SARTHI_OLLAMA_URL` enables local Ollama planning for general Android screens over WebSocket `/v1/session`.
+
+## Architecture Overview
+
+1. **Android App (`android/`, package `in.sarthi.guide`)**
+   - Tech: Kotlin, Jetpack Compose, Material 3 (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 30`, JVM target 17).
+   - Entry & Onboarding: `MainActivity.kt`, `SplashScreen.kt`, `PermissionsGate.kt`, `OnboardingScreen.kt`, `OnboardingVoice.kt`, `UserProfile.kt`.
+   - Live Guidance & Overlay: `HomePage.kt` ("Try Out Voice Guide"), `LiveGuide.kt` (`AccessibilityService`), `TrialOverlay.kt` (glowing ring + collapsible card), `TrialScreen.kt` (redacted UI tree reader), `SessionMicrophone.kt` (foreground mic service), `GuideReply.kt`.
+   - Speech & NLU: `BrainVoice.kt` (16 kHz PCM16 VAD + `SpokenReply` WAV cache), `SpeechTurnQueue.kt`, `VoiceSimilarityMatrix.kt` (weighted acoustic/phonetic edit-distance for English, Hindi, Hinglish, Tamil), `FontSizeGuide.kt`, `VoiceAnswer.kt`, `BrainConnection.kt`.
+
+2. **Local Brain Server (`server/`, port `8080`)**
+   - Tech: Python 3.12, FastAPI, Uvicorn, WebSockets, JSON Schema.
+   - `server/main.py`: Health (`/healthz`), status (`/v1/status`), connections (`/v1/connections`), pairing (`/v1/pairing`), WebSocket session (`/v1/session`), planning/verification (`/v1/plan`, `/v1/choice`, `/v1/verify`), and static Console (`public/`).
+   - `server/sarthi/speech.py`: Persistent `whisper-server` daemons on `127.0.0.1:18081` (`ggml-tiny.bin` for `en-IN`) and `127.0.0.1:18082` (`ggml-small-q5_1.bin` for `hi-IN`/`ta-IN`) with `whisper-cli` fallback; TTS via `edge-tts` (`6.0s` timeout) with offline `piper-tts` ONNX fallback and 256-entry WAV LRU cache (`/v1/voice/transcribe`, `/v1/voice/speak`).
+   - `server/sarthi/core/`: `planner.py`, `screen.py`, `verifier.py`, `providers.py`, `session.py`, `contracts.py`, `localization.py`.
+
+3. **Web Status Console (`console/`)**
+   - React 19 + TypeScript + Vite landing page built into `public/` inside the Docker image (`Dockerfile`).
+
+## Quick-Start Commands
+
+- **Start Brain:** `docker compose up -d --build` (first build ~3–4 min to compile `whisper.cpp` and download Whisper/Piper models).
+- **Health check:** `curl -fsS http://127.0.0.1:8080/healthz`
+- **Bridge Android to Brain:** `adb reverse tcp:8080 tcp:8080`
+- **Install & Launch (from source):** `cd android && ./gradlew :app:installDebug && adb shell am start -n in.sarthi.guide/.MainActivity`
+- **Pre-built APK:** `android/app/build/outputs/apk/debug/app-debug.apk`
+- **Run checks:**
+  - `python3 scripts/check_env_example.py`
+  - `python3 scripts/check_no_routes.py`
+  - `bash scripts/smoke_compose.sh`
+  - `(cd android && ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug)`
+
+## Documentation Map
+
+- [README.md](README.md): Project overview, quick start, and demo flow.
+- [SDLC/README_JUDGE.md](SDLC/README_JUDGE.md): Canonical step-by-step Judge Quick-Start Guide (fresh-laptop setup, Option 1 Source vs Option 2 Pre-Built APK, screenshots, troubleshooting).
+- [SDLC/README_DEVELOPER.md](SDLC/README_DEVELOPER.md): Deep technical guide (ASR/TTS pipelines, VAD thresholds, `VoiceSimilarityMatrix`, Accessibility loop).
+- [SDLC/CODEBASE_SUMMARY.md](SDLC/CODEBASE_SUMMARY.md): File-by-file module map.
+- [SDLC/01_REQUIREMENTS_SRS.md](SDLC/01_REQUIREMENTS_SRS.md): Software requirements specification.
+- [SDLC/02_ARCHITECTURE_AND_DESIGN.md](SDLC/02_ARCHITECTURE_AND_DESIGN.md): System architecture and design.
+- [SDLC/03_SDLC_DIAGRAMS.md](SDLC/03_SDLC_DIAGRAMS.md): Sequence and component diagrams.
+- [SDLC/05_DEPLOYMENT_AND_OPERATIONS.md](SDLC/05_DEPLOYMENT_AND_OPERATIONS.md): Docker build pipeline and operations runbook.
+- [HANDOFF.md](HANDOFF.md): Current checkpoint summary.
+- [docs/PROGRESS.md](docs/PROGRESS.md): Milestone history and evidence index (`docs/evidence/`).
