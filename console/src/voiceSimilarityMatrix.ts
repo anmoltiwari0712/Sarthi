@@ -206,14 +206,16 @@ export const COMFORT_MATRIX: Record<ComfortAnswer, readonly string[]> = {
     "yes", "yeah", "yep", "yass", "ok", "okay", "ok fine", "fine", "sure", "comfortable",
     "finish", "finished", "finnish", "yes finish", "yes finished", "yeah finish", "ye finish",
     "is finish", "just finish", "perfect", "done", "good", "better", "much better", "looks good",
-    "हाँ", "हां", "हा", "हाँ जी", "हां जी", "जी", "जी हाँ", "जी हां", "हूँ", "हूं", "हैं",
-    "हाय", "हं", "हँ", "अहा", "आहा", "ठीक है", "टीक है", "तीक है", "तीके", "ठीक",
-    "हाँ ठीक है", "अब ठीक है", "बढ़िया", "बढ़िया है", "आरामदायक", "हो गया", "अच्छा",
-    "अच्छा है", "सही", "सही है", "बिलकुल", "काफी है", "काफ़ी है", "चलता है", "चलेगा",
-    "ha", "haa", "haaa", "haan", "han", "hun", "hoon", "hain", "haan ji", "haa ji", "haanji",
-    "haaji", "hanji", "ji", "jee ha", "ji haan", "theek", "thik", "theek hai", "thik hai",
-    "badhiya", "badiya", "accha", "achha", "sahi", "sahi hai", "bilkul", "chalega",
-    "ho gaya", "ho gya", "hoge ha", "ஆமாம்", "ஆம்", "சரி",
+    "hi", "he", "ho", "hey", "hay", "hm", "hmm", "ah", "uh", "huh",
+    "हाँ", "हां", "हा", "ह", "हं", "हँ", "हूँ", "हूं", "हैं", "है", "हाय", "हाई", "ही", "हे", "हो",
+    "अहा", "आहा", "हाँ जी", "हां जी", "जी", "जी हाँ", "जी हां", "ओके", "ओ के",
+    "ठीक है", "टीक है", "तीक है", "तीके", "ठीक", "हाँ ठीक है", "अब ठीक है",
+    "बढ़िया", "बढ़िया है", "आरामदायक", "हो गया", "अच्छा", "अच्छा है", "सही", "सही है",
+    "बिलकुल", "बिल्कुल", "काफी है", "काफ़ी है", "चलता है", "चलेगा",
+    "ha", "haa", "haaa", "haan", "han", "hun", "hoon", "hain", "hai", "haan ji", "haa ji", "haanji",
+    "haaji", "hanji", "ji", "jee ha", "ji haan", "theek", "thik", "theek hai", "thik hai", "badhiya",
+    "badiya", "accha", "achha", "sahi", "sahi hai", "bilkul", "chalega", "ho gaya", "ho gya", "hoge ha",
+    "ஆமாம்", "ஆம்", "சரி", "ஆமா",
   ],
   CONTINUE: [
     "no", "nope", "na", "naa", "nah", "nahi", "nahin", "nhi", "mat", "continue",
@@ -286,10 +288,11 @@ export function matchFontSizeGoal(goal: string): FontMatchResult {
 export function matchComfortAnswer(reply: string): {
   answer: ComfortAnswer | null;
   viaSimilarity: boolean;
+  matchedTerm?: string;
 } {
   const words = reply
     .toLowerCase()
-    .replace(/[\p{P}]+/gu, " ")
+    .replace(/[\p{P}|।]+/gu, " ")
     .trim()
     .replace(/\s+/g, " ");
   if (!words) return { answer: null, viaSimilarity: false };
@@ -309,19 +312,31 @@ export function matchComfortAnswer(reply: string): {
       words,
     );
   const hasExplicitFinish =
-    /\b(yes|yeah|yep|yass|finish|finished|finnish|done|comfortable|ok|okay)\b|हाँ|हां|जी हाँ|जी हां|ठीक|बढ़िया|हो गया|सही|ஆமாம்|ஆம்|சரி/.test(
+    /\b(yes|yeah|yep|yass|finish|finished|finnish|done|comfortable|ok|okay|ha|haa|haan|hi|theek|thik|badhiya|sahi|ji)\b|हाँ|हां|हा|जी|ठीक|टीक|तीक|बढ़िया|हो गया|सही|ओके|ஆமாம்|ஆம்|சரி/.test(
+      words,
+    );
+  const compoundHindiFinish =
+    /^(हाँ|हां|हा|जी|jee|haan|haa|ha|hi|ठीक|theek|thik)\s+(हाँ|ha|haan|ठीक|टीक|तीक|बढ़िया|सही|अच्छा|आरामदायक|हो गया|theek|thik|hai|ap|ab|padh|ji|sahi|badhiya)/.test(
       words,
     );
 
-  if (!hasContinueCue && hasExplicitFinish) {
+  if (!hasContinueCue && (hasExplicitFinish || compoundHindiFinish)) {
     return { answer: "FINISH", viaSimilarity: false };
+  }
+  if (/^(नहीं|नहि|ना|nahi|na)?\s*(और\s*बड़ा|और\s*बढ़ा|थोड़ा\s*और|अभी\s*(भी\s*)?छोटा|aur\s*bada)/.test(words)) {
+    return { answer: "CONTINUE", viaSimilarity: false };
   }
   if (hasContinueCue) {
     return { answer: "CONTINUE", viaSimilarity: false };
   }
 
-  const simMatch = bestMatch(deduped, COMFORT_MATRIX, 0.76, 2, 0.05);
-  return { answer: simMatch, viaSimilarity: simMatch !== null };
+  // Fallback to VoiceSimilarityMatrix across short phrases & individual tokens
+  const minLen = Array.from(deduped.replace(/\s+/g, "")).length <= 2 ? 1 : 2;
+  const simMatch = bestMatch(deduped, COMFORT_MATRIX, 0.72, minLen, 0.04);
+  if (simMatch) {
+    return { answer: simMatch, viaSimilarity: true, matchedTerm: deduped };
+  }
+  return { answer: null, viaSimilarity: false };
 }
 
 export function matchLiveCommand(reply: string): LiveVoiceCommand | null {

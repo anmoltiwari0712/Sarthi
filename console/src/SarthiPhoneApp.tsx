@@ -105,7 +105,7 @@ const COPY: Record<Lang, CopySet> = {
     fontSmallerWarn:
       "That made the text smaller. Tap the plus button to make it larger.",
     fontMore: "Let’s make it one step larger. Tap the plus button again.",
-    comfort: "The text is larger. Is this comfortable to read? Say Yes or No.",
+    comfort: "The text is larger. Is this comfortable to read?",
     comfortRetry: "Say “Yes” to finish, or “No, keep guiding” to make text larger.",
     done: "All done! Your text is now larger and easier to read.",
     yesFinish: "Yes, finish",
@@ -152,7 +152,7 @@ const COPY: Record<Lang, CopySet> = {
       "इससे अक्षर छोटे हो गए। बड़ा करने के लिए plus button दबाएं।",
     fontMore: "चलिए थोड़ा और बड़ा करते हैं। फिर से plus button दबाएं।",
     comfort:
-      "देखिए, अक्षर अब बड़े हो गए हैं! क्या यह आकार पढ़ने में आरामदायक है? हाँ या नहीं बोलें।",
+      "देखिए, अक्षर अब बड़े हो गए हैं! क्या यह आकार पढ़ने में आरामदायक है?",
     comfortRetry: "पूरा करने के लिए “हाँ” बोलें, या और बड़ा करने के लिए “नहीं” बोलें।",
     done: "बहुत बढ़िया! अब आपके फ़ोन के अक्षर बड़े और पढ़ने में आसान हैं।",
     yesFinish: "हाँ, ठीक है",
@@ -236,6 +236,8 @@ export function SarthiPhoneApp() {
   const speechAbort = useRef<AbortController | null>(null);
   const transcribeAbort = useRef<AbortController | null>(null);
   const resumeTimer = useRef<number | null>(null);
+  const ttsWatchdog = useRef<number | null>(null);
+  const ttsCache = useRef<Map<string, Blob>>(new Map());
 
   const screenRef = useRef<PhoneScreen>("sarthi_home");
   const langRef = useRef<Lang>("en-IN");
@@ -258,6 +260,10 @@ export function SarthiPhoneApp() {
     if (resumeTimer.current !== null) {
       window.clearTimeout(resumeTimer.current);
       resumeTimer.current = null;
+    }
+    if (ttsWatchdog.current !== null) {
+      window.clearTimeout(ttsWatchdog.current);
+      ttsWatchdog.current = null;
     }
   }
 
@@ -337,8 +343,10 @@ export function SarthiPhoneApp() {
       });
       if (!res.ok) {
         if (res.status === 422) {
-          // Ambient sound or short cough — quietly return to listening without interrupting!
           setVoicePhase(micRef.current ? "listening" : "idle");
+          if (screenRef.current === "comfort" || screenRef.current === "ask_goal") {
+            setMatrixNote("Didn’t catch clear words — please speak clearly again");
+          }
           return;
         }
         throw new Error(`Speech service (${res.status})`);
@@ -361,29 +369,28 @@ export function SarthiPhoneApp() {
       if (curScreen === "ask_goal") {
         processGoalText(recognized);
       } else if (curScreen === "comfort") {
-        const { answer, viaSimilarity } = matchComfortAnswer(recognized);
+        const { answer, viaSimilarity, matchedTerm } = matchComfortAnswer(recognized);
         if (answer === "FINISH") {
           setMatrixNote(
             viaSimilarity
-              ? "VoiceSimilarityMatrix rescued confirmation → FINISH"
+              ? `VoiceSimilarityMatrix rescued “${matchedTerm ?? recognized}” → FINISH`
               : "Confirmed FINISH",
           );
           go("done", curCopy.done);
         } else if (answer === "CONTINUE") {
           setMatrixNote(
             viaSimilarity
-              ? "VoiceSimilarityMatrix rescued reply → CONTINUE"
+              ? `VoiceSimilarityMatrix rescued “${matchedTerm ?? recognized}” → CONTINUE`
               : "Confirmed CONTINUE",
           );
           keepGuidingLarger();
         } else {
-          // Also check if user said a live command like Repeat/Slower/Stop
+          // Check live command (Repeat/Slower/Stop/Back), otherwise keep listening without looping TTS!
           const cmd = matchLiveCommand(recognized);
           if (cmd) {
             handleLiveCommand(cmd);
           } else {
-            setMatrixNote("Waiting for Yes / No confirmation");
-            void speakMessage(curCopy.comfortRetry, curScreen, slowRef.current);
+            setMatrixNote(`Heard “${recognized}” — say Yes/हाँ to finish or No/नहीं to enlarge`);
           }
         }
       } else if (curScreen !== "sarthi_home" && curScreen !== "done") {
@@ -402,6 +409,44 @@ export function SarthiPhoneApp() {
     }
   }
 
+  async function fetchTtsBlob(
+    text: string,
+    l: Lang,
+    isSlow: boolean,
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    const key = `${l}|${isSlow ? 1 : 0}|${text}`;
+    const cached = ttsCache.current.get(key);
+    if (cached) return cached;
+    const res = await fetch("/v1/voice/speak", {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language: l, slow: isSlow }),
+    });
+    if (!res.ok) throw new Error();
+    const blob = await res.blob();
+    if (ttsCache.current.size > 40) ttsCache.current.clear();
+    ttsCache.current.set(key, blob);
+    return blob;
+  }
+
+  function prefetchWalkthroughTts(l: Lang, isSlow: boolean) {
+    const set = COPY[l];
+    const items = [
+      set.askPrompt,
+      set.appDrawer,
+      set.settings,
+      set.display,
+      set.fontSize,
+      set.comfort,
+      set.done,
+    ];
+    for (const msg of items) {
+      void fetchTtsBlob(msg, l, isSlow).catch(() => {});
+    }
+  }
+
   async function speakMessage(
     message: string,
     targetScreen: PhoneScreen,
@@ -414,9 +459,11 @@ export function SarthiPhoneApp() {
 
     const ctrl = new AbortController();
     speechAbort.current = ctrl;
+    let resumed = false;
 
     const resumeListening = () => {
-      if (ctrl.signal.aborted) return;
+      if (resumed || ctrl.signal.aborted) return;
+      resumed = true;
       clearResumeTimer();
       resumeTimer.current = window.setTimeout(() => {
         if (ctrl.signal.aborted) return;
@@ -428,26 +475,35 @@ export function SarthiPhoneApp() {
         } else {
           setVoicePhase("idle");
         }
-      }, 240);
+      }, 180);
     };
 
+    // Safety watchdog: never leave mic paused in "tts" state even if audio playback stalls
+    ttsWatchdog.current = window.setTimeout(() => {
+      if (!ctrl.signal.aborted && targetScreen !== "done") {
+        resumeListening();
+      }
+    }, 6500);
+
     try {
-      const res = await fetch("/v1/voice/speak", {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: message,
-          language: langRef.current,
-          slow: overrideSlow,
-        }),
-      });
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
+      const blob = await fetchTtsBlob(
+        message,
+        langRef.current,
+        overrideSlow,
+        ctrl.signal,
+      );
       if (ctrl.signal.aborted) return;
 
       const audio = new Audio(URL.createObjectURL(blob));
       playback.current = audio;
+      audio.onloadedmetadata = () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          if (ttsWatchdog.current !== null) window.clearTimeout(ttsWatchdog.current);
+          ttsWatchdog.current = window.setTimeout(() => {
+            if (!ctrl.signal.aborted) resumeListening();
+          }, Math.ceil(audio.duration * 1000) + 450);
+        }
+      };
       audio.onended = () => {
         if (playback.current === audio) {
           URL.revokeObjectURL(audio.src);
@@ -501,6 +557,7 @@ export function SarthiPhoneApp() {
     setGoalInput("");
     setShowTypeFallback(false);
     // Start persistent always-on mic immediately inside the user click gesture!
+    prefetchWalkthroughTts(langRef.current, slowRef.current);
     await ensureAlwaysOnMic();
     go("ask_goal", COPY[langRef.current].askPrompt);
   }
@@ -1123,6 +1180,14 @@ export function SarthiPhoneApp() {
                           ? "voice-live-banner compact hearing"
                           : "voice-live-banner compact"
                       }
+                      onClick={() => {
+                        if (voicePhase === "tts" && micRef.current) {
+                          stopAudio();
+                          micRef.current.setPaused(false);
+                          setVoicePhase("listening");
+                        }
+                      }}
+                      title={voicePhase === "tts" ? "Tap to interrupt audio and speak now" : undefined}
                     >
                       <span>{micStatusLabel}</span>
                     </div>

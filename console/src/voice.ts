@@ -1,10 +1,9 @@
 /**
  * Always-on continuous browser microphone stream with Voice Activity Detection (VAD).
- * Mirrors Android's SessionMicrophone + BrainVoice.Recording:
- * - Acquires one persistent mic stream for the entire guided session.
- * - Pauses capture cleanly while Sarthi TTS audio is playing so Sarthi never hears itself.
- * - Uses adaptive noise floor + pre-speech ring buffer, then slices utterances on ~850 ms silence,
- *   resamples from hardware sample rate to 16 kHz mono PCM16, and keeps listening continuously.
+ * Tuned to capture even short single-syllable replies ("ha", "hi", "हाँ", "yes", "no"):
+ * - Triggers immediately on 1 voiced frame with a 360 ms pre-speech leadIn buffer.
+ * - Slices after 650 ms of trailing silence for fast turn turnaround.
+ * - Adapts slowly to room noise and resamples cleanly to 16 kHz mono PCM16.
  */
 export class AlwaysOnMic {
   private stream?: MediaStream;
@@ -19,9 +18,8 @@ export class AlwaysOnMic {
   private activeChunks: Float32Array[] = [];
   private activeSamples = 0;
   private isSpeaking = false;
-  private voicedFrames = 0;
   private silentMs = 0;
-  private noiseRms = 0.005;
+  private noiseRms = 0.004;
 
   async start(callbacks: {
     onUtterance: (pcm16Buffer: ArrayBuffer) => void;
@@ -57,7 +55,7 @@ export class AlwaysOnMic {
 
     this.sourceSampleRate = context.sampleRate || 16000;
     const frameMs = (2048 / this.sourceSampleRate) * 1000;
-    const maxLeadInFrames = Math.max(2, Math.round(280 / frameMs));
+    const maxLeadInFrames = Math.max(2, Math.round(360 / frameMs));
     const maxUtteranceSamples = Math.round(this.sourceSampleRate * 12);
 
     const input = context.createMediaStreamSource(stream);
@@ -83,10 +81,10 @@ export class AlwaysOnMic {
         sumSq += copy[i] * copy[i];
       }
       const rms = Math.sqrt(sumSq / Math.max(1, copy.length));
-      callbacks.onLevel(Math.min(1, peak * 3.2));
+      callbacks.onLevel(Math.min(1, peak * 3.5));
 
-      const rmsThreshold = Math.max(0.011, this.noiseRms * 2.3);
-      const peakThreshold = Math.max(0.04, this.noiseRms * 5.0);
+      const rmsThreshold = Math.max(0.008, this.noiseRms * 2.0);
+      const peakThreshold = Math.max(0.028, this.noiseRms * 4.2);
       const isVoiceFrame = rms > rmsThreshold || peak > peakThreshold;
 
       if (!this.isSpeaking) {
@@ -94,23 +92,18 @@ export class AlwaysOnMic {
         if (this.leadIn.length > maxLeadInFrames) this.leadIn.shift();
 
         if (isVoiceFrame) {
-          this.voicedFrames++;
-          if (this.voicedFrames >= 2) {
-            this.isSpeaking = true;
-            this.silentMs = 0;
-            this.activeChunks = [...this.leadIn];
-            this.activeSamples = this.activeChunks.reduce((acc, c) => acc + c.length, 0);
-            this.leadIn = [];
-            callbacks.onSpeechState(true);
-          }
+          this.isSpeaking = true;
+          this.silentMs = 0;
+          this.activeChunks = [...this.leadIn];
+          this.activeSamples = this.activeChunks.reduce((acc, c) => acc + c.length, 0);
+          this.leadIn = [];
+          callbacks.onSpeechState(true);
         } else {
-          this.voicedFrames = 0;
-          this.noiseRms = Math.min(0.035, Math.max(0.002, this.noiseRms * 0.94 + rms * 0.06));
+          this.noiseRms = Math.min(0.025, Math.max(0.002, this.noiseRms * 0.95 + rms * 0.05));
         }
         return;
       }
 
-      // Currently inside an utterance
       this.activeChunks.push(copy);
       this.activeSamples += copy.length;
 
@@ -120,7 +113,7 @@ export class AlwaysOnMic {
         this.silentMs += frameMs;
       }
 
-      if (this.silentMs >= 850 || this.activeSamples >= maxUtteranceSamples) {
+      if (this.silentMs >= 650 || this.activeSamples >= maxUtteranceSamples) {
         const pcm = this.encodePcm16(this.activeChunks, this.activeSamples);
         this.resetUtterance();
         callbacks.onSpeechState(false);
@@ -146,7 +139,6 @@ export class AlwaysOnMic {
 
   private resetUtterance() {
     this.isSpeaking = false;
-    this.voicedFrames = 0;
     this.silentMs = 0;
     this.activeChunks = [];
     this.activeSamples = 0;
