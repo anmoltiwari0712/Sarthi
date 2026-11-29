@@ -695,6 +695,38 @@ header {
   background: #9ce66e;
 }
 
+.voice-live-banner {
+  background: #223829;
+  color: #d3ed95;
+  border: 1.5px solid #527c5c;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.voice-live-banner.hearing {
+  background: #d3ed95;
+  color: #1c3324;
+  border-color: #d3ed95;
+}
+
+.voice-live-banner.compact {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  border-radius: 12px;
+}
+
+.pill-badge.mic-on {
+  background: #437e46;
+  color: #faf8f2;
+}
+
 .orb-bars.small i {
   height: 8px;
 }

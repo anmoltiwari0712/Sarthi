@@ -1,26 +1,33 @@
 /**
- * Browser microphone capture producing mono 16 kHz PCM16 audio for /v1/voice/transcribe.
- * Handles arbitrary hardware AudioContext sample rates by resampling to 16 kHz,
- * mutes destination output to avoid feedback, and supports hands-free auto-stop.
+ * Always-on continuous browser microphone stream with Voice Activity Detection (VAD).
+ * Mirrors Android's SessionMicrophone + BrainVoice.Recording:
+ * - Acquires one persistent mic stream for the entire guided session.
+ * - Pauses capture cleanly while Sarthi TTS audio is playing so Sarthi never hears itself.
+ * - Uses adaptive noise floor + pre-speech ring buffer, then slices utterances on ~850 ms silence,
+ *   resamples from hardware sample rate to 16 kHz mono PCM16, and keeps listening continuously.
  */
-export class VoiceTurn {
+export class AlwaysOnMic {
   private stream?: MediaStream;
   private context?: AudioContext;
   private node?: ScriptProcessorNode;
   private muteGain?: GainNode;
-  private chunks: Float32Array[] = [];
-  private totalSamples = 0;
-  private timer?: number;
   private closed = false;
+  private paused = false;
   private sourceSampleRate = 16000;
-  public hasSpoken = false;
 
-  async start(
-    onTimeout: () => void,
-    onLevel?: (level: number) => void,
-    onSpeechDone?: () => void,
-    maxMs = 15000,
-  ) {
+  private leadIn: Float32Array[] = [];
+  private activeChunks: Float32Array[] = [];
+  private activeSamples = 0;
+  private isSpeaking = false;
+  private voicedFrames = 0;
+  private silentMs = 0;
+  private noiseRms = 0.005;
+
+  async start(callbacks: {
+    onUtterance: (pcm16Buffer: ArrayBuffer) => void;
+    onLevel: (level: number) => void;
+    onSpeechState: (speaking: boolean) => void;
+  }) {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Microphone API requires localhost or HTTPS.");
     }
@@ -49,16 +56,21 @@ export class VoiceTurn {
     if (this.closed) return;
 
     this.sourceSampleRate = context.sampleRate || 16000;
-    const maxSourceSamples = Math.round((this.sourceSampleRate * maxMs) / 1000);
+    const frameMs = (2048 / this.sourceSampleRate) * 1000;
+    const maxLeadInFrames = Math.max(2, Math.round(280 / frameMs));
+    const maxUtteranceSamples = Math.round(this.sourceSampleRate * 12);
+
     const input = context.createMediaStreamSource(stream);
     const node = context.createScriptProcessor(2048, 1, 1);
     const muteGain = context.createGain();
     muteGain.gain.value = 0;
 
-    let silentSince = 0;
-
     node.onaudioprocess = (event) => {
-      if (this.closed) return;
+      if (this.closed || this.paused) {
+        callbacks.onLevel(0);
+        return;
+      }
+
       const raw = event.inputBuffer.getChannelData(0);
       const copy = new Float32Array(raw.length);
       copy.set(raw);
@@ -71,24 +83,50 @@ export class VoiceTurn {
         sumSq += copy[i] * copy[i];
       }
       const rms = Math.sqrt(sumSq / Math.max(1, copy.length));
-      if (onLevel) onLevel(Math.min(1, peak * 3.2));
+      callbacks.onLevel(Math.min(1, peak * 3.2));
 
-      this.chunks.push(copy);
-      this.totalSamples += copy.length;
+      const rmsThreshold = Math.max(0.011, this.noiseRms * 2.3);
+      const peakThreshold = Math.max(0.04, this.noiseRms * 5.0);
+      const isVoiceFrame = rms > rmsThreshold || peak > peakThreshold;
 
-      if (rms > 0.011 || peak > 0.038) {
-        this.hasSpoken = true;
-        silentSince = 0;
-      } else if (this.hasSpoken && onSpeechDone) {
-        silentSince += copy.length / this.sourceSampleRate;
-        if (silentSince >= 1.05) {
-          onSpeechDone();
-          return;
+      if (!this.isSpeaking) {
+        this.leadIn.push(copy);
+        if (this.leadIn.length > maxLeadInFrames) this.leadIn.shift();
+
+        if (isVoiceFrame) {
+          this.voicedFrames++;
+          if (this.voicedFrames >= 2) {
+            this.isSpeaking = true;
+            this.silentMs = 0;
+            this.activeChunks = [...this.leadIn];
+            this.activeSamples = this.activeChunks.reduce((acc, c) => acc + c.length, 0);
+            this.leadIn = [];
+            callbacks.onSpeechState(true);
+          }
+        } else {
+          this.voicedFrames = 0;
+          this.noiseRms = Math.min(0.035, Math.max(0.002, this.noiseRms * 0.94 + rms * 0.06));
         }
+        return;
       }
 
-      if (this.totalSamples >= maxSourceSamples) {
-        onTimeout();
+      // Currently inside an utterance
+      this.activeChunks.push(copy);
+      this.activeSamples += copy.length;
+
+      if (isVoiceFrame) {
+        this.silentMs = 0;
+      } else {
+        this.silentMs += frameMs;
+      }
+
+      if (this.silentMs >= 850 || this.activeSamples >= maxUtteranceSamples) {
+        const pcm = this.encodePcm16(this.activeChunks, this.activeSamples);
+        this.resetUtterance();
+        callbacks.onSpeechState(false);
+        if (pcm.byteLength >= 3200) {
+          callbacks.onUtterance(pcm);
+        }
       }
     };
 
@@ -98,25 +136,37 @@ export class VoiceTurn {
 
     this.node = node;
     this.muteGain = muteGain;
-    this.timer = window.setTimeout(onTimeout, maxMs);
   }
 
-  finish(): ArrayBuffer {
-    const merged = new Float32Array(this.totalSamples);
+  setPaused(paused: boolean) {
+    if (this.paused === paused) return;
+    this.paused = paused;
+    this.resetUtterance();
+  }
+
+  private resetUtterance() {
+    this.isSpeaking = false;
+    this.voicedFrames = 0;
+    this.silentMs = 0;
+    this.activeChunks = [];
+    this.activeSamples = 0;
+    this.leadIn = [];
+  }
+
+  private encodePcm16(chunks: Float32Array[], totalSamples: number): ArrayBuffer {
+    const merged = new Float32Array(totalSamples);
     let offset = 0;
-    for (const chunk of this.chunks) {
+    for (const chunk of chunks) {
       merged.set(chunk, offset);
       offset += chunk.length;
     }
-    const srcRate = this.sourceSampleRate;
-    this.abort();
 
     const targetRate = 16000;
     let resampled: Float32Array;
-    if (srcRate === targetRate || merged.length === 0) {
+    if (this.sourceSampleRate === targetRate || merged.length === 0) {
       resampled = merged;
     } else {
-      const ratio = srcRate / targetRate;
+      const ratio = this.sourceSampleRate / targetRate;
       const outLen = Math.max(1, Math.floor(merged.length / ratio));
       resampled = new Float32Array(outLen);
       for (let i = 0; i < outLen; i++) {
@@ -137,16 +187,14 @@ export class VoiceTurn {
     return pcm.buffer;
   }
 
-  abort() {
+  stop() {
     this.closed = true;
-    clearTimeout(this.timer);
+    this.resetUtterance();
     this.stream?.getTracks().forEach((t) => t.stop());
     this.node?.disconnect();
     this.muteGain?.disconnect();
     if (this.context && this.context.state !== "closed") {
       void this.context.close().catch(() => {});
     }
-    this.chunks = [];
-    this.totalSamples = 0;
   }
 }

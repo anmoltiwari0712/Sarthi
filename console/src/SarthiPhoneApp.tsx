@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { VoiceTurn } from "./voice";
+import { AlwaysOnMic } from "./voice";
 import {
   matchComfortAnswer,
   matchFontSizeGoal,
@@ -39,9 +39,10 @@ type CopySet = {
   sampleGoal: string;
   askTitle: string;
   askPrompt: string;
-  listeningAuto: string;
-  speakReady: string;
-  checking: string;
+  micAlwaysOn: string;
+  micSpeaking: string;
+  micChecking: string;
+  micSpeakingTts: string;
   typeToggle: string;
   typeHide: string;
   unsupportedGoal: string;
@@ -73,21 +74,22 @@ const COPY: Record<Lang, CopySet> = {
     heroKicker: "VOICE-FIRST ANDROID GUIDE",
     heroTitle: "Points the way. You stay in control.",
     heroLead:
-      "Sarthi listens automatically after speaking, rescues mis-heard words with VoiceSimilarityMatrix, highlights one control at a time, and guides you back from any wrong tap.",
+      "Once you start, Sarthi’s microphone stays continuously open—just speak naturally in your language. Sarthi rescues mis-heard words with VoiceSimilarityMatrix and catches every wrong tap.",
     tryOutTitle: "Try Sarthi right on your Home screen",
     tryOutSub:
-      "Tap below to minimize Sarthi—the mic opens automatically so you can speak your goal.",
+      "Tap below to begin—your microphone stays on automatically so you never need to tap to speak.",
     tryOutBtn: "Try Out Voice Guide",
     sampleGoal: "I want to increase the font size",
     askTitle: "What would you like to do?",
-    askPrompt: "Say your goal, for example: “I want to increase the font size”.",
-    listeningAuto: "Listening automatically… Speak now",
-    speakReady: "Tap to speak",
-    checking: "Whisper is transcribing…",
+    askPrompt: "Just speak aloud—for example: “I want to increase the font size”.",
+    micAlwaysOn: "Mic always on · Just speak anytime",
+    micSpeaking: "Hearing your voice…",
+    micChecking: "Whisper is understanding…",
+    micSpeakingTts: "Sarthi speaking…",
     typeToggle: "Can’t use mic? Type instead",
     typeHide: "Hide keyboard input",
     unsupportedGoal:
-      "This live prototype guides increasing font size. Try saying “I want to increase the font size”.",
+      "This live prototype guides increasing font size. Say “I want to increase the font size”.",
     conflictGoal:
       "I heard a decrease or other request. Say “increase font size” to start.",
     appDrawer: "Tap the highlighted Settings icon.",
@@ -119,16 +121,17 @@ const COPY: Record<Lang, CopySet> = {
     heroKicker: "आवाज़-आधारित ANDROID गाइड",
     heroTitle: "रास्ता दिखाए। कंट्रोल आपका।",
     heroLead:
-      "सारथी बोलने के बाद अपने आप सुनना शुरू करता है, VoiceSimilarityMatrix से शब्दों को समझता है, और किसी भी गलत टैप से वापस रास्ता दिखाता है।",
+      "शुरू करते ही सारथी का माइक लगातार खुला रहता है—बिना कोई बटन दबाए बस बोलें। सारथी VoiceSimilarityMatrix से शब्दों को समझता है और हर गलत टैप से वापस लाता है।",
     tryOutTitle: "होम स्क्रीन पर सारथी आज़माएं",
-    tryOutSub: "नीचे दबाएं—सारथी अपने आप सुनकर आपकी मदद शुरू करेगा।",
+    tryOutSub: "शुरू करने के बाद माइक हमेशा ऑन रहेगा—बस बोलकर अपनी मदद पाएं।",
     tryOutBtn: "Try Out Voice Guide",
     sampleGoal: "मुझे अपनी font size बढ़ाना है",
     askTitle: "आप क्या करना चाहते हैं?",
-    askPrompt: "बोलें, जैसे: “मुझे अपनी font size बढ़ाना है” या “अक्षर बड़े करने हैं”।",
-    listeningAuto: "अपने आप सुन रहा हूँ… बोलें",
-    speakReady: "बोलने के लिए दबाएं",
-    checking: "Whisper समझ रहा है…",
+    askPrompt: "बस बोलें, जैसे: “मुझे अपनी font size बढ़ाना है” या “अक्षर बड़े करने हैं”।",
+    micAlwaysOn: "माइक हमेशा चालू है · सीधे बोलें",
+    micSpeaking: "आपकी आवाज़ सुन रहा हूँ…",
+    micChecking: "Whisper समझ रहा है…",
+    micSpeakingTts: "सारथी बोल रहा है…",
     typeToggle: "माइक उपलब्ध नहीं? लिखकर बताएं",
     typeHide: "कीबोर्ड छुपाएं",
     unsupportedGoal:
@@ -165,16 +168,17 @@ const COPY: Record<Lang, CopySet> = {
     heroKicker: "குரல் வழி ANDROID வழிகாட்டி",
     heroTitle: "வழி காட்டும். கட்டுப்பாடு உங்களிடம்.",
     heroLead:
-      "சாரதி பேசிய பிறகு தானாகக் கேட்கத் தொடங்கும். தவறான பொத்தானைத் தட்டினாலும் சரியான வழிக்குத் திருப்பி அழைத்துச் செல்லும்.",
+      "தொடங்கியதும் சாரதியின் மைக் எப்போதும் திறந்திருக்கும்—பொத்தானைத் தட்டாமல் நேரடியாகப் பேசுங்கள்.",
     tryOutTitle: "முகப்புத் திரையில் சாரதியை முயற்சிக்கவும்",
-    tryOutSub: "கீழே தட்டுங்கள்—சாரதி தானாக உங்கள் குரலைக் கேட்கும்.",
+    tryOutSub: "தொடங்கியதும் மைக் தானாக எப்போதும் இயங்கும்—நேரடியாகப் பேசுங்கள்.",
     tryOutBtn: "Try Out Voice Guide",
     sampleGoal: "I want to increase the font size",
     askTitle: "நீங்கள் என்ன செய்ய விரும்புகிறீர்கள்?",
-    askPrompt: "எழுத்து அளவைப் பெரிதாக்க வேண்டும் என்று சொல்லுங்கள்.",
-    listeningAuto: "தானாகக் கேட்கிறது… பேசுங்கள்",
-    speakReady: "பேச தட்டவும்",
-    checking: "Whisper புரிந்துகொள்கிறது…",
+    askPrompt: "நேரடியாகப் பேசுங்கள்: “I want to increase the font size”.",
+    micAlwaysOn: "மைக் எப்போதும் இயங்குகிறது · பேசுங்கள்",
+    micSpeaking: "உங்கள் குரலைக் கேட்கிறது…",
+    micChecking: "Whisper புரிந்துகொள்கிறது…",
+    micSpeakingTts: "சாரதி பேசுகிறது…",
     typeToggle: "மைக் இல்லையா? தட்டச்சு செய்க",
     typeHide: "தட்டச்சை மறை",
     unsupportedGoal:
@@ -206,8 +210,6 @@ const COPY: Record<Lang, CopySet> = {
   },
 };
 
-type ListenMode = "goal" | "comfort" | "command";
-
 export function SarthiPhoneApp() {
   const [lang, setLang] = useState<Lang>("en-IN");
   const [slow, setSlow] = useState(false);
@@ -219,37 +221,48 @@ export function SarthiPhoneApp() {
   const [activeGoal, setActiveGoal] = useState("");
   const [fontIdx, setFontIdx] = useState(1);
   const [baselineIdx, setBaselineIdx] = useState(1);
-  const [micState, setMicState] = useState<"idle" | "listening" | "processing">("idle");
+
+  const [micActive, setMicActive] = useState(false);
+  const [voicePhase, setVoicePhase] = useState<
+    "idle" | "tts" | "listening" | "hearing" | "transcribing"
+  >("idle");
   const [micLevel, setMicLevel] = useState(0);
   const [audioNote, setAudioNote] = useState("");
   const [transcript, setTranscript] = useState("");
   const [matrixNote, setMatrixNote] = useState("");
 
+  const micRef = useRef<AlwaysOnMic | null>(null);
   const playback = useRef<HTMLAudioElement | null>(null);
   const speechAbort = useRef<AbortController | null>(null);
-  const recording = useRef<VoiceTurn | null>(null);
   const transcribeAbort = useRef<AbortController | null>(null);
-  const listenDelayTimer = useRef<number | null>(null);
+  const resumeTimer = useRef<number | null>(null);
+
   const screenRef = useRef<PhoneScreen>("sarthi_home");
   const langRef = useRef<Lang>("en-IN");
   const slowRef = useRef(false);
+  const fontIdxRef = useRef(1);
+  const baselineIdxRef = useRef(1);
+  const captionRef = useRef(COPY["en-IN"].tryOutSub);
 
   screenRef.current = screen;
   langRef.current = lang;
   slowRef.current = slow;
+  fontIdxRef.current = fontIdx;
+  baselineIdxRef.current = baselineIdx;
+  captionRef.current = caption;
 
   const c = COPY[lang];
   const atMax = fontIdx >= FONT_SIZES.length - 1;
 
-  function clearListenTimer() {
-    if (listenDelayTimer.current !== null) {
-      window.clearTimeout(listenDelayTimer.current);
-      listenDelayTimer.current = null;
+  function clearResumeTimer() {
+    if (resumeTimer.current !== null) {
+      window.clearTimeout(resumeTimer.current);
+      resumeTimer.current = null;
     }
   }
 
   function stopAudio() {
-    clearListenTimer();
+    clearResumeTimer();
     speechAbort.current?.abort();
     speechAbort.current = null;
     if (playback.current) {
@@ -259,53 +272,163 @@ export function SarthiPhoneApp() {
     }
   }
 
-  function stopMic() {
-    clearListenTimer();
-    recording.current?.abort();
-    recording.current = null;
+  function teardownAlwaysOnMic() {
+    clearResumeTimer();
     transcribeAbort.current?.abort();
     transcribeAbort.current = null;
+    micRef.current?.stop();
+    micRef.current = null;
+    setMicActive(false);
     setMicLevel(0);
+    setVoicePhase("idle");
   }
 
   useEffect(() => {
     return () => {
       stopAudio();
-      stopMic();
+      teardownAlwaysOnMic();
     };
   }, []);
 
-  function listenModeForScreen(s: PhoneScreen): ListenMode | null {
-    if (s === "ask_goal") return "goal";
-    if (s === "comfort") return "comfort";
-    if (s === "sarthi_home" || s === "done") return null;
-    return "command";
+  async function ensureAlwaysOnMic() {
+    if (micRef.current) return;
+    const mic = new AlwaysOnMic();
+    micRef.current = mic;
+    try {
+      await mic.start({
+        onLevel: (lvl) => setMicLevel(lvl),
+        onSpeechState: (speaking) => {
+          if (micRef.current !== mic) return;
+          setVoicePhase(speaking ? "hearing" : "listening");
+        },
+        onUtterance: (pcm) => {
+          if (micRef.current !== mic) return;
+          void handleSpokenPcm(pcm);
+        },
+      });
+      if (micRef.current === mic) {
+        setMicActive(true);
+      }
+    } catch (err) {
+      if (micRef.current === mic) {
+        micRef.current = null;
+        setMicActive(false);
+        setAudioNote(
+          err instanceof Error && err.message.includes("HTTPS")
+            ? "Microphone requires localhost or HTTPS in this browser."
+            : "Allow microphone permission in browser for always-on voice, or use secondary typing below.",
+        );
+      }
+    }
   }
 
-  async function speakAndAutoListen(
+  async function handleSpokenPcm(pcm: ArrayBuffer) {
+    transcribeAbort.current?.abort();
+    const ctrl = new AbortController();
+    transcribeAbort.current = ctrl;
+    setVoicePhase("transcribing");
+
+    try {
+      const res = await fetch(`/v1/voice/transcribe?language=${langRef.current}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: pcm,
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        if (res.status === 422) {
+          // Ambient sound or short cough — quietly return to listening without interrupting!
+          setVoicePhase(micRef.current ? "listening" : "idle");
+          return;
+        }
+        throw new Error(`Speech service (${res.status})`);
+      }
+      const data = await res.json();
+      if (ctrl.signal.aborted) return;
+      const recognized = String(data.text || "").trim();
+      if (!recognized) {
+        setVoicePhase(micRef.current ? "listening" : "idle");
+        return;
+      }
+
+      setTranscript(recognized);
+      setAudioNote("");
+      setVoicePhase(micRef.current ? "listening" : "idle");
+
+      const curScreen = screenRef.current;
+      const curCopy = COPY[langRef.current];
+
+      if (curScreen === "ask_goal") {
+        processGoalText(recognized);
+      } else if (curScreen === "comfort") {
+        const { answer, viaSimilarity } = matchComfortAnswer(recognized);
+        if (answer === "FINISH") {
+          setMatrixNote(
+            viaSimilarity
+              ? "VoiceSimilarityMatrix rescued confirmation → FINISH"
+              : "Confirmed FINISH",
+          );
+          go("done", curCopy.done);
+        } else if (answer === "CONTINUE") {
+          setMatrixNote(
+            viaSimilarity
+              ? "VoiceSimilarityMatrix rescued reply → CONTINUE"
+              : "Confirmed CONTINUE",
+          );
+          keepGuidingLarger();
+        } else {
+          // Also check if user said a live command like Repeat/Slower/Stop
+          const cmd = matchLiveCommand(recognized);
+          if (cmd) {
+            handleLiveCommand(cmd);
+          } else {
+            setMatrixNote("Waiting for Yes / No confirmation");
+            void speakMessage(curCopy.comfortRetry, curScreen, slowRef.current);
+          }
+        }
+      } else if (curScreen !== "sarthi_home" && curScreen !== "done") {
+        const cmd = matchLiveCommand(recognized);
+        if (cmd) {
+          handleLiveCommand(cmd);
+        } else {
+          setMatrixNote(`Heard “${recognized}” (waiting for tap or Repeat / Slower / Back / Stop)`);
+        }
+      }
+    } catch (err) {
+      if (!ctrl.signal.aborted) {
+        setVoicePhase(micRef.current ? "listening" : "idle");
+        setAudioNote(err instanceof Error ? err.message : "Transcription failed");
+      }
+    }
+  }
+
+  async function speakMessage(
     message: string,
     targetScreen: PhoneScreen,
     overrideSlow = slowRef.current,
   ) {
     stopAudio();
-    stopMic();
-    setMicState("idle");
     setAudioNote("");
+    micRef.current?.setPaused(true);
+    setVoicePhase("tts");
 
     const ctrl = new AbortController();
     speechAbort.current = ctrl;
 
-    const scheduleAutoListen = () => {
+    const resumeListening = () => {
       if (ctrl.signal.aborted) return;
-      const mode = listenModeForScreen(screenRef.current);
-      if (!mode) return;
-      // Pause briefly after TTS playback ends so speaker echo decays before mic opens.
-      clearListenTimer();
-      listenDelayTimer.current = window.setTimeout(() => {
-        if (!ctrl.signal.aborted && screenRef.current === targetScreen) {
-          void startListening(mode, true);
+      clearResumeTimer();
+      resumeTimer.current = window.setTimeout(() => {
+        if (ctrl.signal.aborted) return;
+        const shouldListen =
+          screenRef.current !== "sarthi_home" && screenRef.current !== "done";
+        if (shouldListen && micRef.current) {
+          micRef.current.setPaused(false);
+          setVoicePhase("listening");
+        } else {
+          setVoicePhase("idle");
         }
-      }, 280);
+      }, 240);
     };
 
     try {
@@ -330,37 +453,34 @@ export function SarthiPhoneApp() {
           URL.revokeObjectURL(audio.src);
           playback.current = null;
         }
-        scheduleAutoListen();
+        resumeListening();
       };
-      audio.onerror = () => {
-        scheduleAutoListen();
-      };
+      audio.onerror = () => resumeListening();
       await audio.play();
     } catch {
       if (!ctrl.signal.aborted) {
-        setAudioNote("Audio playback paused by browser — microphone listening automatically.");
-        scheduleAutoListen();
+        if (targetScreen !== "done") resumeListening();
       }
     }
   }
 
   function go(next: PhoneScreen, msg: string, detour = "") {
-    stopMic();
-    setMicState("idle");
     screenRef.current = next;
     setScreen(next);
     setDetourName(detour);
     setCaption(msg);
-    void speakAndAutoListen(msg, next, slowRef.current);
+    if (next === "done" || next === "sarthi_home") {
+      micRef.current?.setPaused(true);
+    }
+    void speakMessage(msg, next, slowRef.current);
   }
 
   function resetHome(nextLang = lang) {
     stopAudio();
-    stopMic();
+    teardownAlwaysOnMic();
     langRef.current = nextLang;
     screenRef.current = "sarthi_home";
     setLang(nextLang);
-    setMicState("idle");
     setScreen("sarthi_home");
     setDetourName("");
     setCaption(COPY[nextLang].tryOutSub);
@@ -371,23 +491,24 @@ export function SarthiPhoneApp() {
     setAudioNote("");
   }
 
-  function startTryOut() {
+  async function startTryOut() {
+    fontIdxRef.current = 1;
+    baselineIdxRef.current = 1;
     setFontIdx(1);
     setBaselineIdx(1);
     setTranscript("");
     setMatrixNote("");
     setGoalInput("");
     setShowTypeFallback(false);
+    // Start persistent always-on mic immediately inside the user click gesture!
+    await ensureAlwaysOnMic();
     go("ask_goal", COPY[langRef.current].askPrompt);
   }
 
   function processGoalText(rawText: string) {
     const clean = rawText.trim();
     const curCopy = COPY[langRef.current];
-    if (!clean) {
-      go("ask_goal", curCopy.askPrompt);
-      return;
-    }
+    if (!clean) return;
     setActiveGoal(clean);
     const result = matchFontSizeGoal(clean);
     if (result.matched) {
@@ -400,21 +521,25 @@ export function SarthiPhoneApp() {
     } else if (result.reason === "conflict") {
       setMatrixNote("Conflict guard rejected decrease/other request");
       setCaption(curCopy.conflictGoal);
-      void speakAndAutoListen(curCopy.conflictGoal, "ask_goal", slowRef.current);
+      void speakMessage(curCopy.conflictGoal, "ask_goal", slowRef.current);
     } else {
-      setMatrixNote("No font-size intent matched — try saying “increase font size”");
+      setMatrixNote("Say “increase font size” to start the font guide");
       setCaption(curCopy.unsupportedGoal);
-      void speakAndAutoListen(curCopy.unsupportedGoal, "ask_goal", slowRef.current);
+      void speakMessage(curCopy.unsupportedGoal, "ask_goal", slowRef.current);
     }
   }
 
   function adjustFont(delta: number) {
     const curCopy = COPY[langRef.current];
-    const next = Math.max(0, Math.min(FONT_SIZES.length - 1, fontIdx + delta));
+    const next = Math.max(
+      0,
+      Math.min(FONT_SIZES.length - 1, fontIdxRef.current + delta),
+    );
+    fontIdxRef.current = next;
     setFontIdx(next);
     if (delta < 0) {
       go("font_size", curCopy.fontSmallerWarn);
-    } else if (next <= baselineIdx) {
+    } else if (next <= baselineIdxRef.current) {
       go("font_size", curCopy.fontSize);
     } else {
       go("comfort", curCopy.comfort);
@@ -423,30 +548,25 @@ export function SarthiPhoneApp() {
 
   function keepGuidingLarger() {
     const curCopy = COPY[langRef.current];
-    if (atMax) {
+    if (fontIdxRef.current >= FONT_SIZES.length - 1) {
       go("done", curCopy.done);
       return;
     }
-    setBaselineIdx(fontIdx);
+    baselineIdxRef.current = fontIdxRef.current;
+    setBaselineIdx(fontIdxRef.current);
     go("font_size", curCopy.fontMore);
   }
 
-  function handleLiveCommand(recognized: string) {
+  function handleLiveCommand(cmd: NonNullable<ReturnType<typeof matchLiveCommand>>) {
     const curCopy = COPY[langRef.current];
     const curScreen = screenRef.current;
-    const cmd = matchLiveCommand(recognized);
-    if (!cmd) {
-      setMatrixNote("Listening for tap or command (Repeat, Slower, Back, Stop, Text settings)");
-      void startListening("command", true);
-      return;
-    }
     setMatrixNote(`VoiceSimilarityMatrix matched live command: ${cmd}`);
     if (cmd === "REPEAT") {
-      void speakAndAutoListen(caption, curScreen, slowRef.current);
+      void speakMessage(captionRef.current, curScreen, slowRef.current);
     } else if (cmd === "SLOWER") {
       slowRef.current = true;
       setSlow(true);
-      void speakAndAutoListen(caption, curScreen, true);
+      void speakMessage(captionRef.current, curScreen, true);
     } else if (cmd === "STOP") {
       resetHome(langRef.current);
     } else if (cmd === "FONT_SHORTCUT") {
@@ -458,132 +578,23 @@ export function SarthiPhoneApp() {
       else if (curScreen === "display_detour" || curScreen === "font_size")
         go("display", curCopy.display);
       else if (curScreen === "settings") go("app_drawer", curCopy.appDrawer);
-      else void speakAndAutoListen(caption, curScreen, slowRef.current);
-    }
-  }
-
-  async function finishVoice(turn: VoiceTurn, mode: ListenMode, isAuto: boolean) {
-    if (recording.current !== turn) return;
-    recording.current = null;
-    const detectedSpeech = turn.hasSpoken;
-    const pcm = turn.finish();
-
-    // If auto-listening timed out silently without user speaking, re-arm or wait calmly without erroring.
-    if (!detectedSpeech || pcm.byteLength < 3200) {
-      setMicState("idle");
-      setMicLevel(0);
-      if (mode === "goal" && isAuto) {
-        // Re-arm once or prompt cleanly without error
-        setAudioNote("Waiting for your voice — speak whenever ready, or tap the mic.");
-      }
-      return;
-    }
-
-    const ctrl = new AbortController();
-    transcribeAbort.current = ctrl;
-    setMicState("processing");
-    setMicLevel(0);
-    setAudioNote("");
-
-    try {
-      const res = await fetch(`/v1/voice/transcribe?language=${langRef.current}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/octet-stream" },
-        body: pcm,
-        signal: ctrl.signal,
-      });
-      if (!res.ok) {
-        let detail = "Didn’t catch clear words — speak again.";
-        try {
-          const errJson = await res.json();
-          if (errJson?.detail) detail = errJson.detail;
-        } catch {
-          // ignore
-        }
-        throw new Error(detail);
-      }
-      const data = await res.json();
-      if (ctrl.signal.aborted) return;
-      const recognized = String(data.text || "").trim();
-      setTranscript(recognized);
-      setMicState("idle");
-
-      if (!recognized) {
-        if (mode !== "command") void startListening(mode, true);
-        return;
-      }
-
-      const curCopy = COPY[langRef.current];
-      if (mode === "goal") {
-        processGoalText(recognized);
-      } else if (mode === "comfort") {
-        const { answer, viaSimilarity } = matchComfortAnswer(recognized);
-        if (answer === "FINISH") {
-          setMatrixNote(
-            viaSimilarity
-              ? "VoiceSimilarityMatrix rescued confirmation → FINISH"
-              : "Confirmed FINISH",
-          );
-          go("done", curCopy.done);
-        } else if (answer === "CONTINUE") {
-          setMatrixNote(
-            viaSimilarity
-              ? "VoiceSimilarityMatrix rescued reply → CONTINUE"
-              : "Confirmed CONTINUE",
-          );
-          keepGuidingLarger();
-        } else {
-          setMatrixNote("Could not classify Yes/No reply cleanly");
-          setCaption(curCopy.comfortRetry);
-          void speakAndAutoListen(curCopy.comfortRetry, "comfort", slowRef.current);
-        }
-      } else {
-        handleLiveCommand(recognized);
-      }
-    } catch (err) {
-      if (!ctrl.signal.aborted) {
-        setMicState("idle");
-        setAudioNote(
-          err instanceof Error
-            ? `${err.message} — speak closer to your mic or tap to retry.`
-            : "Voice transcription failed — check microphone permissions.",
-        );
-      }
-    }
-  }
-
-  async function startListening(mode: ListenMode, isAuto = false) {
-    if (recording.current) {
-      await finishVoice(recording.current, mode, isAuto);
-      return;
-    }
-    stopAudio();
-    setAudioNote("");
-    const turn = new VoiceTurn();
-    recording.current = turn;
-    setMicState("listening");
-    try {
-      await turn.start(
-        () => void finishVoice(turn, mode, isAuto),
-        (lvl) => setMicLevel(lvl),
-        () => void finishVoice(turn, mode, isAuto),
-        mode === "command" ? 12000 : 15000,
-      );
-    } catch (err) {
-      if (recording.current === turn) {
-        recording.current = null;
-        setMicState("idle");
-        setAudioNote(
-          err instanceof Error && err.message.includes("HTTPS")
-            ? "Microphone requires localhost or HTTPS in this browser."
-            : "Microphone access was blocked — allow mic permission or use secondary text input.",
-        );
-      }
+      else void speakMessage(captionRef.current, curScreen, slowRef.current);
     }
   }
 
   const showOverlayPill =
     screen !== "sarthi_home" && screen !== "ask_goal" && screen !== "done";
+
+  const micStatusLabel =
+    voicePhase === "tts"
+      ? c.micSpeakingTts
+      : voicePhase === "hearing"
+        ? c.micSpeaking
+        : voicePhase === "transcribing"
+          ? c.micChecking
+          : micActive
+            ? c.micAlwaysOn
+            : "Enable microphone to speak hands-free";
 
   return (
     <section className="phone-stage" aria-label="Interactive SARTHI App">
@@ -616,14 +627,24 @@ export function SarthiPhoneApp() {
 
         <div className="caption-card" aria-live="polite">
           <div className="caption-head">
-            <span className="pill-badge">
-              {micState === "listening"
-                ? "MIC LISTENING"
-                : screen === "sarthi_home"
-                  ? "READY"
-                  : screen === "done"
-                    ? "VERIFIED"
-                    : "LIVE VOICE GUIDE"}
+            <span
+              className={
+                micActive && voicePhase !== "tts"
+                  ? "pill-badge mic-on"
+                  : "pill-badge"
+              }
+            >
+              {voicePhase === "hearing"
+                ? "● HEARING YOU"
+                : voicePhase === "transcribing"
+                  ? "WHISPER THINKING…"
+                  : voicePhase === "tts"
+                    ? "SARTHI SPEAKING"
+                    : micActive
+                      ? "● ALWAYS-ON MIC"
+                      : screen === "done"
+                        ? "VERIFIED"
+                        : "READY"}
             </span>
             {activeGoal && (
               <span className="goal-tag">Goal: “{activeGoal}”</span>
@@ -641,27 +662,22 @@ export function SarthiPhoneApp() {
 
         <div className="quick-bar">
           {screen === "sarthi_home" && (
-            <button className="primary-btn" onClick={startTryOut}>
+            <button className="primary-btn" onClick={() => void startTryOut()}>
               {c.tryOutBtn} <span aria-hidden="true">→</span>
             </button>
           )}
-          {screen === "ask_goal" && (
+          {screen !== "sarthi_home" && !micActive && screen !== "done" && (
             <button
-              className="primary-btn"
-              disabled={micState === "processing"}
-              onClick={() => void startListening("goal", false)}
+              className="primary-btn compact"
+              onClick={() => void ensureAlwaysOnMic()}
             >
-              {micState === "listening"
-                ? c.listeningAuto
-                : micState === "processing"
-                  ? c.checking
-                  : `🎙️ ${c.speakReady}`}
+              Allow Always-On Mic
             </button>
           )}
           {screen !== "sarthi_home" && (
             <button
               className="ghost-btn"
-              onClick={() => void speakAndAutoListen(caption, screen, slow)}
+              onClick={() => void speakMessage(caption, screen, slow)}
             >
               {c.repeatBtn} audio
             </button>
@@ -675,7 +691,7 @@ export function SarthiPhoneApp() {
 
         <div className="flow-hints">
           <span>
-            <b>Hands-free Voice-First:</b> Mic opens automatically right after Sarthi finishes speaking.
+            <b>Always-on Voice-First:</b> No tap-to-speak needed—the mic stays open automatically throughout the walkthrough.
           </span>
           <span>
             <b>Every control works:</b> Tap any wrong app or setting to see Sarthi catch it and guide you back!
@@ -696,31 +712,26 @@ export function SarthiPhoneApp() {
               <div className="pill-top">
                 <span className="pill-label">LIVE GUIDANCE</span>
                 <span className="listening-dot">
-                  {micState === "listening"
-                    ? "● Listening…"
-                    : micState === "processing"
-                      ? "Transcribing…"
-                      : "Voice ready"}
+                  {voicePhase === "hearing"
+                    ? "● Hearing you"
+                    : voicePhase === "transcribing"
+                      ? "Thinking…"
+                      : voicePhase === "tts"
+                        ? "Speaking…"
+                        : micActive
+                          ? "● Mic always on"
+                          : "Mic off"}
                 </span>
               </div>
               <div className="pill-say">{caption}</div>
               <div className="pill-actions">
                 <button
-                  className={micState === "listening" ? "voice-cmd-active" : ""}
-                  disabled={micState === "processing"}
-                  onClick={() => void startListening("command", false)}
-                >
-                  {micState === "listening" ? "Done" : "🎙 Speak"}
-                </button>
-                <button
-                  onClick={() =>
-                    void speakAndAutoListen(caption, screen, false)
-                  }
+                  onClick={() => void speakMessage(caption, screen, false)}
                 >
                   {c.repeatBtn}
                 </button>
                 <button
-                  onClick={() => void speakAndAutoListen(caption, screen, true)}
+                  onClick={() => void speakMessage(caption, screen, true)}
                 >
                   {c.slowerBtn}
                 </button>
@@ -758,7 +769,7 @@ export function SarthiPhoneApp() {
                   <span className="proto-pill">LIVE PROTOTYPE TRY-OUT</span>
                   <button
                     className="orb-btn"
-                    onClick={startTryOut}
+                    onClick={() => void startTryOut()}
                     aria-label={c.tryOutBtn}
                   >
                     <span className="orb-bars">
@@ -768,7 +779,10 @@ export function SarthiPhoneApp() {
                   <h2>{c.tryOutTitle}</h2>
                   <p>{c.tryOutSub}</p>
                   <div className="sample-quote">“{c.sampleGoal}”</div>
-                  <button className="phone-cta" onClick={startTryOut}>
+                  <button
+                    className="phone-cta"
+                    onClick={() => void startTryOut()}
+                  >
                     {c.tryOutBtn}
                   </button>
                 </div>
@@ -784,51 +798,44 @@ export function SarthiPhoneApp() {
               <div className="screen-launcher">
                 <div className="floating-ask">
                   <div className="pill-top">
-                    <span className="pill-label">SARTHI VOICE-FIRST</span>
+                    <span className="pill-label">SARTHI ALWAYS-ON VOICE</span>
                     <span className="listening-dot">
-                      {micState === "listening" ? "● Live Mic" : ""}
+                      {micActive ? "● Live" : ""}
                     </span>
                   </div>
                   <h3>{c.askTitle}</h3>
                   <p>{c.askPrompt}</p>
 
-                  <button
+                  <div
                     className={
-                      micState === "listening"
-                        ? "voice-primary-btn live"
-                        : "voice-primary-btn"
+                      voicePhase === "hearing"
+                        ? "voice-live-banner hearing"
+                        : "voice-live-banner"
                     }
-                    disabled={micState === "processing"}
-                    style={{
-                      boxShadow:
-                        micState === "listening"
-                          ? `0 0 0 ${6 + micLevel * 14}px rgba(211, 237, 149, 0.35)`
-                          : undefined,
-                    }}
-                    onClick={() => void startListening("goal", false)}
+                    aria-live="polite"
                   >
-                    <span className="orb-bars small">
+                    <span
+                      className="orb-bars small"
+                      style={{
+                        transform: `scale(${1 + micLevel * 0.25})`,
+                      }}
+                    >
                       <i /><i /><i /><i /><i />
                     </span>
-                    <span>
-                      {micState === "listening"
-                        ? c.listeningAuto
-                        : micState === "processing"
-                          ? c.checking
-                          : c.speakReady}
-                    </span>
-                  </button>
+                    <span>{micStatusLabel}</span>
+                  </div>
 
-                  {micState === "listening" && (
-                    <div className="mic-meter" aria-hidden="true">
-                      <div
-                        className="mic-meter-fill"
-                        style={{
-                          width: `${Math.max(8, Math.round(micLevel * 100))}%`,
-                        }}
-                      />
-                    </div>
-                  )}
+                  <div className="mic-meter" aria-hidden="true">
+                    <div
+                      className="mic-meter-fill"
+                      style={{
+                        width: `${Math.max(
+                          voicePhase === "tts" ? 12 : 6,
+                          Math.round(micLevel * 100),
+                        )}%`,
+                      }}
+                    />
+                  </div>
 
                   <button
                     type="button"
@@ -1110,23 +1117,15 @@ export function SarthiPhoneApp() {
 
                 {screen === "comfort" && (
                   <div className="comfort-box">
-                    <button
+                    <div
                       className={
-                        micState === "listening"
-                          ? "voice-primary-btn live"
-                          : "voice-primary-btn"
+                        voicePhase === "hearing"
+                          ? "voice-live-banner compact hearing"
+                          : "voice-live-banner compact"
                       }
-                      disabled={micState === "processing"}
-                      onClick={() => void startListening("comfort", false)}
                     >
-                      <span>
-                        {micState === "listening"
-                          ? c.listeningAuto
-                          : micState === "processing"
-                            ? c.checking
-                            : `🎙️ ${c.speakReady}`}
-                      </span>
-                    </button>
+                      <span>{micStatusLabel}</span>
+                    </div>
                     <div className="comfort-btns">
                       <button
                         className="secondary-btn"
@@ -1161,7 +1160,10 @@ export function SarthiPhoneApp() {
                 >
                   {c.samplePreview}
                 </div>
-                <button className="phone-cta" onClick={startTryOut}>
+                <button
+                  className="phone-cta"
+                  onClick={() => void startTryOut()}
+                >
                   {c.tryAgain}
                 </button>
               </div>
