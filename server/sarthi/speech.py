@@ -58,7 +58,7 @@ def _ensure_whisper_server(model_name: str) -> int | None:
                 "--host", "127.0.0.1",
                 "--port", str(port),
                 "-m", model_path,
-                "-t", "2",
+                "-t", str(min(4, os.cpu_count() or 2)),
                 "-bo", "1",
                 "-bs", "1",
                 "-nf",
@@ -116,7 +116,9 @@ def recognize(pcm, language):
         raise HTTPException(422, "No speech detected")
     model = "whisper.bin" if language == "en-IN" else "whisper-small.bin"
     duration_s = len(pcm) / 32000.0
-    audio_ctx = min(1500, max(160, int((duration_s + 1.2) * 50)))
+    # Multilingual whisper-small breaks below ~384 audio_ctx (outputs "[ṭā]" / blank); keep >= 512.
+    min_ctx = 256 if model == "whisper.bin" else 512
+    audio_ctx = min(1500, max(min_ctx, int((duration_s + 2.0) * 50)))
 
     with io.BytesIO() as wav_buf:
         with wave.open(wav_buf, "wb") as writer:
@@ -125,6 +127,11 @@ def recognize(pcm, language):
         wav_bytes = wav_buf.getvalue()
 
     text = _infer_via_server(wav_bytes, model, language[:2], audio_ctx)
+    if (not text or (text.startswith(("[", "(")) and text.endswith(("]", ")")))) and audio_ctx < 1024:
+        # Retry once with wider audio_ctx in case a loud Hindi/Tamil phrase needed more context
+        retry_text = _infer_via_server(wav_bytes, model, language[:2], 1024)
+        if retry_text:
+            text = retry_text
     if text is None:
         with tempfile.TemporaryDirectory() as folder:
             audio = Path(folder) / "input.wav"
@@ -134,7 +141,7 @@ def recognize(pcm, language):
                   "-f", str(audio), "-nt", "-otxt", "-of", str(audio)])
             text = Path(str(audio) + ".txt").read_text().strip()
 
-    if not text or text.startswith(("[", "(")) and text.endswith(("]", ")")):
+    if not text or (text.startswith(("[", "(")) and text.endswith(("]", ")"))):
         raise HTTPException(422, "No speech detected")
     return {"text": text[:500]}
 

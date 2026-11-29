@@ -1,9 +1,8 @@
 /**
  * Always-on continuous browser microphone stream with Voice Activity Detection (VAD).
- * Tuned to capture even short single-syllable replies ("ha", "hi", "हाँ", "yes", "no"):
- * - Triggers immediately on 1 voiced frame with a 360 ms pre-speech leadIn buffer.
- * - Slices after 650 ms of trailing silence for fast turn turnaround.
- * - Adapts slowly to room noise and resamples cleanly to 16 kHz mono PCM16.
+ * - Acquires one persistent mic stream for the entire guided session.
+ * - Uses adaptive noise floor + 380 ms pre-speech leadIn, plus minimum peak gating so clicks don't fire 422s.
+ * - Uses longer trailing silence (~1050 ms) on full-sentence screens ("ask_goal") and shorter (~650 ms) on Yes/No screens.
  */
 export class AlwaysOnMic {
   private stream?: MediaStream;
@@ -13,13 +12,20 @@ export class AlwaysOnMic {
   private closed = false;
   private paused = false;
   private sourceSampleRate = 16000;
+  private silenceCutoffMs = 1050;
 
   private leadIn: Float32Array[] = [];
   private activeChunks: Float32Array[] = [];
   private activeSamples = 0;
+  private activeMaxPeak = 0;
   private isSpeaking = false;
+  private voicedFrames = 0;
   private silentMs = 0;
-  private noiseRms = 0.004;
+  private noiseRms = 0.005;
+
+  setSilenceCutoffMs(ms: number) {
+    this.silenceCutoffMs = ms;
+  }
 
   async start(callbacks: {
     onUtterance: (pcm16Buffer: ArrayBuffer) => void;
@@ -55,8 +61,8 @@ export class AlwaysOnMic {
 
     this.sourceSampleRate = context.sampleRate || 16000;
     const frameMs = (2048 / this.sourceSampleRate) * 1000;
-    const maxLeadInFrames = Math.max(2, Math.round(360 / frameMs));
-    const maxUtteranceSamples = Math.round(this.sourceSampleRate * 12);
+    const maxLeadInFrames = Math.max(2, Math.round(380 / frameMs));
+    const maxUtteranceSamples = Math.round(this.sourceSampleRate * 14);
 
     const input = context.createMediaStreamSource(stream);
     const node = context.createScriptProcessor(2048, 1, 1);
@@ -83,8 +89,8 @@ export class AlwaysOnMic {
       const rms = Math.sqrt(sumSq / Math.max(1, copy.length));
       callbacks.onLevel(Math.min(1, peak * 3.5));
 
-      const rmsThreshold = Math.max(0.008, this.noiseRms * 2.0);
-      const peakThreshold = Math.max(0.028, this.noiseRms * 4.2);
+      const rmsThreshold = Math.max(0.01, this.noiseRms * 2.2);
+      const peakThreshold = Math.max(0.035, this.noiseRms * 4.5);
       const isVoiceFrame = rms > rmsThreshold || peak > peakThreshold;
 
       if (!this.isSpeaking) {
@@ -92,20 +98,26 @@ export class AlwaysOnMic {
         if (this.leadIn.length > maxLeadInFrames) this.leadIn.shift();
 
         if (isVoiceFrame) {
-          this.isSpeaking = true;
-          this.silentMs = 0;
-          this.activeChunks = [...this.leadIn];
-          this.activeSamples = this.activeChunks.reduce((acc, c) => acc + c.length, 0);
-          this.leadIn = [];
-          callbacks.onSpeechState(true);
+          this.voicedFrames++;
+          if (this.voicedFrames >= 2 || rms > rmsThreshold * 2.2) {
+            this.isSpeaking = true;
+            this.silentMs = 0;
+            this.activeChunks = [...this.leadIn];
+            this.activeSamples = this.activeChunks.reduce((acc, c) => acc + c.length, 0);
+            this.activeMaxPeak = peak;
+            this.leadIn = [];
+            callbacks.onSpeechState(true);
+          }
         } else {
-          this.noiseRms = Math.min(0.025, Math.max(0.002, this.noiseRms * 0.95 + rms * 0.05));
+          this.voicedFrames = 0;
+          this.noiseRms = Math.min(0.025, Math.max(0.002, this.noiseRms * 0.94 + rms * 0.06));
         }
         return;
       }
 
       this.activeChunks.push(copy);
       this.activeSamples += copy.length;
+      if (peak > this.activeMaxPeak) this.activeMaxPeak = peak;
 
       if (isVoiceFrame) {
         this.silentMs = 0;
@@ -113,11 +125,13 @@ export class AlwaysOnMic {
         this.silentMs += frameMs;
       }
 
-      if (this.silentMs >= 650 || this.activeSamples >= maxUtteranceSamples) {
+      if (this.silentMs >= this.silenceCutoffMs || this.activeSamples >= maxUtteranceSamples) {
+        const maxPeak = this.activeMaxPeak;
         const pcm = this.encodePcm16(this.activeChunks, this.activeSamples);
         this.resetUtterance();
         callbacks.onSpeechState(false);
-        if (pcm.byteLength >= 3200) {
+        // Drop quiet ambient clicks (< ~1100 Int16) before calling Whisper
+        if (maxPeak >= 0.035 && pcm.byteLength >= 4800) {
           callbacks.onUtterance(pcm);
         }
       }
@@ -139,7 +153,9 @@ export class AlwaysOnMic {
 
   private resetUtterance() {
     this.isSpeaking = false;
+    this.voicedFrames = 0;
     this.silentMs = 0;
+    this.activeMaxPeak = 0;
     this.activeChunks = [];
     this.activeSamples = 0;
     this.leadIn = [];

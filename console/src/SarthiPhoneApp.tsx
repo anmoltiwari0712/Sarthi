@@ -531,6 +531,7 @@ export function SarthiPhoneApp() {
     setScreen(next);
     setDetourName(detour);
     setCaption(msg);
+    micRef.current?.setSilenceCutoffMs(next === "ask_goal" ? 1050 : 650);
     if (next === "done" || next === "sarthi_home") {
       micRef.current?.setPaused(true);
     }
