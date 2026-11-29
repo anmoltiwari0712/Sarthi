@@ -23,7 +23,11 @@ android {
     sourceSets.getByName("test").resources.srcDir("../../protocol/examples")
     sourceSets.getByName("main").assets.srcDir("../../protocol/examples")
 }
-kotlin { jvmToolchain(17) }
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation(platform("androidx.compose:compose-bom:2025.10.01"))

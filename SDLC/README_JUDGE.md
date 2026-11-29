@@ -47,55 +47,120 @@ flowchart LR
 
 ---
 
-## 2. Step-by-Step Setup: Spin Up Docker & Connect Android
+## 2. Step-by-Step Setup: Spin Up Docker & Connect Android (Fresh Laptop Guide)
+
+These instructions work on a **brand-new Windows or macOS laptop** with zero prior coding setup.
 
 ### Prerequisites
-- **Docker Engine** and **Docker Compose** (`docker compose`)
-- **JDK 17** and **Android SDK Platform 36 / Build Tools 35.0.0** (`ANDROID_HOME` set)
-- An **Android Emulator (API 36)** or physical Android device (Android 11 / API 30+) with USB debugging enabled.
+1. **Docker Desktop:** Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/) and wait until the bottom-left indicator says **Running**.
+2. **Project Files (No `git` needed):** Download the repository as a ZIP from GitHub (**Code → Download ZIP**) and unzip it (e.g., `Sarthi2.0-main`), or run `git clone https://github.com/anmoltiwari0712/Sarthi2.0.git`.
+3. **Android Target (Choose one):**
+   - **Real Android Phone (Android 11+):** Enable **Developer Options → USB Debugging** on the phone, connect via USB, and tap **Allow USB debugging**.
+   - **Android Emulator (API 36):** Install [Android Studio](https://developer.android.com/studio), open **More Actions → Virtual Device Manager → Create Device** (Pixel, API 36), and start the emulator.
 
-### Step A — Start the Local Brain (Docker)
+---
 
-From the root of the repository:
+### Step A — Start the Local Brain (Docker) *(Required for Both Options)*
+
+Open **Terminal** (Mac/Linux) or **PowerShell** (Windows), `cd` into the project root folder (`Sarthi2.0` or `Sarthi2.0-main`), and run:
 
 ```sh
 docker compose up -d --build
 ```
 
+> **First-time build note:** The initial `docker compose up -d --build` takes **3–4 minutes** because it compiles `whisper.cpp`, builds the status console, and downloads `ggml-tiny.bin`, `ggml-small-q5_1.bin`, and three Piper `.onnx` voices into the Docker image. Every subsequent start takes **2–3 seconds**.
+
 Verify the Brain container is healthy and ready:
 
-```sh
-curl -fsS http://127.0.0.1:8080/healthz
-# Expected output: {"status":"ok"}
-
-curl -fsS http://127.0.0.1:8080/v1/status
-# Expected output: {"brain":"online","protocol":"v1",...}
-```
+- **Mac / Linux (Terminal):**
+  ```sh
+  curl -fsS http://127.0.0.1:8080/healthz
+  # Expected: {"status":"ok"}
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  Invoke-RestMethod http://127.0.0.1:8080/healthz
+  # Expected: status : ok
+  ```
 
 Open **[http://localhost:8080/](http://localhost:8080/)** in your browser. You will see **"Sarthi Brain is ready."** along with live speech engine status and active Android session count.
 
-> **Note on first build:** The initial `docker compose up -d --build` compiles `whisper.cpp` and downloads `ggml-tiny.bin`, `ggml-small-q5_1.bin`, and three Piper `.onnx` voices into the image. Subsequent starts take only a couple of seconds.
+---
 
-### Step B — Bridge & Launch the Android App
+### Step B — Connect Android & Launch SARTHI (Choose Option 1 or Option 2)
 
-With your Android emulator or USB-debugging phone attached:
+> **Important (`adb` not recognized?):** On a fresh laptop, `adb` is not in the system `PATH`.
+> - **Windows PowerShell (with Android Studio installed):** run `cd "$env:LOCALAPPDATA\Android\Sdk\platform-tools"` first, then prefix every command with `.\adb` (for example, `.\adb devices`).
+> - **Windows PowerShell (with standalone Platform-Tools ZIP):** `cd` into your unzipped `platform-tools` folder, then use `.\adb`.
+> - **Mac Terminal:** run `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"` (or `cd` into `platform-tools` and use `./adb`).
 
-```sh
-# 1. Verify device visibility
-adb devices
+#### Option 1 — Build & Run from Source (Docker + Terminal or Android Studio)
 
-# 2. Forward port 8080 from the Android device/emulator to the Docker Brain
-adb reverse tcp:8080 tcp:8080
+**Using Terminal / PowerShell (Recommended — fastest from source):**
 
-# 3. Build and install the debug APK
-cd android
-./gradlew :app:installDebug
+1. Confirm your phone or emulator is visible and forward port `8080` to Docker:
+   ```sh
+   adb devices
+   adb reverse tcp:8080 tcp:8080
+   ```
+   *(On Windows PowerShell inside `platform-tools`, use `.\adb devices` and `.\adb reverse tcp:8080 tcp:8080`.)*
 
-# 4. Launch SARTHI
-adb shell am start -n in.sarthi.guide/.MainActivity
-```
+2. From the `android/` subfolder inside the project, build and install the app:
+   - **Mac / Linux:**
+     ```sh
+     cd android
+     ./gradlew :app:installDebug
+     ```
+   - **Windows (PowerShell):**
+     ```powershell
+     cd android
+     .\gradlew.bat :app:installDebug
+     ```
 
-> **Emulator Microphone Tip:** If testing live voice on the Android Emulator, open **Emulator Extended Controls (`...`) → Microphone** and enable **Virtual microphone uses host audio input**, and ensure macOS/OS microphone permission is allowed for the emulator process.
+3. Launch SARTHI:
+   ```sh
+   adb shell am start -n in.sarthi.guide/.MainActivity
+   ```
+
+**Using Android Studio UI instead of Terminal:**
+1. In Android Studio, click **Open** and select the **`android/` subfolder** inside `Sarthi2.0` (do **not** open the outer `Sarthi2.0` root folder, or Gradle will not sync and the **Run ▶** button will stay grayed/blurred out).
+2. Wait 1–2 minutes for the bottom-right **Gradle Sync** progress bar to finish.
+3. Make sure your emulator/phone is selected in the top device dropdown, then click the green **Run ▶** button.
+4. Still run `adb reverse tcp:8080 tcp:8080` in Terminal/PowerShell (or Android Studio's **Terminal** tab) so the app can reach the Docker Brain on port `8080`.
+
+---
+
+#### Option 2 — Docker + Pre-Built APK (Fastest — No Android Studio or Gradle Build Needed)
+
+If you have the pre-built **`app-debug.apk`** (from GitHub Releases or `android/app/build/outputs/apk/debug/app-debug.apk`) and only want to run without compiling:
+
+1. Ensure your Android phone (USB debugging ON) or Emulator is running.
+2. Download [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (only ~15 MB, no Android Studio needed) and unzip it, or use Android Studio's `platform-tools` folder.
+3. Open Terminal / PowerShell inside the `platform-tools` folder and run:
+
+   - **Mac / Linux:**
+     ```sh
+     ./adb devices
+     ./adb reverse tcp:8080 tcp:8080
+     ./adb install -r /path/to/app-debug.apk
+     ./adb shell am start -n in.sarthi.guide/.MainActivity
+     ```
+   - **Windows (PowerShell):**
+     ```powershell
+     .\adb devices
+     .\adb reverse tcp:8080 tcp:8080
+     .\adb install -r C:\path\to\app-debug.apk
+     .\adb shell am start -n in.sarthi.guide/.MainActivity
+     ```
+   *(If you are using an Android Emulator, you can also just **drag and drop `app-debug.apk`** directly onto the emulator screen to install it, then run the `adb reverse` command.)*
+
+---
+
+### Quick Troubleshooting
+- **Android Studio Run button is grayed/blurred out:** You opened `Sarthi2.0/` instead of `Sarthi2.0/android/`. Close the project (**File → Close Project**) and open the **`android`** folder directly, then wait for Gradle sync to finish.
+- **`adb` is not recognized:** Run `adb` from inside the `platform-tools` folder and use `.\adb` on Windows PowerShell or `./adb` on Mac.
+- **Emulator Microphone Tip:** Open **Emulator Extended Controls (`...`) → Microphone** and enable **Virtual microphone uses host audio input**, and ensure OS microphone permission is granted to the emulator.
+- **App says it cannot reach the Brain:** Re-run `adb reverse tcp:8080 tcp:8080` whenever you reconnect the phone or restart the emulator.
 
 ---
 
