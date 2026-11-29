@@ -18,7 +18,7 @@ Sarthi2.0/
 ├── console/                  # React + Vite Brain Status landing page (served at localhost:8080)
 ├── protocol/                 # Shared turn/screen schema fixtures (examples & demo)
 ├── scripts/                  # Smoke tests, env checks, and Brain evaluator
-├── SDLC/                     # Judge README, Developer Guide, Architecture, Diagrams, and Codebase Summary
+├── Readme/                   # Pitch Deck, Judge README, Developer Guide, Architecture, Diagrams, and Codebase Summary
 ├── docs/                     # Milestone progress, decisions, original brief, and test evidence
 ├── Dockerfile                # Multi-stage build: Node web + whisper.cpp + Piper + FastAPI
 └── docker-compose.yml        # Runs sarthi-guide-brain on 127.0.0.1:8080

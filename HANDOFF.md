@@ -8,8 +8,9 @@ Updated November 29, 2026 · All milestone dates use India Standard Time.
 | :--- | :--- |
 | **Repository** | `anmoltiwari0712/Sarthi2.0` (`main` branch) |
 | **Working Prototype** | Voice-first Android accessibility guide in **English**, **Hindi**, and **Tamil**, paired with the Dockerized Brain (`127.0.0.1:8080`). |
-| **Judge Guide** | [`SDLC/README_JUDGE.md`](SDLC/README_JUDGE.md) — fresh-laptop setup (Source & Pre-Built APK), screenshots, and troubleshooting. |
-| **Technical Docs** | [`SDLC/README_DEVELOPER.md`](SDLC/README_DEVELOPER.md), [`SDLC/CODEBASE_SUMMARY.md`](SDLC/CODEBASE_SUMMARY.md), [`SDLC/02_ARCHITECTURE_AND_DESIGN.md`](SDLC/02_ARCHITECTURE_AND_DESIGN.md). |
+| **Judge Guide** | [`Readme/README_JUDGE.md`](Readme/README_JUDGE.md) — fresh-laptop setup (Source & Pre-Built APK), screenshots, and troubleshooting. |
+| **Pitch Deck** | [`Readme/SARTHI_Pitch_Deck.pdf`](Readme/SARTHI_Pitch_Deck.pdf) — Product & technical pitch deck. |
+| **Technical Docs** | [`Readme/README_DEVELOPER.md`](Readme/README_DEVELOPER.md), [`Readme/CODEBASE_SUMMARY.md`](Readme/CODEBASE_SUMMARY.md), [`Readme/02_ARCHITECTURE_AND_DESIGN.md`](Readme/02_ARCHITECTURE_AND_DESIGN.md). |
 | **Milestone History** | [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/evidence/`](docs/evidence/). |
 
 ## Quick Launch
@@ -35,6 +36,7 @@ Updated November 29, 2026 · All milestone dates use India Standard Time.
 ## Read More
 
 - [`README.md`](README.md) — Project overview and quick start.
-- [`SDLC/README_JUDGE.md`](SDLC/README_JUDGE.md) — Step-by-step judge evaluation guide with screenshots.
-- [`SDLC/README_DEVELOPER.md`](SDLC/README_DEVELOPER.md) — Deep dive into ASR/TTS, VAD, `VoiceSimilarityMatrix`, and Accessibility loop.
+- [`Readme/README_JUDGE.md`](Readme/README_JUDGE.md) — Step-by-step judge evaluation guide with screenshots.
+- [`Readme/SARTHI_Pitch_Deck.pdf`](Readme/SARTHI_Pitch_Deck.pdf) — SARTHI pitch deck.
+- [`Readme/README_DEVELOPER.md`](Readme/README_DEVELOPER.md) — Deep dive into ASR/TTS, VAD, `VoiceSimilarityMatrix`, and Accessibility loop.
 - [`docs/ORIGINAL_BRIEF.md`](docs/ORIGINAL_BRIEF.md) — Original hackathon specification.

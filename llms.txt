@@ -42,12 +42,13 @@
 ## Documentation Map
 
 - [README.md](README.md): Project overview, quick start, and demo flow.
-- [SDLC/README_JUDGE.md](SDLC/README_JUDGE.md): Canonical step-by-step Judge Quick-Start Guide (fresh-laptop setup, Option 1 Source vs Option 2 Pre-Built APK, screenshots, troubleshooting).
-- [SDLC/README_DEVELOPER.md](SDLC/README_DEVELOPER.md): Deep technical guide (ASR/TTS pipelines, VAD thresholds, `VoiceSimilarityMatrix`, Accessibility loop).
-- [SDLC/CODEBASE_SUMMARY.md](SDLC/CODEBASE_SUMMARY.md): File-by-file module map.
-- [SDLC/01_REQUIREMENTS_SRS.md](SDLC/01_REQUIREMENTS_SRS.md): Software requirements specification.
-- [SDLC/02_ARCHITECTURE_AND_DESIGN.md](SDLC/02_ARCHITECTURE_AND_DESIGN.md): System architecture and design.
-- [SDLC/03_SDLC_DIAGRAMS.md](SDLC/03_SDLC_DIAGRAMS.md): Sequence and component diagrams.
-- [SDLC/05_DEPLOYMENT_AND_OPERATIONS.md](SDLC/05_DEPLOYMENT_AND_OPERATIONS.md): Docker build pipeline and operations runbook.
+- [Readme/SARTHI_Pitch_Deck.pdf](Readme/SARTHI_Pitch_Deck.pdf): SARTHI pitch deck (problem, demo, architecture, market, roadmap).
+- [Readme/README_JUDGE.md](Readme/README_JUDGE.md): Canonical step-by-step Judge Quick-Start Guide (fresh-laptop setup, Option 1 Source vs Option 2 Pre-Built APK, screenshots, troubleshooting).
+- [Readme/README_DEVELOPER.md](Readme/README_DEVELOPER.md): Deep technical guide (ASR/TTS pipelines, VAD thresholds, `VoiceSimilarityMatrix`, Accessibility loop).
+- [Readme/CODEBASE_SUMMARY.md](Readme/CODEBASE_SUMMARY.md): File-by-file module map.
+- [Readme/01_REQUIREMENTS_SRS.md](Readme/01_REQUIREMENTS_SRS.md): Software requirements specification.
+- [Readme/02_ARCHITECTURE_AND_DESIGN.md](Readme/02_ARCHITECTURE_AND_DESIGN.md): System architecture and design.
+- [Readme/03_SDLC_DIAGRAMS.md](Readme/03_SDLC_DIAGRAMS.md): Sequence and component diagrams.
+- [Readme/05_DEPLOYMENT_AND_OPERATIONS.md](Readme/05_DEPLOYMENT_AND_OPERATIONS.md): Docker build pipeline and operations runbook.
 - [HANDOFF.md](HANDOFF.md): Current checkpoint summary.
 - [docs/PROGRESS.md](docs/PROGRESS.md): Milestone history and evidence index (`docs/evidence/`).

@@ -2,7 +2,7 @@
 
 **SARTHI** is a voice-first Android accessibility guide built for older adults and first-time smartphone users. Instead of tapping or automating actions behind the scenes, SARTHI speaks one calm instruction at a time in **English**, **Hindi (हिन्दी)**, or **Tamil (தமிழ்)**, draws a glowing ring around the exact control to tap next, and recovers gracefully when the user taps the wrong app, submenu, or button.
 
-> **Evaluating the prototype?** Start with the step-by-step [**Judge Quick-Start Guide**](SDLC/README_JUDGE.md) (includes fresh-laptop setup, Option 1: Build from Source, Option 2: Pre-Built APK, and screenshots).
+> **Evaluating the prototype?** Start with the step-by-step [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) (includes fresh-laptop setup, Option 1: Build from Source, Option 2: Pre-Built APK, and screenshots).
 
 ---
 
@@ -53,7 +53,7 @@ Requires **JDK 17+**, **Android SDK Platform 36**, **Build Tools 35.0.0** (`ANDR
 adb devices
 adb reverse tcp:8080 tcp:8080
 
-# 2. Build and install the debug APK (or use the pre-built APK — see SDLC/README_JUDGE.md)
+# 2. Build and install the debug APK (or use the pre-built APK — see Readme/README_JUDGE.md)
 cd android
 ./gradlew :app:installDebug
 
@@ -92,8 +92,9 @@ bash scripts/smoke_compose.sh
 
 ## Documentation
 
-- [**Judge Quick-Start Guide**](SDLC/README_JUDGE.md) — Detailed fresh-laptop setup (Source & Pre-Built APK), troubleshooting, and screenshots.
-- [**Developer Onboarding & Technical Guide**](SDLC/README_DEVELOPER.md) — Deep dive into VAD, `whisper-server`, Edge-TTS/Piper caching, `VoiceSimilarityMatrix`, and Accessibility loop.
-- [**Codebase Summary**](SDLC/CODEBASE_SUMMARY.md) — File-by-file map of Android, Brain Server, and Console modules.
-- [**Architecture & Design**](SDLC/02_ARCHITECTURE_AND_DESIGN.md) & [**Deployment Runbook**](SDLC/05_DEPLOYMENT_AND_OPERATIONS.md) — System design, SDLC diagrams, and Docker pipeline.
+- [**Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf) — Problem, product walkthrough, architecture, market, and roadmap.
+- [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) — Detailed fresh-laptop setup (Source & Pre-Built APK), troubleshooting, and screenshots.
+- [**Developer Onboarding & Technical Guide**](Readme/README_DEVELOPER.md) — Deep dive into VAD, `whisper-server`, Edge-TTS/Piper caching, `VoiceSimilarityMatrix`, and Accessibility loop.
+- [**Codebase Summary**](Readme/CODEBASE_SUMMARY.md) — File-by-file map of Android, Brain Server, and Console modules.
+- [**Architecture & Design**](Readme/02_ARCHITECTURE_AND_DESIGN.md) & [**Deployment Runbook**](Readme/05_DEPLOYMENT_AND_OPERATIONS.md) — System design, SDLC diagrams, and Docker pipeline.
 - [**Project Handoff & Evidence**](HANDOFF.md) — Milestone history (`docs/PROGRESS.md`, `docs/evidence/`).
