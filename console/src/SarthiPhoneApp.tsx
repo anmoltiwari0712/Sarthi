@@ -1,0 +1,869 @@
+import { useEffect, useRef, useState } from "react";
+import { VoiceTurn } from "./voice";
+
+export type Lang = "en-IN" | "hi-IN" | "ta-IN";
+type PhoneScreen =
+  | "sarthi_home"
+  | "ask_goal"
+  | "app_drawer"
+  | "clock_detour"
+  | "settings"
+  | "sound_detour"
+  | "display"
+  | "font_size"
+  | "comfort"
+  | "done";
+
+const LANG_LABEL: Record<Lang, string> = {
+  "en-IN": "English",
+  "hi-IN": "हिन्दी",
+  "ta-IN": "தமிழ்",
+};
+
+const FONT_SIZES = [14, 16, 19, 23, 27];
+const FONT_SCALES = ["0.85×", "1.00×", "1.15×", "1.30×", "1.45×"];
+
+type CopySet = {
+  heroKicker: string;
+  heroTitle: string;
+  heroLead: string;
+  tryOutTitle: string;
+  tryOutSub: string;
+  tryOutBtn: string;
+  sampleGoal: string;
+  askTitle: string;
+  askPrompt: string;
+  speakBtn: string;
+  stopSpeakBtn: string;
+  checking: string;
+  appDrawer: string;
+  clockDetour: string;
+  settings: string;
+  soundDetour: string;
+  display: string;
+  fontSize: string;
+  fontSmallerWarn: string;
+  fontMore: string;
+  comfort: string;
+  done: string;
+  yesFinish: string;
+  keepGuiding: string;
+  tryAgain: string;
+  backBtn: string;
+  repeatBtn: string;
+  slowerBtn: string;
+  stopBtn: string;
+  samplePreview: string;
+};
+
+const COPY: Record<Lang, CopySet> = {
+  "en-IN": {
+    heroKicker: "VOICE-FIRST ANDROID GUIDE",
+    heroTitle: "Points the way. You stay in control.",
+    heroLead:
+      "Speak a goal in your own language. Sarthi highlights one button at a time, speaks calmly through Docker Whisper + Neural TTS, and recovers if you tap the wrong screen.",
+    tryOutTitle: "Try Sarthi right on your Home screen",
+    tryOutSub:
+      "Tap below to minimize Sarthi and ask what you want to do by voice or text.",
+    tryOutBtn: "Try Out Voice Guide",
+    sampleGoal: "I want to increase the font size",
+    askTitle: "What would you like to do?",
+    askPrompt: "Say or type your goal, like increasing the font size.",
+    speakBtn: "Speak goal",
+    stopSpeakBtn: "Tap to finish",
+    checking: "Listening & transcribing…",
+    appDrawer: "Tap the highlighted Settings icon.",
+    clockDetour: "You opened Clock. Tap Back to return to the App Drawer.",
+    settings: "Scroll down and tap Display.",
+    soundDetour:
+      "You opened Sound & vibration. Tap Back to return to Settings.",
+    display: "Tap Display size and text.",
+    fontSize: "Tap the plus button beside Font size to make the text larger.",
+    fontSmallerWarn:
+      "That made the text smaller. Tap the plus button to make it larger.",
+    fontMore: "Let’s make it one step larger. Tap the plus button again.",
+    comfort: "The text is larger. Is this comfortable to read?",
+    done: "All done! Your text is now larger and easier to read.",
+    yesFinish: "Yes, finish",
+    keepGuiding: "Keep guiding",
+    tryAgain: "Try walkthrough again",
+    backBtn: "Back",
+    repeatBtn: "Repeat",
+    slowerBtn: "Slower",
+    stopBtn: "Stop",
+    samplePreview: "A message from family looks like this.",
+  },
+  "hi-IN": {
+    heroKicker: "आवाज़-आधारित ANDROID गाइड",
+    heroTitle: "रास्ता दिखाए। कंट्रोल आपका।",
+    heroLead:
+      "अपनी भाषा में बोलें। सारथी एक बार में एक बटन पर हरी रिंग दिखाता है, शांत आवाज़ में बोलता है, और गलत स्क्रीन पर जाने पर वापस ले आता है।",
+    tryOutTitle: "होम स्क्रीन पर सारथी आज़माएं",
+    tryOutSub:
+      "नीचे दबाएं और बोलकर या लिखकर बताएं कि आप क्या करना चाहते हैं।",
+    tryOutBtn: "Try Out Voice Guide",
+    sampleGoal: "मुझे अपनी font size बढ़ाना है",
+    askTitle: "आप क्या करना चाहते हैं?",
+    askPrompt: "बोलें या लिखें, जैसे: मुझे अपनी font size बढ़ाना है।",
+    speakBtn: "बोलकर बताएं",
+    stopSpeakBtn: "पूरा होने पर दबाएं",
+    checking: "सुना और समझा जा रहा है…",
+    appDrawer: "चमकते हुए Settings आइकन को दबाएं।",
+    clockDetour: "आप Clock में आ गए हैं। वापस जाने के लिए Back दबाएं।",
+    settings: "नीचे जाकर Display दबाएं।",
+    soundDetour:
+      "आप Sound & vibration में आ गए हैं। वापस Settings में जाने के लिए Back दबाएं।",
+    display: "Display size and text दबाएं।",
+    fontSize: "अक्षर बड़े करने के लिए Font size के पास plus button दबाएं।",
+    fontSmallerWarn:
+      "इससे अक्षर छोटे हो गए। बड़ा करने के लिए plus button दबाएं।",
+    fontMore: "चलिए थोड़ा और बड़ा करते हैं। फिर से plus button दबाएं।",
+    comfort:
+      "देखिए, अक्षर अब बड़े हो गए हैं! क्या यह आकार पढ़ने में आरामदायक है?",
+    done: "बहुत बढ़िया! अब आपके फ़ोन के अक्षर बड़े और पढ़ने में आसान हैं।",
+    yesFinish: "हाँ, ठीक है",
+    keepGuiding: "और बड़ा करें",
+    tryAgain: "फिर से शुरू करें",
+    backBtn: "वापस",
+    repeatBtn: "दोहराएं",
+    slowerBtn: "धीरे",
+    stopBtn: "रोकें",
+    samplePreview: "परिवार का संदेश अब इस आकार में दिखेगा।",
+  },
+  "ta-IN": {
+    heroKicker: "குரல் வழி ANDROID வழிகாட்டி",
+    heroTitle: "வழி காட்டும். கட்டுப்பாடு உங்களிடம்.",
+    heroLead:
+      "உங்கள் மொழியில் பேசுங்கள். சாரதி ஒரு நேரத்தில் ஒரு பொத்தானை மட்டுமே பச்சை வளையத்தால் காட்டி அமைதியாக வழிகாட்டும்.",
+    tryOutTitle: "முகப்புத் திரையில் சாரதியை முயற்சிக்கவும்",
+    tryOutSub: "கீழே தட்டி நீங்கள் செய்ய விரும்புவதைப் பேசுங்கள்.",
+    tryOutBtn: "Try Out Voice Guide",
+    sampleGoal: "I want to increase the font size",
+    askTitle: "நீங்கள் என்ன செய்ய விரும்புகிறீர்கள்?",
+    askPrompt: "எழுத்து அளவைப் பெரிதாக்க வேண்டும் என்று சொல்லுங்கள்.",
+    speakBtn: "பேசுங்கள்",
+    stopSpeakBtn: "முடிக்க தட்டவும்",
+    checking: "கேட்டுப் புரிந்துகொள்கிறது…",
+    appDrawer: "ஒளிரும் Settings ஐகானைத் தட்டவும்.",
+    clockDetour: "நீங்கள் Clock-ஐத் திறந்துள்ளீர்கள். Back-ஐத் தட்டவும்.",
+    settings: "கீழே சென்று Display-ஐத் தட்டவும்.",
+    soundDetour: "நீங்கள் Sound-இல் உள்ளீர்கள். Settings-க்குத் திரும்ப Back-ஐத் தட்டவும்.",
+    display: "Display size and text-ஐத் தட்டவும்.",
+    fontSize: "எழுத்தைப் பெரிதாக்க Font size அருகிலுள்ள plus button-ஐத் தட்டவும்.",
+    fontSmallerWarn: "அது எழுத்தைச் சிறிதாக்கியது. பெரிதாக்க plus button-ஐத் தட்டவும்.",
+    fontMore: "இன்னும் சற்று பெரிதாக்க மீண்டும் plus button-ஐத் தட்டவும்.",
+    comfort: "எழுத்து இப்போது பெரிதாக உள்ளது. படிக்க வசதியாக உள்ளதா?",
+    done: "முடிந்தது! இப்போது எழுத்துகள் பெரிதாகவும் தெளிவாகவும் உள்ளன.",
+    yesFinish: "ஆம், போதும்",
+    keepGuiding: "இன்னும் பெரிதாக்கு",
+    tryAgain: "மீண்டும் முயற்சி செய்",
+    backBtn: "பின்செல்",
+    repeatBtn: "மீண்டும்",
+    slowerBtn: "மெதுவாக",
+    stopBtn: "நிறுத்து",
+    samplePreview: "குடும்பத்தினர் அனுப்பும் செய்தி இப்படித் தெரியும்.",
+  },
+};
+
+function matchesFontGoal(text: string): boolean {
+  const q = text.toLowerCase();
+  return (
+    q.includes("font") ||
+    q.includes("text") ||
+    q.includes("size") ||
+    q.includes("larger") ||
+    q.includes("bigger") ||
+    q.includes("zoom") ||
+    q.includes("अक्षर") ||
+    q.includes("बड़") ||
+    q.includes("छोटे") ||
+    q.includes("साइज") ||
+    q.includes("फ़ॉन्ट") ||
+    q.includes("எழுத்து") ||
+    q.includes("பெரி") ||
+    q.trim().length === 0
+  );
+}
+
+export function SarthiPhoneApp({
+  onOpenPlayground,
+}: {
+  onOpenPlayground: (initialGoal?: string) => void;
+}) {
+  const [lang, setLang] = useState<Lang>("en-IN");
+  const [slow, setSlow] = useState(false);
+  const [screen, setScreen] = useState<PhoneScreen>("sarthi_home");
+  const [caption, setCaption] = useState(COPY["en-IN"].tryOutSub);
+  const [goalInput, setGoalInput] = useState("");
+  const [activeGoal, setActiveGoal] = useState("");
+  const [fontIdx, setFontIdx] = useState(1);
+  const [baselineIdx, setBaselineIdx] = useState(1);
+  const [micState, setMicState] = useState<"idle" | "listening" | "processing">("idle");
+  const [micLevel, setMicLevel] = useState(0);
+  const [audioNote, setAudioNote] = useState("");
+  const [transcript, setTranscript] = useState("");
+
+  const playback = useRef<HTMLAudioElement | null>(null);
+  const speechAbort = useRef<AbortController | null>(null);
+  const recording = useRef<VoiceTurn | null>(null);
+  const transcribeAbort = useRef<AbortController | null>(null);
+
+  const c = COPY[lang];
+  const atMax = fontIdx >= FONT_SIZES.length - 1;
+
+  function stopAudio() {
+    speechAbort.current?.abort();
+    speechAbort.current = null;
+    if (playback.current) {
+      playback.current.pause();
+      URL.revokeObjectURL(playback.current.src);
+      playback.current = null;
+    }
+  }
+
+  function stopMic() {
+    recording.current?.abort();
+    recording.current = null;
+    transcribeAbort.current?.abort();
+    transcribeAbort.current = null;
+    setMicLevel(0);
+  }
+
+  useEffect(() => {
+    return () => {
+      stopAudio();
+      stopMic();
+    };
+  }, []);
+
+  async function speak(message: string, overrideSlow = slow) {
+    stopAudio();
+    setAudioNote("");
+    const ctrl = new AbortController();
+    speechAbort.current = ctrl;
+    try {
+      const res = await fetch("/v1/voice/speak", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: message, language: lang, slow: overrideSlow }),
+      });
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      if (ctrl.signal.aborted) return;
+      const audio = new Audio(URL.createObjectURL(blob));
+      playback.current = audio;
+      audio.onended = () => {
+        if (playback.current === audio) stopAudio();
+      };
+      await audio.play();
+    } catch {
+      if (!ctrl.signal.aborted) {
+        setAudioNote("Browser blocked autoplay or audio unavailable — tap Repeat to hear.");
+      }
+    }
+  }
+
+  function go(next: PhoneScreen, msg: string, speakNow = true) {
+    stopMic();
+    setMicState("idle");
+    setScreen(next);
+    setCaption(msg);
+    if (speakNow) void speak(msg);
+  }
+
+  function changeLang(nextLang: Lang) {
+    stopAudio();
+    stopMic();
+    setLang(nextLang);
+    setMicState("idle");
+    setScreen("sarthi_home");
+    setCaption(COPY[nextLang].tryOutSub);
+    setTranscript("");
+  }
+
+  function startTryOut() {
+    setFontIdx(1);
+    setBaselineIdx(1);
+    setTranscript("");
+    setGoalInput("");
+    go("ask_goal", c.askPrompt, true);
+  }
+
+  function submitGoal(text: string) {
+    const clean = text.trim() || c.sampleGoal;
+    setActiveGoal(clean);
+    if (matchesFontGoal(clean)) {
+      go("app_drawer", c.appDrawer, true);
+    } else {
+      onOpenPlayground(clean);
+    }
+  }
+
+  function adjustFont(delta: number) {
+    const next = Math.max(0, Math.min(FONT_SIZES.length - 1, fontIdx + delta));
+    setFontIdx(next);
+    if (delta < 0) {
+      go("font_size", c.fontSmallerWarn, true);
+    } else if (next <= baselineIdx) {
+      go("font_size", c.fontSize, true);
+    } else {
+      go("comfort", c.comfort, true);
+    }
+  }
+
+  function keepGuidingLarger() {
+    if (atMax) {
+      go("done", c.done, true);
+      return;
+    }
+    setBaselineIdx(fontIdx);
+    go("font_size", c.fontMore, true);
+  }
+
+  async function finishVoice(turn: VoiceTurn, mode: "goal" | "comfort") {
+    if (recording.current !== turn) return;
+    recording.current = null;
+    const pcm = turn.finish();
+    const ctrl = new AbortController();
+    transcribeAbort.current = ctrl;
+    setMicState("processing");
+    setMicLevel(0);
+    try {
+      const res = await fetch(`/v1/voice/transcribe?language=${lang}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: pcm,
+        signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (ctrl.signal.aborted) return;
+      const recognized = String(data.text || "").trim();
+      setTranscript(recognized);
+      setMicState("idle");
+      if (mode === "goal") {
+        if (recognized) {
+          setGoalInput(recognized);
+          submitGoal(recognized);
+        } else {
+          setCaption(c.askPrompt);
+        }
+      } else {
+        const lower = recognized.toLowerCase().replace(/[.,!?]/g, "");
+        if (/(no|nope|nahi|नहीं|ना|और|keep|larger|bigger|இல்லை|பெரி)/.test(lower)) {
+          keepGuidingLarger();
+        } else if (/(yes|yeah|yep|ha|haa|haan|हाँ|ठीक|ok|finish|ஆம்|போதும்)/.test(lower)) {
+          go("done", c.done, true);
+        } else {
+          void speak(c.comfort);
+        }
+      }
+    } catch {
+      if (!ctrl.signal.aborted) {
+        setMicState("idle");
+        setAudioNote("Could not transcribe speech — you can type or tap a button below.");
+      }
+    }
+  }
+
+  async function toggleVoice(mode: "goal" | "comfort") {
+    if (recording.current) {
+      await finishVoice(recording.current, mode);
+      return;
+    }
+    stopAudio();
+    setAudioNote("");
+    const turn = new VoiceTurn();
+    recording.current = turn;
+    setMicState("listening");
+    try {
+      await turn.start(
+        () => void finishVoice(turn, mode),
+        (lvl) => setMicLevel(lvl),
+      );
+    } catch {
+      if (recording.current === turn) {
+        recording.current = null;
+        setMicState("idle");
+        setAudioNote("Microphone permission denied or unavailable — use text or buttons instead.");
+      }
+    }
+  }
+
+  const showOverlayPill =
+    screen !== "sarthi_home" && screen !== "ask_goal" && screen !== "done";
+
+  return (
+    <section className="phone-stage" aria-label="Interactive SARTHI App">
+      <div className="stage-left">
+        <div className="kicker">
+          <span />
+          {c.heroKicker}
+        </div>
+        <h1 className="hero-title">{c.heroTitle}</h1>
+        <p className="hero-lead">{c.heroLead}</p>
+
+        <div className="lang-row" role="group" aria-label="Language selector">
+          {(["en-IN", "hi-IN", "ta-IN"] as Lang[]).map((code) => (
+            <button
+              key={code}
+              className={lang === code ? "chip active" : "chip"}
+              onClick={() => changeLang(code)}
+            >
+              {LANG_LABEL[code]}
+            </button>
+          ))}
+          <button
+            className={slow ? "chip active" : "chip"}
+            onClick={() => setSlow((s) => !s)}
+            title="Toggle slower speech pace"
+          >
+            {slow ? "Pace: Slow" : "Pace: Normal"}
+          </button>
+        </div>
+
+        <div className="caption-card" aria-live="polite">
+          <div className="caption-head">
+            <span className="pill-badge">
+              {screen === "sarthi_home"
+                ? "READY"
+                : screen === "done"
+                  ? "VERIFIED"
+                  : "LIVE VOICE GUIDE"}
+            </span>
+            {activeGoal && (
+              <span className="goal-tag">Goal: “{activeGoal}”</span>
+            )}
+          </div>
+          <p className="caption-text">{caption}</p>
+          {transcript && (
+            <p className="transcript-note">Whisper heard: “{transcript}”</p>
+          )}
+          {audioNote && <p className="audio-note">{audioNote}</p>}
+        </div>
+
+        <div className="quick-bar">
+          {screen === "sarthi_home" && (
+            <button className="primary-btn" onClick={startTryOut}>
+              {c.tryOutBtn} <span aria-hidden="true">→</span>
+            </button>
+          )}
+          {screen === "ask_goal" && (
+            <button
+              className="secondary-btn"
+              onClick={() => {
+                setGoalInput(c.sampleGoal);
+                submitGoal(c.sampleGoal);
+              }}
+            >
+              Try: “{c.sampleGoal}”
+            </button>
+          )}
+          {screen !== "sarthi_home" && (
+            <button
+              className="ghost-btn"
+              onClick={() => void speak(caption, slow)}
+            >
+              {c.repeatBtn} audio
+            </button>
+          )}
+          {screen !== "sarthi_home" && (
+            <button
+              className="ghost-btn"
+              onClick={() => changeLang(lang)}
+            >
+              Reset Home
+            </button>
+          )}
+        </div>
+
+        <div className="flow-hints">
+          <span>Try wrong-turn recovery inside the phone:</span>
+          <span>
+            Tap <b>Clock</b> in App Drawer, <b>Sound &amp; vibration</b> in Settings, or <b>−</b> on Font size.
+          </span>
+        </div>
+      </div>
+
+      <div className="stage-right">
+        <div className="phone-bezel" role="region" aria-label="SARTHI Phone Screen">
+          <div className="phone-notch">
+            <span>9:41</span>
+            <span className="camera-dot" />
+            <span>5G · 100%</span>
+          </div>
+
+          {showOverlayPill && (
+            <div className="sarthi-overlay-pill">
+              <div className="pill-top">
+                <span className="pill-label">LIVE GUIDANCE</span>
+                <span className="listening-dot">
+                  {micState === "listening" ? "Listening" : "Active"}
+                </span>
+              </div>
+              <div className="pill-say">{caption}</div>
+              <div className="pill-actions">
+                <button onClick={() => void speak(caption, false)}>
+                  {c.repeatBtn}
+                </button>
+                <button onClick={() => void speak(caption, true)}>
+                  {c.slowerBtn}
+                </button>
+                <button onClick={() => changeLang(lang)}>{c.stopBtn}</button>
+              </div>
+            </div>
+          )}
+
+          <div className="phone-body">
+            {screen === "sarthi_home" && (
+              <div className="screen-sarthi-home">
+                <div className="app-header">
+                  <span className="app-brand">
+                    <span className="mini-mark">
+                      <i /><i /><i /><i /><i />
+                    </span>
+                    Sarthi
+                  </span>
+                  <button
+                    className="lang-pill"
+                    onClick={() => {
+                      const order: Lang[] = ["en-IN", "hi-IN", "ta-IN"];
+                      changeLang(order[(order.indexOf(lang) + 1) % order.length]);
+                    }}
+                    title="Switch language"
+                  >
+                    {LANG_LABEL[lang]}
+                  </button>
+                </div>
+                <div className="status-ok">
+                  <span className="green-dot" /> Live guidance service is active
+                </div>
+                <div className="namaste-kicker">NAMASTE, FRIEND</div>
+                <div className="hero-card">
+                  <span className="proto-pill">LIVE PROTOTYPE TRY-OUT</span>
+                  <button
+                    className="orb-btn"
+                    onClick={startTryOut}
+                    aria-label={c.tryOutBtn}
+                  >
+                    <span className="orb-bars">
+                      <i /><i /><i /><i /><i />
+                    </span>
+                  </button>
+                  <h2>{c.tryOutTitle}</h2>
+                  <p>{c.tryOutSub}</p>
+                  <div className="sample-quote">“{c.sampleGoal}”</div>
+                  <button className="phone-cta" onClick={startTryOut}>
+                    {c.tryOutBtn}
+                  </button>
+                </div>
+                <div className="phone-bottom-nav" aria-hidden="true">
+                  <span className="nav-item active">🏠<small>Home</small></span>
+                  <span className="nav-item">⚙️<small>Settings</small></span>
+                  <span className="nav-item">👤<small>Profile</small></span>
+                </div>
+              </div>
+            )}
+
+            {screen === "ask_goal" && (
+              <div className="screen-launcher">
+                <div className="floating-ask">
+                  <div className="pill-top">
+                    <span className="pill-label">SARTHI</span>
+                  </div>
+                  <h3>{c.askTitle}</h3>
+                  <p>{c.askPrompt}</p>
+                  <button
+                    className={micState === "listening" ? "mic-btn live" : "mic-btn"}
+                    disabled={micState === "processing"}
+                    style={{
+                      boxShadow:
+                        micState === "listening"
+                          ? `0 0 0 ${6 + micLevel * 12}px rgba(211, 237, 149, 0.35)`
+                          : undefined,
+                    }}
+                    onClick={() => void toggleVoice("goal")}
+                  >
+                    {micState === "listening"
+                      ? c.stopSpeakBtn
+                      : micState === "processing"
+                        ? c.checking
+                        : c.speakBtn}
+                  </button>
+                  <form
+                    className="goal-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      submitGoal(goalInput);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={goalInput}
+                      onChange={(e) => setGoalInput(e.target.value)}
+                      placeholder={c.sampleGoal}
+                      aria-label="Type a goal"
+                    />
+                    <button type="submit">Go</button>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {screen === "app_drawer" && (
+              <div className="screen-drawer">
+                <div className="search-bar">Search apps</div>
+                <div className="app-grid">
+                  {[
+                    { name: "Contacts", icon: "👤" },
+                    { name: "Files", icon: "📁" },
+                    { name: "Messages", icon: "💬" },
+                    { name: "Phone", icon: "📞" },
+                    { name: "Photos", icon: "🖼️" },
+                    { name: "Clock", icon: "⏰", action: () => go("clock_detour", c.clockDetour) },
+                    {
+                      name: "Settings",
+                      icon: "⚙️",
+                      target: true,
+                      action: () => go("settings", c.settings),
+                    },
+                    { name: "YouTube", icon: "▶️" },
+                  ].map((app) => (
+                    <button
+                      key={app.name}
+                      className={app.target ? "app-icon target-ring" : "app-icon"}
+                      onClick={app.action}
+                    >
+                      <span className="icon-box">{app.icon}</span>
+                      <span>{app.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {screen === "clock_detour" && (
+              <div className="screen-detour">
+                <div className="settings-top">
+                  <button
+                    className="back-chip target-ring"
+                    onClick={() => go("app_drawer", c.appDrawer)}
+                  >
+                    ← {c.backBtn}
+                  </button>
+                  <span>Clock</span>
+                </div>
+                <div className="detour-body">
+                  <div className="big-clock">09:41</div>
+                  <p>Wrong app opened — tap the highlighted Back button.</p>
+                </div>
+              </div>
+            )}
+
+            {screen === "settings" && (
+              <div className="screen-settings">
+                <div className="settings-header">Settings</div>
+                {[
+                  { label: "Network & internet", sub: "Mobile, Wi-Fi, hotspot" },
+                  { label: "Connected devices", sub: "Bluetooth, pairing" },
+                  { label: "Apps", sub: "Assistant, recent apps" },
+                  {
+                    label: "Sound & vibration",
+                    sub: "Volume, haptics",
+                    action: () => go("sound_detour", c.soundDetour),
+                  },
+                  {
+                    label: "Display & touch",
+                    sub: "Dark theme, font size, touch",
+                    target: true,
+                    action: () => go("display", c.display),
+                  },
+                  { label: "Wallpaper & style", sub: "Colors, themed icons" },
+                ].map((row) => (
+                  <button
+                    key={row.label}
+                    className={row.target ? "settings-row target-ring" : "settings-row"}
+                    onClick={row.action}
+                  >
+                    <div>
+                      <strong>{row.label}</strong>
+                      <small>{row.sub}</small>
+                    </div>
+                    <span>›</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {screen === "sound_detour" && (
+              <div className="screen-settings">
+                <div className="settings-top">
+                  <button
+                    className="back-chip target-ring"
+                    onClick={() => go("settings", c.settings)}
+                  >
+                    ← {c.backBtn}
+                  </button>
+                  <span>Sound &amp; vibration</span>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Media volume</strong>
+                    <small>70%</small>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Ring volume</strong>
+                    <small>85%</small>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {screen === "display" && (
+              <div className="screen-settings">
+                <div className="settings-top">
+                  <button
+                    className="back-chip"
+                    onClick={() => go("settings", c.settings)}
+                  >
+                    ←
+                  </button>
+                  <span>Display</span>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Brightness level</strong>
+                    <small>62%</small>
+                  </div>
+                </div>
+                <button
+                  className="settings-row target-ring"
+                  onClick={() => go("font_size", c.fontSize)}
+                >
+                  <div>
+                    <strong>Display size and text</strong>
+                    <small>Font size: {FONT_SCALES[fontIdx]}</small>
+                  </div>
+                  <span>›</span>
+                </button>
+                <div className="settings-row">
+                  <div>
+                    <strong>Screen timeout</strong>
+                    <small>1 minute</small>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {(screen === "font_size" || screen === "comfort") && (
+              <div className="screen-settings">
+                <div className="settings-top">
+                  <button
+                    className="back-chip"
+                    onClick={() => go("display", c.display)}
+                  >
+                    ←
+                  </button>
+                  <span>Display size and text</span>
+                </div>
+                <div
+                  className="preview-box"
+                  style={{ fontSize: FONT_SIZES[fontIdx] }}
+                >
+                  {c.samplePreview}
+                </div>
+                <div className="slider-card">
+                  <div className="slider-head">
+                    <strong>Font size</strong>
+                    <span>{FONT_SCALES[fontIdx]}</span>
+                  </div>
+                  <div className="slider-controls">
+                    <button
+                      aria-label="Decrease font size"
+                      disabled={fontIdx === 0 || screen === "comfort"}
+                      onClick={() => adjustFont(-1)}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={FONT_SIZES.length - 1}
+                      value={fontIdx}
+                      readOnly
+                      aria-label="Font size level"
+                    />
+                    <button
+                      aria-label="Increase font size"
+                      className={screen === "font_size" && !atMax ? "target-ring" : ""}
+                      disabled={atMax || screen === "comfort"}
+                      onClick={() => adjustFont(1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {screen === "comfort" && (
+                  <div className="comfort-box">
+                    <button
+                      className={micState === "listening" ? "mic-btn live" : "mic-btn"}
+                      disabled={micState === "processing"}
+                      onClick={() => void toggleVoice("comfort")}
+                    >
+                      {micState === "listening"
+                        ? c.stopSpeakBtn
+                        : micState === "processing"
+                          ? c.checking
+                          : `🎙️ ${c.speakBtn}`}
+                    </button>
+                    <div className="comfort-btns">
+                      <button
+                        className="phone-cta"
+                        onClick={() => go("done", c.done, true)}
+                      >
+                        {c.yesFinish}
+                      </button>
+                      {!atMax && (
+                        <button
+                          className="secondary-btn"
+                          onClick={keepGuidingLarger}
+                        >
+                          {c.keepGuiding}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {screen === "done" && (
+              <div className="screen-done">
+                <div className="done-badge">✓</div>
+                <h3>{c.done}</h3>
+                <p className="scale-summary">
+                  Verified font scale: <b>1.00× → {FONT_SCALES[fontIdx]}</b>
+                </p>
+                <div
+                  className="preview-box"
+                  style={{ fontSize: FONT_SIZES[fontIdx] }}
+                >
+                  {c.samplePreview}
+                </div>
+                <button className="phone-cta" onClick={startTryOut}>
+                  {c.tryAgain}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="home-indicator" aria-hidden="true" />
+        </div>
+      </div>
+    </section>
+  );
+}

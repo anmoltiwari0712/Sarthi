@@ -12,7 +12,7 @@
 | :--- | :--- |
 | **How do I run SARTHI from scratch (or with the pre-built APK)?** | [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) |
 | **Where is the Pitch Deck?** | [**SARTHI Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf) |
-| **Is there a web phone simulator at `localhost:8080`?** | No — `http://localhost:8080/` is the **Brain Status Console** ([`console/`](console/)). All interactive guidance runs on the **Android app** (`in.sarthi.guide`). |
+| **Is there an interactive web app at `localhost:8080`?** | **Yes** — opening `http://localhost:8080/` launches the **Interactive SARTHI Web App** ([`console/`](console/)) powered by the live Docker Brain (Whisper STT + Edge-TTS/Piper + Font Size walkthrough + Brain Playground), plus live pairing for the **Android app** (`in.sarthi.guide`). |
 | **Do I need any API keys?** | **No.** `docker compose up -d --build` runs Whisper ASR + Edge-TTS/Piper locally with zero keys. *(Optional host Ollama can be enabled via `SARTHI_OLLAMA_MODEL`.)* |
 | **How do VAD, `whisper-server`, Edge-TTS/Piper, and `VoiceSimilarityMatrix` work?** | [**Developer Onboarding & Technical Guide**](Readme/README_DEVELOPER.md) |
 | **Where is each file in Android, Server, and Console?** | [**Codebase Summary**](Readme/CODEBASE_SUMMARY.md) |
@@ -30,7 +30,7 @@
 | :--- | :--- | :--- |
 | **Android App** (`in.sarthi.guide`) | [`android/`](android/) | Voice UI, 6-step voice onboarding, permissions gate, Android Accessibility service (`LiveGuide`), glowing ring overlay (`TrialOverlay`), offline-capable `VoiceSimilarityMatrix`, and deterministic `FontSizeGuide`. |
 | **Local Brain Server** | [`server/`](server/) | Dockerized FastAPI backend on `127.0.0.1:8080` running persistent `whisper-server` daemons (`ggml-tiny.bin` for English, `ggml-small-q5_1.bin` for Hindi/Tamil), Edge-TTS neural voices with offline Piper ONNX fallback, and WebSocket planner/verifier (`/v1/session`). |
-| **Brain Status Console** | [`console/`](console/) | Lightweight status dashboard served at `http://localhost:8080/` showing Brain readiness, speech status, and paired Android sessions. |
+| **SARTHI Web App & Console** | [`console/`](console/) | Interactive SARTHI Phone Walkthrough (voice-enabled Font Size flow, wrong-turn recovery, English/Hindi/Tamil) + Brain Playground (`/v1/plan`, `/v1/verify`) + Android pairing status, served at `http://localhost:8080/`. |
 
 ---
 
