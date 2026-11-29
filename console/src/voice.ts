@@ -1,7 +1,7 @@
 /**
  * Browser microphone capture producing mono 16 kHz PCM16 audio for /v1/voice/transcribe.
- * Handles arbitrary hardware AudioContext sample rates (44.1 / 48 kHz) by resampling to 16 kHz
- * and mutes destination output to avoid speaker feedback.
+ * Handles arbitrary hardware AudioContext sample rates by resampling to 16 kHz,
+ * mutes destination output to avoid feedback, and supports hands-free auto-stop.
  */
 export class VoiceTurn {
   private stream?: MediaStream;
@@ -13,11 +13,13 @@ export class VoiceTurn {
   private timer?: number;
   private closed = false;
   private sourceSampleRate = 16000;
+  public hasSpoken = false;
 
   async start(
-    onLimit: () => void,
+    onTimeout: () => void,
     onLevel?: (level: number) => void,
-    onAutoStop?: () => void,
+    onSpeechDone?: () => void,
+    maxMs = 15000,
   ) {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Microphone API requires localhost or HTTPS.");
@@ -47,13 +49,12 @@ export class VoiceTurn {
     if (this.closed) return;
 
     this.sourceSampleRate = context.sampleRate || 16000;
-    const maxSourceSamples = Math.round(this.sourceSampleRate * 15);
+    const maxSourceSamples = Math.round((this.sourceSampleRate * maxMs) / 1000);
     const input = context.createMediaStreamSource(stream);
     const node = context.createScriptProcessor(2048, 1, 1);
     const muteGain = context.createGain();
     muteGain.gain.value = 0;
 
-    let hasSpoken = false;
     let silentSince = 0;
 
     node.onaudioprocess = (event) => {
@@ -70,24 +71,24 @@ export class VoiceTurn {
         sumSq += copy[i] * copy[i];
       }
       const rms = Math.sqrt(sumSq / Math.max(1, copy.length));
-      if (onLevel) onLevel(Math.min(1, peak * 3));
+      if (onLevel) onLevel(Math.min(1, peak * 3.2));
 
       this.chunks.push(copy);
       this.totalSamples += copy.length;
 
-      if (rms > 0.015 || peak > 0.045) {
-        hasSpoken = true;
+      if (rms > 0.011 || peak > 0.038) {
+        this.hasSpoken = true;
         silentSince = 0;
-      } else if (hasSpoken && onAutoStop) {
+      } else if (this.hasSpoken && onSpeechDone) {
         silentSince += copy.length / this.sourceSampleRate;
-        if (silentSince >= 1.15) {
-          onAutoStop();
+        if (silentSince >= 1.05) {
+          onSpeechDone();
           return;
         }
       }
 
       if (this.totalSamples >= maxSourceSamples) {
-        onLimit();
+        onTimeout();
       }
     };
 
@@ -97,7 +98,7 @@ export class VoiceTurn {
 
     this.node = node;
     this.muteGain = muteGain;
-    this.timer = window.setTimeout(onLimit, 15000);
+    this.timer = window.setTimeout(onTimeout, maxMs);
   }
 
   finish(): ArrayBuffer {
