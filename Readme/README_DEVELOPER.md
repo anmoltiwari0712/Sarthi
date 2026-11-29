@@ -75,7 +75,7 @@ Audio synthesis is requested via `POST /v1/voice/speak` (`{"text": "...", "langu
    - Controlled by `SARTHI_TTS_MODE=piper` or triggered automatically when `edge-tts` fails/times out (e.g., offline environment).
    - Uses pinned pre-downloaded ONNX models in `/opt/sarthi/voices/`:
      - `en-IN.onnx` (`en_US-hfc_female-medium`)
-     - `hi-IN.onnx` (`hi_IN-rohan-medium`)
+     - `hi-IN.onnx` (`hi_IN-priyamvada-medium`)
      - `ta-IN.onnx` (`ta_IN-roja-medium`)
    - Serialized safely with `synthesis_lock` (`length_scale = 1.22` when `slow=True`), cached via `@lru_cache(maxsize=3)`.
 3. **Multi-Layer Caching & Prewarming:**

@@ -226,21 +226,29 @@ async def speak(utterance: Utterance):
         return Response(cached, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     wav_bytes: bytes | None = None
+    used_neural = False
     if mode == "auto":
-        try:
-            wav_bytes = await asyncio.wait_for(
-                synthesize_neural(utterance.text, utterance.language, utterance.slow),
-                timeout=6.0,
-            )
-        except Exception as exc:  # noqa: BLE001 — fall back silently to local Piper when offline
-            logger.warning("Neural TTS unavailable (%s); falling back to local Piper.", type(exc).__name__)
+        for attempt in range(2):
+            try:
+                wav_bytes = await asyncio.wait_for(
+                    synthesize_neural(utterance.text, utterance.language, utterance.slow),
+                    timeout=6.0,
+                )
+                used_neural = True
+                break
+            except Exception as exc:  # noqa: BLE001 — fall back silently to local Piper when offline
+                if attempt == 1:
+                    logger.warning("Neural TTS unavailable (%s); falling back to local Piper.", type(exc).__name__)
 
     if wav_bytes is None:
         wav_bytes = await run_in_threadpool(synthesize_piper, utterance.text, utterance.language, utterance.slow)
 
-    _audio_cache[cache_key] = wav_bytes
-    if len(_audio_cache) > AUDIO_CACHE_LIMIT:
-        _audio_cache.popitem(last=False)
+    # Cache neural responses in auto mode, or Piper responses when explicitly in piper mode.
+    # Avoid caching transient offline fallbacks so Edge-TTS recovers cleanly on the next turn.
+    if used_neural or mode == "piper":
+        _audio_cache[cache_key] = wav_bytes
+        if len(_audio_cache) > AUDIO_CACHE_LIMIT:
+            _audio_cache.popitem(last=False)
     return Response(wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 

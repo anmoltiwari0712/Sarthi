@@ -431,7 +431,7 @@ export function SarthiPhoneApp() {
     return blob;
   }
 
-  function prefetchWalkthroughTts(l: Lang, isSlow: boolean) {
+  async function prefetchWalkthroughTts(l: Lang, isSlow: boolean) {
     const set = COPY[l];
     const items = [
       set.askPrompt,
@@ -442,8 +442,14 @@ export function SarthiPhoneApp() {
       set.comfort,
       set.done,
     ];
+    // Prefetch sequentially so Edge-TTS is never hit by a parallel burst that triggers fallback
     for (const msg of items) {
-      void fetchTtsBlob(msg, l, isSlow).catch(() => {});
+      if (langRef.current !== l) break;
+      try {
+        await fetchTtsBlob(msg, l, isSlow);
+      } catch {
+        // ignore prefetch errors
+      }
     }
   }
 
@@ -557,7 +563,7 @@ export function SarthiPhoneApp() {
     setGoalInput("");
     setShowTypeFallback(false);
     // Start persistent always-on mic immediately inside the user click gesture!
-    prefetchWalkthroughTts(langRef.current, slowRef.current);
+    void prefetchWalkthroughTts(langRef.current, slowRef.current);
     await ensureAlwaysOnMic();
     go("ask_goal", COPY[langRef.current].askPrompt);
   }
