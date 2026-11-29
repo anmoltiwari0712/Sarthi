@@ -91,8 +91,8 @@ Sarthi2.0/
 
 | File | Responsibility |
 | :--- | :--- |
-| [`console/src/main.tsx`](../console/src/main.tsx) | Top-level React shell with mode switcher (**Interactive App** / **Brain Playground**) and live Brain + Android Companion status popover (`/v1/status`, `/v1/connections`). |
-| [`console/src/SarthiPhoneApp.tsx`](../console/src/SarthiPhoneApp.tsx) | Interactive SARTHI phone experience matching the Android UI (English/Hindi/Tamil, **Try Out Voice Guide**, glowing green ring, wrong-turn recovery, font-size slider + comfort check) backed by `/v1/voice/transcribe` and `/v1/voice/speak`. |
-| [`console/src/BrainPlayground.tsx`](../console/src/BrainPlayground.tsx) | Interactive Brain Planner & Verifier playground using `/v1/demo`, `/v1/plan`, and `/v1/verify` on captured Android screens. |
-| [`console/src/voice.ts`](../console/src/voice.ts) | Browser 16 kHz mono PCM16 microphone capture (`VoiceTurn`) with live audio level metering. |
+| [`console/src/main.tsx`](../console/src/main.tsx) | Top-level React shell rendering `SarthiPhoneApp` directly with live Brain + Android Companion status popover (`/v1/status`, `/v1/connections`). |
+| [`console/src/SarthiPhoneApp.tsx`](../console/src/SarthiPhoneApp.tsx) | Voice-first interactive SARTHI phone experience matching the Android UI (English/Hindi/Tamil, **Try Out Voice Guide**, glowing green ring, wrong-turn recovery, font-size slider + comfort check, live voice commands, secondary collapsed text fallback) backed by `/v1/voice/transcribe` and `/v1/voice/speak`. |
+| [`console/src/voiceSimilarityMatrix.ts`](../console/src/voiceSimilarityMatrix.ts) | TypeScript port of Android's `VoiceSimilarityMatrix.kt`, `FontSizeGuide.matches`, and `VoiceAnswer.comfortAnswer` to rescue Whisper mis-hearings in English, Hindi, and Tamil. |
+| [`console/src/voice.ts`](../console/src/voice.ts) | Browser microphone capture (`VoiceTurn`) with native-to-16 kHz resampling, muted monitor gain, VAD silence auto-stop, and live audio level metering. |
 | [`Dockerfile`](../Dockerfile) & [`docker-compose.yml`](../docker-compose.yml) | Compiles `whisper.cpp`, bundles Whisper + Piper models, builds `console/dist` into `public/`, and serves Uvicorn on `0.0.0.0:8080` (published as `${SARTHI_PORT:-8080}:8080`). |

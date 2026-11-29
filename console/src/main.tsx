@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrainPlayground } from "./BrainPlayground";
 import { SarthiPhoneApp } from "./SarthiPhoneApp";
 import "./styles.css";
 
@@ -22,8 +21,6 @@ export function Mark() {
 }
 
 function App() {
-  const [tab, setTab] = useState<"app" | "playground">("app");
-  const [playgroundGoal, setPlaygroundGoal] = useState<string>();
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState(false);
   const [details, setDetails] = useState(false);
@@ -78,20 +75,7 @@ function App() {
             <Mark />
             Sarthi
           </a>
-          <nav className="mode-tabs" aria-label="App views">
-            <button
-              className={tab === "app" ? "tab active" : "tab"}
-              onClick={() => setTab("app")}
-            >
-              Interactive App
-            </button>
-            <button
-              className={tab === "playground" ? "tab active" : "tab"}
-              onClick={() => setTab("playground")}
-            >
-              Brain Playground
-            </button>
-          </nav>
+          <span className="navlabel">Voice-first Android guide</span>
           <button
             className="status"
             onClick={() => setDetails(!details)}
@@ -121,7 +105,7 @@ function App() {
               Protocol {status?.protocol ?? "—"} ·{" "}
               {status?.ollama?.state === "ready"
                 ? `Local AI (${status.ollama.model})`
-                : "Keyless + Whisper + Edge-TTS/Piper"}
+                : "Whisper STT + Edge-TTS/Piper"}
             </span>
           </aside>
         )}
@@ -138,23 +122,14 @@ function App() {
           </aside>
         )}
 
-        {tab === "app" ? (
-          <SarthiPhoneApp
-            onOpenPlayground={(goal) => {
-              setPlaygroundGoal(goal);
-              setTab("playground");
-            }}
-          />
-        ) : (
-          <BrainPlayground status={status} initialGoal={playgroundGoal} />
-        )}
+        <SarthiPhoneApp />
 
         <footer>
           <span>SARTHI · Voice-first Android accessibility guide</span>
           <span>
             {status?.ollama?.state === "ready"
               ? `Local AI (${status.ollama.model})`
-              : "Whisper STT + Edge-TTS/Piper · Zero keys"}
+              : "Whisper STT + Edge-TTS/Piper + VoiceSimilarityMatrix"}
           </span>
         </footer>
       </main>

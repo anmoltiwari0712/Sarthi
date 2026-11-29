@@ -305,6 +305,13 @@ header {
   color: #3a693d;
 }
 
+.matrix-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: #4a634a;
+  font-weight: 600;
+}
+
 .audio-note {
   margin: 8px 0 0;
   font-size: 13px;
@@ -667,6 +674,67 @@ header {
   margin: 0;
   font-size: 13px;
   color: #c8d7c7;
+}
+
+.voice-primary-btn {
+  background: #d3ed95;
+  color: #1c3324;
+  border: 0;
+  border-radius: 16px;
+  padding: 15px 16px;
+  font-weight: 700;
+  font-size: 15px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.voice-primary-btn.live {
+  background: #9ce66e;
+}
+
+.orb-bars.small i {
+  height: 8px;
+}
+
+.orb-bars.small i:nth-child(even) {
+  height: 14px;
+}
+
+.orb-bars.small i:nth-child(3) {
+  height: 20px;
+}
+
+.mic-meter {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: #223829;
+  overflow: hidden;
+}
+
+.mic-meter-fill {
+  height: 100%;
+  background: #d3ed95;
+  transition: width 80ms linear;
+}
+
+.fallback-toggle {
+  background: transparent;
+  border: 0;
+  color: #b7cbb7;
+  font-size: 12px;
+  text-decoration: underline;
+  padding: 2px 0;
+  align-self: center;
+}
+
+.pill-actions button.voice-cmd-active {
+  background: #d3ed95;
+  color: #1c3324;
+  border-color: #d3ed95;
 }
 
 .mic-btn {

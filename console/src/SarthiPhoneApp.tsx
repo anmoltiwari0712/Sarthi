@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { VoiceTurn } from "./voice";
+import {
+  matchComfortAnswer,
+  matchFontSizeGoal,
+  matchLiveCommand,
+} from "./voiceSimilarityMatrix";
 
 export type Lang = "en-IN" | "hi-IN" | "ta-IN";
 type PhoneScreen =
@@ -34,8 +39,12 @@ type CopySet = {
   askTitle: string;
   askPrompt: string;
   speakBtn: string;
-  stopSpeakBtn: string;
+  listeningHint: string;
   checking: string;
+  typeToggle: string;
+  typeHide: string;
+  unsupportedGoal: string;
+  conflictGoal: string;
   appDrawer: string;
   clockDetour: string;
   settings: string;
@@ -45,6 +54,7 @@ type CopySet = {
   fontSmallerWarn: string;
   fontMore: string;
   comfort: string;
+  comfortRetry: string;
   done: string;
   yesFinish: string;
   keepGuiding: string;
@@ -53,6 +63,7 @@ type CopySet = {
   repeatBtn: string;
   slowerBtn: string;
   stopBtn: string;
+  commandBtn: string;
   samplePreview: string;
 };
 
@@ -61,20 +72,26 @@ const COPY: Record<Lang, CopySet> = {
     heroKicker: "VOICE-FIRST ANDROID GUIDE",
     heroTitle: "Points the way. You stay in control.",
     heroLead:
-      "Speak a goal in your own language. Sarthi highlights one button at a time, speaks calmly through Docker Whisper + Neural TTS, and recovers if you tap the wrong screen.",
+      "Speak in your own language. Sarthi listens through Whisper, rescues mis-heard words with VoiceSimilarityMatrix, highlights one button at a time, and guides every tap.",
     tryOutTitle: "Try Sarthi right on your Home screen",
     tryOutSub:
-      "Tap below to minimize Sarthi and ask what you want to do by voice or text.",
+      "Tap below to minimize Sarthi and speak what you want to do.",
     tryOutBtn: "Try Out Voice Guide",
     sampleGoal: "I want to increase the font size",
     askTitle: "What would you like to do?",
-    askPrompt: "Say or type your goal, like increasing the font size.",
-    speakBtn: "Speak goal",
-    stopSpeakBtn: "Tap to finish",
-    checking: "Listening & transcribing…",
+    askPrompt: "Speak your request, for example: “I want to increase the font size”.",
+    speakBtn: "Tap & Speak Goal",
+    listeningHint: "Listening… Speak now (tap to finish)",
+    checking: "Whisper is transcribing…",
+    typeToggle: "Can’t use mic? Type instead",
+    typeHide: "Hide keyboard input",
+    unsupportedGoal:
+      "This live prototype demonstrates increasing font size. Try saying “I want to increase the font size”.",
+    conflictGoal:
+      "I heard a request to decrease or change something else. Say “increase font size” to start the font guide.",
     appDrawer: "Tap the highlighted Settings icon.",
     clockDetour: "You opened Clock. Tap Back to return to the App Drawer.",
-    settings: "Scroll down and tap Display.",
+    settings: "Scroll down and tap Display & touch.",
     soundDetour:
       "You opened Sound & vibration. Tap Back to return to Settings.",
     display: "Tap Display size and text.",
@@ -82,7 +99,8 @@ const COPY: Record<Lang, CopySet> = {
     fontSmallerWarn:
       "That made the text smaller. Tap the plus button to make it larger.",
     fontMore: "Let’s make it one step larger. Tap the plus button again.",
-    comfort: "The text is larger. Is this comfortable to read?",
+    comfort: "The text is larger. Is this comfortable to read? Say Yes or No.",
+    comfortRetry: "Say “Yes” to finish, or “No, keep guiding” to make text larger.",
     done: "All done! Your text is now larger and easier to read.",
     yesFinish: "Yes, finish",
     keepGuiding: "Keep guiding",
@@ -91,26 +109,32 @@ const COPY: Record<Lang, CopySet> = {
     repeatBtn: "Repeat",
     slowerBtn: "Slower",
     stopBtn: "Stop",
+    commandBtn: "🎙 Speak",
     samplePreview: "A message from family looks like this.",
   },
   "hi-IN": {
     heroKicker: "आवाज़-आधारित ANDROID गाइड",
     heroTitle: "रास्ता दिखाए। कंट्रोल आपका।",
     heroLead:
-      "अपनी भाषा में बोलें। सारथी एक बार में एक बटन पर हरी रिंग दिखाता है, शांत आवाज़ में बोलता है, और गलत स्क्रीन पर जाने पर वापस ले आता है।",
+      "अपनी भाषा में बोलें। सारथी Whisper से सुनता है, VoiceSimilarityMatrix से गलत सुने शब्दों को सुधारता है, और हर बटन पर हरी रिंग दिखाता है।",
     tryOutTitle: "होम स्क्रीन पर सारथी आज़माएं",
-    tryOutSub:
-      "नीचे दबाएं और बोलकर या लिखकर बताएं कि आप क्या करना चाहते हैं।",
+    tryOutSub: "नीचे दबाएं और बोलकर बताएं कि आप क्या करना चाहते हैं।",
     tryOutBtn: "Try Out Voice Guide",
     sampleGoal: "मुझे अपनी font size बढ़ाना है",
     askTitle: "आप क्या करना चाहते हैं?",
-    askPrompt: "बोलें या लिखें, जैसे: मुझे अपनी font size बढ़ाना है।",
+    askPrompt: "बोलें, जैसे: “मुझे अपनी font size बढ़ाना है” या “अक्षर बड़े करने हैं”।",
     speakBtn: "बोलकर बताएं",
-    stopSpeakBtn: "पूरा होने पर दबाएं",
-    checking: "सुना और समझा जा रहा है…",
+    listeningHint: "सुन रहा हूँ… बोलें (या रोकने के लिए दबाएं)",
+    checking: "Whisper समझ रहा है…",
+    typeToggle: "माइक उपलब्ध नहीं? लिखकर बताएं",
+    typeHide: "कीबोर्ड छुपाएं",
+    unsupportedGoal:
+      "यह लाइव प्रोटोटाइप फ़ॉन्ट साइज़ बढ़ाने की गाइड दिखाता है। बोलें: “मुझे अपनी font size बढ़ाना है”।",
+    conflictGoal:
+      "लगता है आप कुछ कम करना या बदलना चाहते हैं। फ़ॉन्ट बढ़ाने के लिए कहें: “अक्षर बड़े करने हैं”।",
     appDrawer: "चमकते हुए Settings आइकन को दबाएं।",
     clockDetour: "आप Clock में आ गए हैं। वापस जाने के लिए Back दबाएं।",
-    settings: "नीचे जाकर Display दबाएं।",
+    settings: "नीचे जाकर Display & touch दबाएं।",
     soundDetour:
       "आप Sound & vibration में आ गए हैं। वापस Settings में जाने के लिए Back दबाएं।",
     display: "Display size and text दबाएं।",
@@ -119,7 +143,8 @@ const COPY: Record<Lang, CopySet> = {
       "इससे अक्षर छोटे हो गए। बड़ा करने के लिए plus button दबाएं।",
     fontMore: "चलिए थोड़ा और बड़ा करते हैं। फिर से plus button दबाएं।",
     comfort:
-      "देखिए, अक्षर अब बड़े हो गए हैं! क्या यह आकार पढ़ने में आरामदायक है?",
+      "देखिए, अक्षर अब बड़े हो गए हैं! क्या यह आकार पढ़ने में आरामदायक है? हाँ या नहीं बोलें।",
+    comfortRetry: "पूरा करने के लिए “हाँ” बोलें, या और बड़ा करने के लिए “नहीं” बोलें।",
     done: "बहुत बढ़िया! अब आपके फ़ोन के अक्षर बड़े और पढ़ने में आसान हैं।",
     yesFinish: "हाँ, ठीक है",
     keepGuiding: "और बड़ा करें",
@@ -128,31 +153,38 @@ const COPY: Record<Lang, CopySet> = {
     repeatBtn: "दोहराएं",
     slowerBtn: "धीरे",
     stopBtn: "रोकें",
+    commandBtn: "🎙 बोलें",
     samplePreview: "परिवार का संदेश अब इस आकार में दिखेगा।",
   },
   "ta-IN": {
     heroKicker: "குரல் வழி ANDROID வழிகாட்டி",
     heroTitle: "வழி காட்டும். கட்டுப்பாடு உங்களிடம்.",
     heroLead:
-      "உங்கள் மொழியில் பேசுங்கள். சாரதி ஒரு நேரத்தில் ஒரு பொத்தானை மட்டுமே பச்சை வளையத்தால் காட்டி அமைதியாக வழிகாட்டும்.",
+      "உங்கள் மொழியில் பேசுங்கள். சாரதி Whisper மற்றும் VoiceSimilarityMatrix மூலம் கேட்டு ஒரு நேரத்தில் ஒரு பொத்தானை பச்சை வளையத்தால் காட்டும்.",
     tryOutTitle: "முகப்புத் திரையில் சாரதியை முயற்சிக்கவும்",
     tryOutSub: "கீழே தட்டி நீங்கள் செய்ய விரும்புவதைப் பேசுங்கள்.",
     tryOutBtn: "Try Out Voice Guide",
     sampleGoal: "I want to increase the font size",
     askTitle: "நீங்கள் என்ன செய்ய விரும்புகிறீர்கள்?",
     askPrompt: "எழுத்து அளவைப் பெரிதாக்க வேண்டும் என்று சொல்லுங்கள்.",
-    speakBtn: "பேசுங்கள்",
-    stopSpeakBtn: "முடிக்க தட்டவும்",
-    checking: "கேட்டுப் புரிந்துகொள்கிறது…",
+    speakBtn: "தட்டிப் பேசுங்கள்",
+    listeningHint: "கேட்கிறது… பேசுங்கள் (முடிக்க தட்டவும்)",
+    checking: "Whisper புரிந்துகொள்கிறது…",
+    typeToggle: "மைக் இல்லையா? தட்டச்சு செய்க",
+    typeHide: "தட்டச்சை மறை",
+    unsupportedGoal:
+      "இந்த நேரடி மாதிரி எழுத்து அளவைப் பெரிதாக்குவதைக் காட்டுகிறது. “Increase font size” என்று சொல்லுங்கள்.",
+    conflictGoal: "எழுத்து அளவைப் பெரிதாக்க “Increase font size” என்று சொல்லுங்கள்.",
     appDrawer: "ஒளிரும் Settings ஐகானைத் தட்டவும்.",
     clockDetour: "நீங்கள் Clock-ஐத் திறந்துள்ளீர்கள். Back-ஐத் தட்டவும்.",
-    settings: "கீழே சென்று Display-ஐத் தட்டவும்.",
+    settings: "கீழே சென்று Display & touch-ஐத் தட்டவும்.",
     soundDetour: "நீங்கள் Sound-இல் உள்ளீர்கள். Settings-க்குத் திரும்ப Back-ஐத் தட்டவும்.",
     display: "Display size and text-ஐத் தட்டவும்.",
     fontSize: "எழுத்தைப் பெரிதாக்க Font size அருகிலுள்ள plus button-ஐத் தட்டவும்.",
     fontSmallerWarn: "அது எழுத்தைச் சிறிதாக்கியது. பெரிதாக்க plus button-ஐத் தட்டவும்.",
     fontMore: "இன்னும் சற்று பெரிதாக்க மீண்டும் plus button-ஐத் தட்டவும்.",
     comfort: "எழுத்து இப்போது பெரிதாக உள்ளது. படிக்க வசதியாக உள்ளதா?",
+    comfortRetry: "முடிக்க “Yes” அல்லது பெரிதாக்க “No” என்று சொல்லுங்கள்.",
     done: "முடிந்தது! இப்போது எழுத்துகள் பெரிதாகவும் தெளிவாகவும் உள்ளன.",
     yesFinish: "ஆம், போதும்",
     keepGuiding: "இன்னும் பெரிதாக்கு",
@@ -161,40 +193,18 @@ const COPY: Record<Lang, CopySet> = {
     repeatBtn: "மீண்டும்",
     slowerBtn: "மெதுவாக",
     stopBtn: "நிறுத்து",
+    commandBtn: "🎙 பேசு",
     samplePreview: "குடும்பத்தினர் அனுப்பும் செய்தி இப்படித் தெரியும்.",
   },
 };
 
-function matchesFontGoal(text: string): boolean {
-  const q = text.toLowerCase();
-  return (
-    q.includes("font") ||
-    q.includes("text") ||
-    q.includes("size") ||
-    q.includes("larger") ||
-    q.includes("bigger") ||
-    q.includes("zoom") ||
-    q.includes("अक्षर") ||
-    q.includes("बड़") ||
-    q.includes("छोटे") ||
-    q.includes("साइज") ||
-    q.includes("फ़ॉन्ट") ||
-    q.includes("எழுத்து") ||
-    q.includes("பெரி") ||
-    q.trim().length === 0
-  );
-}
-
-export function SarthiPhoneApp({
-  onOpenPlayground,
-}: {
-  onOpenPlayground: (initialGoal?: string) => void;
-}) {
+export function SarthiPhoneApp() {
   const [lang, setLang] = useState<Lang>("en-IN");
   const [slow, setSlow] = useState(false);
   const [screen, setScreen] = useState<PhoneScreen>("sarthi_home");
   const [caption, setCaption] = useState(COPY["en-IN"].tryOutSub);
   const [goalInput, setGoalInput] = useState("");
+  const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [activeGoal, setActiveGoal] = useState("");
   const [fontIdx, setFontIdx] = useState(1);
   const [baselineIdx, setBaselineIdx] = useState(1);
@@ -202,6 +212,7 @@ export function SarthiPhoneApp({
   const [micLevel, setMicLevel] = useState(0);
   const [audioNote, setAudioNote] = useState("");
   const [transcript, setTranscript] = useState("");
+  const [matrixNote, setMatrixNote] = useState("");
 
   const playback = useRef<HTMLAudioElement | null>(null);
   const speechAbort = useRef<AbortController | null>(null);
@@ -259,7 +270,7 @@ export function SarthiPhoneApp({
       await audio.play();
     } catch {
       if (!ctrl.signal.aborted) {
-        setAudioNote("Browser blocked autoplay or audio unavailable — tap Repeat to hear.");
+        setAudioNote("Audio playback paused by browser — tap Repeat audio to hear.");
       }
     }
   }
@@ -272,7 +283,7 @@ export function SarthiPhoneApp({
     if (speakNow) void speak(msg);
   }
 
-  function changeLang(nextLang: Lang) {
+  function resetHome(nextLang = lang) {
     stopAudio();
     stopMic();
     setLang(nextLang);
@@ -280,23 +291,45 @@ export function SarthiPhoneApp({
     setScreen("sarthi_home");
     setCaption(COPY[nextLang].tryOutSub);
     setTranscript("");
+    setMatrixNote("");
+    setActiveGoal("");
+    setShowTypeFallback(false);
+    setAudioNote("");
   }
 
   function startTryOut() {
     setFontIdx(1);
     setBaselineIdx(1);
     setTranscript("");
+    setMatrixNote("");
     setGoalInput("");
+    setShowTypeFallback(false);
     go("ask_goal", c.askPrompt, true);
   }
 
-  function submitGoal(text: string) {
-    const clean = text.trim() || c.sampleGoal;
+  function processGoalText(rawText: string) {
+    const clean = rawText.trim();
+    if (!clean) {
+      go("ask_goal", c.askPrompt, true);
+      return;
+    }
     setActiveGoal(clean);
-    if (matchesFontGoal(clean)) {
+    const result = matchFontSizeGoal(clean);
+    if (result.matched) {
+      setMatrixNote(
+        result.reason === "similarity_matrix"
+          ? `VoiceSimilarityMatrix rescued mis-hearing (${result.rescuedTerms?.join(" + ")})`
+          : "Matched font-size goal directly",
+      );
       go("app_drawer", c.appDrawer, true);
+    } else if (result.reason === "conflict") {
+      setMatrixNote("Conflict guard rejected decrease/other request");
+      setCaption(c.conflictGoal);
+      void speak(c.conflictGoal);
     } else {
-      onOpenPlayground(clean);
+      setMatrixNote("No font-size intent matched");
+      setCaption(c.unsupportedGoal);
+      void speak(c.unsupportedGoal);
     }
   }
 
@@ -321,14 +354,51 @@ export function SarthiPhoneApp({
     go("font_size", c.fontMore, true);
   }
 
-  async function finishVoice(turn: VoiceTurn, mode: "goal" | "comfort") {
+  function handleLiveCommand(recognized: string) {
+    const cmd = matchLiveCommand(recognized);
+    if (!cmd) {
+      setMatrixNote("No live command matched — tap the highlighted control or say Repeat / Slower / Back / Stop");
+      return;
+    }
+    setMatrixNote(`VoiceSimilarityMatrix matched live command: ${cmd}`);
+    if (cmd === "REPEAT") {
+      void speak(caption, slow);
+    } else if (cmd === "SLOWER") {
+      setSlow(true);
+      void speak(caption, true);
+    } else if (cmd === "STOP") {
+      resetHome(lang);
+    } else if (cmd === "FONT_SHORTCUT") {
+      go("font_size", c.fontSize, true);
+    } else if (cmd === "BACK") {
+      if (screen === "clock_detour") go("app_drawer", c.appDrawer, true);
+      else if (screen === "sound_detour" || screen === "display") go("settings", c.settings, true);
+      else if (screen === "font_size") go("display", c.display, true);
+      else if (screen === "settings") go("app_drawer", c.appDrawer, true);
+      else void speak(caption, slow);
+    }
+  }
+
+  async function finishVoice(
+    turn: VoiceTurn,
+    mode: "goal" | "comfort" | "command",
+  ) {
     if (recording.current !== turn) return;
     recording.current = null;
     const pcm = turn.finish();
+    if (pcm.byteLength < 3200) {
+      setMicState("idle");
+      setMicLevel(0);
+      setAudioNote("Recording was too short — hold or speak for a full second before stopping.");
+      return;
+    }
+
     const ctrl = new AbortController();
     transcribeAbort.current = ctrl;
     setMicState("processing");
     setMicLevel(0);
+    setAudioNote("");
+
     try {
       const res = await fetch(`/v1/voice/transcribe?language=${lang}`, {
         method: "POST",
@@ -336,38 +406,66 @@ export function SarthiPhoneApp({
         body: pcm,
         signal: ctrl.signal,
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        let detail = "Speech not recognized — please speak clearly and try again.";
+        try {
+          const errJson = await res.json();
+          if (errJson?.detail) detail = `${errJson.detail} — try speaking louder or closer to the mic.`;
+        } catch {
+          // ignore
+        }
+        throw new Error(detail);
+      }
       const data = await res.json();
       if (ctrl.signal.aborted) return;
       const recognized = String(data.text || "").trim();
       setTranscript(recognized);
       setMicState("idle");
+
+      if (!recognized) {
+        setAudioNote("No words detected — please tap Speak and try again.");
+        return;
+      }
+
       if (mode === "goal") {
-        if (recognized) {
-          setGoalInput(recognized);
-          submitGoal(recognized);
+        processGoalText(recognized);
+      } else if (mode === "comfort") {
+        const { answer, viaSimilarity } = matchComfortAnswer(recognized);
+        if (answer === "FINISH") {
+          setMatrixNote(
+            viaSimilarity
+              ? "VoiceSimilarityMatrix rescued confirmation → FINISH"
+              : "Confirmed FINISH",
+          );
+          go("done", c.done, true);
+        } else if (answer === "CONTINUE") {
+          setMatrixNote(
+            viaSimilarity
+              ? "VoiceSimilarityMatrix rescued reply → CONTINUE"
+              : "Confirmed CONTINUE",
+          );
+          keepGuidingLarger();
         } else {
-          setCaption(c.askPrompt);
+          setMatrixNote("Could not classify Yes/No reply cleanly");
+          setCaption(c.comfortRetry);
+          void speak(c.comfortRetry);
         }
       } else {
-        const lower = recognized.toLowerCase().replace(/[.,!?]/g, "");
-        if (/(no|nope|nahi|नहीं|ना|और|keep|larger|bigger|இல்லை|பெரி)/.test(lower)) {
-          keepGuidingLarger();
-        } else if (/(yes|yeah|yep|ha|haa|haan|हाँ|ठीक|ok|finish|ஆம்|போதும்)/.test(lower)) {
-          go("done", c.done, true);
-        } else {
-          void speak(c.comfort);
-        }
+        handleLiveCommand(recognized);
       }
-    } catch {
+    } catch (err) {
       if (!ctrl.signal.aborted) {
         setMicState("idle");
-        setAudioNote("Could not transcribe speech — you can type or tap a button below.");
+        setAudioNote(
+          err instanceof Error
+            ? err.message
+            : "Voice transcription failed — check microphone permissions.",
+        );
       }
     }
   }
 
-  async function toggleVoice(mode: "goal" | "comfort") {
+  async function toggleVoice(mode: "goal" | "comfort" | "command") {
     if (recording.current) {
       await finishVoice(recording.current, mode);
       return;
@@ -381,12 +479,17 @@ export function SarthiPhoneApp({
       await turn.start(
         () => void finishVoice(turn, mode),
         (lvl) => setMicLevel(lvl),
+        () => void finishVoice(turn, mode),
       );
-    } catch {
+    } catch (err) {
       if (recording.current === turn) {
         recording.current = null;
         setMicState("idle");
-        setAudioNote("Microphone permission denied or unavailable — use text or buttons instead.");
+        setAudioNote(
+          err instanceof Error && err.message.includes("HTTPS")
+            ? "Microphone requires localhost or HTTPS in this browser."
+            : "Microphone access was blocked — allow mic permission in browser or use secondary text fallback.",
+        );
       }
     }
   }
@@ -409,7 +512,7 @@ export function SarthiPhoneApp({
             <button
               key={code}
               className={lang === code ? "chip active" : "chip"}
-              onClick={() => changeLang(code)}
+              onClick={() => resetHome(code)}
             >
               {LANG_LABEL[code]}
             </button>
@@ -438,8 +541,11 @@ export function SarthiPhoneApp({
           </div>
           <p className="caption-text">{caption}</p>
           {transcript && (
-            <p className="transcript-note">Whisper heard: “{transcript}”</p>
+            <p className="transcript-note">
+              Whisper heard: <b>“{transcript}”</b>
+            </p>
           )}
+          {matrixNote && <p className="matrix-note">{matrixNote}</p>}
           {audioNote && <p className="audio-note">{audioNote}</p>}
         </div>
 
@@ -451,13 +557,15 @@ export function SarthiPhoneApp({
           )}
           {screen === "ask_goal" && (
             <button
-              className="secondary-btn"
-              onClick={() => {
-                setGoalInput(c.sampleGoal);
-                submitGoal(c.sampleGoal);
-              }}
+              className="primary-btn"
+              disabled={micState === "processing"}
+              onClick={() => void toggleVoice("goal")}
             >
-              Try: “{c.sampleGoal}”
+              {micState === "listening"
+                ? c.listeningHint
+                : micState === "processing"
+                  ? c.checking
+                  : `🎙️ ${c.speakBtn}`}
             </button>
           )}
           {screen !== "sarthi_home" && (
@@ -469,19 +577,18 @@ export function SarthiPhoneApp({
             </button>
           )}
           {screen !== "sarthi_home" && (
-            <button
-              className="ghost-btn"
-              onClick={() => changeLang(lang)}
-            >
+            <button className="ghost-btn" onClick={() => resetHome(lang)}>
               Reset Home
             </button>
           )}
         </div>
 
         <div className="flow-hints">
-          <span>Try wrong-turn recovery inside the phone:</span>
           <span>
-            Tap <b>Clock</b> in App Drawer, <b>Sound &amp; vibration</b> in Settings, or <b>−</b> on Font size.
+            <b>Voice commands during guidance:</b> say “Repeat”, “Slower”, “Back”, “Stop”, or “Text settings”.
+          </span>
+          <span>
+            <b>Wrong-turn recovery:</b> tap Clock, Sound &amp; vibration, or <b>−</b> on Font size.
           </span>
         </div>
       </div>
@@ -499,18 +606,29 @@ export function SarthiPhoneApp({
               <div className="pill-top">
                 <span className="pill-label">LIVE GUIDANCE</span>
                 <span className="listening-dot">
-                  {micState === "listening" ? "Listening" : "Active"}
+                  {micState === "listening"
+                    ? "Listening…"
+                    : micState === "processing"
+                      ? "Checking…"
+                      : "Active"}
                 </span>
               </div>
               <div className="pill-say">{caption}</div>
               <div className="pill-actions">
+                <button
+                  className={micState === "listening" ? "voice-cmd-active" : ""}
+                  disabled={micState === "processing"}
+                  onClick={() => void toggleVoice("command")}
+                >
+                  {micState === "listening" ? "Done" : c.commandBtn}
+                </button>
                 <button onClick={() => void speak(caption, false)}>
                   {c.repeatBtn}
                 </button>
                 <button onClick={() => void speak(caption, true)}>
                   {c.slowerBtn}
                 </button>
-                <button onClick={() => changeLang(lang)}>{c.stopBtn}</button>
+                <button onClick={() => resetHome(lang)}>{c.stopBtn}</button>
               </div>
             </div>
           )}
@@ -529,7 +647,7 @@ export function SarthiPhoneApp({
                     className="lang-pill"
                     onClick={() => {
                       const order: Lang[] = ["en-IN", "hi-IN", "ta-IN"];
-                      changeLang(order[(order.indexOf(lang) + 1) % order.length]);
+                      resetHome(order[(order.indexOf(lang) + 1) % order.length]);
                     }}
                     title="Switch language"
                   >
@@ -570,43 +688,73 @@ export function SarthiPhoneApp({
               <div className="screen-launcher">
                 <div className="floating-ask">
                   <div className="pill-top">
-                    <span className="pill-label">SARTHI</span>
+                    <span className="pill-label">SARTHI VOICE INPUT</span>
                   </div>
                   <h3>{c.askTitle}</h3>
                   <p>{c.askPrompt}</p>
+
                   <button
-                    className={micState === "listening" ? "mic-btn live" : "mic-btn"}
+                    className={
+                      micState === "listening"
+                        ? "voice-primary-btn live"
+                        : "voice-primary-btn"
+                    }
                     disabled={micState === "processing"}
                     style={{
                       boxShadow:
                         micState === "listening"
-                          ? `0 0 0 ${6 + micLevel * 12}px rgba(211, 237, 149, 0.35)`
+                          ? `0 0 0 ${6 + micLevel * 14}px rgba(211, 237, 149, 0.35)`
                           : undefined,
                     }}
                     onClick={() => void toggleVoice("goal")}
                   >
-                    {micState === "listening"
-                      ? c.stopSpeakBtn
-                      : micState === "processing"
-                        ? c.checking
-                        : c.speakBtn}
+                    <span className="orb-bars small">
+                      <i /><i /><i /><i /><i />
+                    </span>
+                    <span>
+                      {micState === "listening"
+                        ? c.listeningHint
+                        : micState === "processing"
+                          ? c.checking
+                          : c.speakBtn}
+                    </span>
                   </button>
-                  <form
-                    className="goal-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      submitGoal(goalInput);
-                    }}
+
+                  {micState === "listening" && (
+                    <div className="mic-meter" aria-hidden="true">
+                      <div
+                        className="mic-meter-fill"
+                        style={{ width: `${Math.max(8, Math.round(micLevel * 100))}%` }}
+                      />
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="fallback-toggle"
+                    onClick={() => setShowTypeFallback((v) => !v)}
                   >
-                    <input
-                      type="text"
-                      value={goalInput}
-                      onChange={(e) => setGoalInput(e.target.value)}
-                      placeholder={c.sampleGoal}
-                      aria-label="Type a goal"
-                    />
-                    <button type="submit">Go</button>
-                  </form>
+                    {showTypeFallback ? c.typeHide : c.typeToggle}
+                  </button>
+
+                  {showTypeFallback && (
+                    <form
+                      className="goal-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        processGoalText(goalInput);
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={goalInput}
+                        onChange={(e) => setGoalInput(e.target.value)}
+                        placeholder={c.sampleGoal}
+                        aria-label="Secondary text input fallback"
+                      />
+                      <button type="submit">Go</button>
+                    </form>
+                  )}
                 </div>
               </div>
             )}
@@ -621,7 +769,11 @@ export function SarthiPhoneApp({
                     { name: "Messages", icon: "💬" },
                     { name: "Phone", icon: "📞" },
                     { name: "Photos", icon: "🖼️" },
-                    { name: "Clock", icon: "⏰", action: () => go("clock_detour", c.clockDetour) },
+                    {
+                      name: "Clock",
+                      icon: "⏰",
+                      action: () => go("clock_detour", c.clockDetour),
+                    },
                     {
                       name: "Settings",
                       icon: "⚙️",
@@ -731,7 +883,7 @@ export function SarthiPhoneApp({
                   >
                     ←
                   </button>
-                  <span>Display</span>
+                  <span>Display &amp; touch</span>
                 </div>
                 <div className="settings-row">
                   <div>
@@ -798,7 +950,9 @@ export function SarthiPhoneApp({
                     />
                     <button
                       aria-label="Increase font size"
-                      className={screen === "font_size" && !atMax ? "target-ring" : ""}
+                      className={
+                        screen === "font_size" && !atMax ? "target-ring" : ""
+                      }
                       disabled={atMax || screen === "comfort"}
                       onClick={() => adjustFont(1)}
                     >
@@ -810,19 +964,25 @@ export function SarthiPhoneApp({
                 {screen === "comfort" && (
                   <div className="comfort-box">
                     <button
-                      className={micState === "listening" ? "mic-btn live" : "mic-btn"}
+                      className={
+                        micState === "listening"
+                          ? "voice-primary-btn live"
+                          : "voice-primary-btn"
+                      }
                       disabled={micState === "processing"}
                       onClick={() => void toggleVoice("comfort")}
                     >
-                      {micState === "listening"
-                        ? c.stopSpeakBtn
-                        : micState === "processing"
-                          ? c.checking
-                          : `🎙️ ${c.speakBtn}`}
+                      <span>
+                        {micState === "listening"
+                          ? c.listeningHint
+                          : micState === "processing"
+                            ? c.checking
+                            : `🎙️ ${c.speakBtn}`}
+                      </span>
                     </button>
                     <div className="comfort-btns">
                       <button
-                        className="phone-cta"
+                        className="secondary-btn"
                         onClick={() => go("done", c.done, true)}
                       >
                         {c.yesFinish}

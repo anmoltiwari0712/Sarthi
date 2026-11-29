@@ -1,73 +1,151 @@
-/** Capture mono 16 kHz PCM16 audio for the Brain's /v1/voice/transcribe endpoint. */
+/**
+ * Browser microphone capture producing mono 16 kHz PCM16 audio for /v1/voice/transcribe.
+ * Handles arbitrary hardware AudioContext sample rates (44.1 / 48 kHz) by resampling to 16 kHz
+ * and mutes destination output to avoid speaker feedback.
+ */
 export class VoiceTurn {
   private stream?: MediaStream;
   private context?: AudioContext;
   private node?: ScriptProcessorNode;
-  private samples: Int16Array[] = [];
-  private length = 0;
+  private muteGain?: GainNode;
+  private chunks: Float32Array[] = [];
+  private totalSamples = 0;
   private timer?: number;
   private closed = false;
+  private sourceSampleRate = 16000;
 
-  async start(onLimit: () => void, onLevel?: (level: number) => void) {
+  async start(
+    onLimit: () => void,
+    onLevel?: (level: number) => void,
+    onAutoStop?: () => void,
+  ) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Microphone API requires localhost or HTTPS.");
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
     });
     if (this.closed) {
-      stream.getTracks().forEach((track) => track.stop());
+      stream.getTracks().forEach((t) => t.stop());
       return;
     }
     this.stream = stream;
-    const context = new AudioContext({ sampleRate: 16000 });
+
+    let context: AudioContext;
+    try {
+      context = new AudioContext({ sampleRate: 16000 });
+    } catch {
+      context = new AudioContext();
+    }
     this.context = context;
     await context.resume();
     if (this.closed) return;
 
+    this.sourceSampleRate = context.sampleRate || 16000;
+    const maxSourceSamples = Math.round(this.sourceSampleRate * 15);
     const input = context.createMediaStreamSource(stream);
     const node = context.createScriptProcessor(2048, 1, 1);
+    const muteGain = context.createGain();
+    muteGain.gain.value = 0;
+
+    let hasSpoken = false;
+    let silentSince = 0;
+
     node.onaudioprocess = (event) => {
+      if (this.closed) return;
       const raw = event.inputBuffer.getChannelData(0);
-      const remaining = 320000 - this.length;
-      if (remaining <= 0) return;
+      const copy = new Float32Array(raw.length);
+      copy.set(raw);
 
       let peak = 0;
-      const slice = raw.subarray(0, remaining);
-      const block = new Int16Array(slice.length);
-      for (let i = 0; i < slice.length; i++) {
-        const clamped = Math.max(-1, Math.min(1, slice[i]));
-        const abs = Math.abs(clamped);
-        if (abs > peak) peak = abs;
-        block[i] = Math.round(clamped * 32767);
+      let sumSq = 0;
+      for (let i = 0; i < copy.length; i++) {
+        const v = Math.abs(copy[i]);
+        if (v > peak) peak = v;
+        sumSq += copy[i] * copy[i];
       }
-      if (onLevel) onLevel(Math.min(1, peak * 2.2));
-      this.samples.push(block);
-      this.length += block.length;
-      if (this.length >= 320000) onLimit();
+      const rms = Math.sqrt(sumSq / Math.max(1, copy.length));
+      if (onLevel) onLevel(Math.min(1, peak * 3));
+
+      this.chunks.push(copy);
+      this.totalSamples += copy.length;
+
+      if (rms > 0.015 || peak > 0.045) {
+        hasSpoken = true;
+        silentSince = 0;
+      } else if (hasSpoken && onAutoStop) {
+        silentSince += copy.length / this.sourceSampleRate;
+        if (silentSince >= 1.15) {
+          onAutoStop();
+          return;
+        }
+      }
+
+      if (this.totalSamples >= maxSourceSamples) {
+        onLimit();
+      }
     };
+
     input.connect(node);
-    node.connect(context.destination);
+    node.connect(muteGain);
+    muteGain.connect(context.destination);
+
     this.node = node;
+    this.muteGain = muteGain;
     this.timer = window.setTimeout(onLimit, 15000);
   }
 
   finish(): ArrayBuffer {
-    const pcm = new Int16Array(this.length);
+    const merged = new Float32Array(this.totalSamples);
     let offset = 0;
-    for (const block of this.samples) {
-      pcm.set(block, offset);
-      offset += block.length;
+    for (const chunk of this.chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.length;
     }
+    const srcRate = this.sourceSampleRate;
     this.abort();
+
+    const targetRate = 16000;
+    let resampled: Float32Array;
+    if (srcRate === targetRate || merged.length === 0) {
+      resampled = merged;
+    } else {
+      const ratio = srcRate / targetRate;
+      const outLen = Math.max(1, Math.floor(merged.length / ratio));
+      resampled = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const srcPos = i * ratio;
+        const idx0 = Math.floor(srcPos);
+        const idx1 = Math.min(merged.length - 1, idx0 + 1);
+        const frac = srcPos - idx0;
+        resampled[i] = merged[idx0] * (1 - frac) + merged[idx1] * frac;
+      }
+    }
+
+    const maxOut = Math.min(resampled.length, 320000);
+    const pcm = new Int16Array(maxOut);
+    for (let i = 0; i < maxOut; i++) {
+      const clamped = Math.max(-1, Math.min(1, resampled[i]));
+      pcm[i] = Math.round(clamped * 32767);
+    }
     return pcm.buffer;
   }
 
   abort() {
     this.closed = true;
     clearTimeout(this.timer);
-    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream?.getTracks().forEach((t) => t.stop());
     this.node?.disconnect();
+    this.muteGain?.disconnect();
     if (this.context && this.context.state !== "closed") {
       void this.context.close().catch(() => {});
     }
-    this.samples = [];
+    this.chunks = [];
+    this.totalSamples = 0;
   }
 }
