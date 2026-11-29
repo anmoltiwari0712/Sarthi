@@ -26,7 +26,7 @@ Sarthi2.0/
 
 ---
 
-## 1. Android App (`android/app/src/main/java/in/sarthi/guide/`)
+## 1. Part B — Native Android App (`android/app/src/main/java/in/sarthi/guide/`)
 
 ### App Shell, Onboarding & Permissions
 | File | Responsibility |
@@ -80,19 +80,19 @@ Sarthi2.0/
 | File | Responsibility |
 | :--- | :--- |
 | [`server/main.py`](../server/main.py) | FastAPI app (`SARTHI Brain` `0.2.0`), prewarms speech in `lifespan`, exposes health/status/planning/verification endpoints, WebSocket `/v1/session`, and mounts `public/` at `/`. |
-| [`server/sarthi/speech.py`](../server/sarthi/speech.py) | Keeps `whisper-server` daemons warm on `127.0.0.1:18081` (`whisper.bin`) and `18082` (`whisper-small.bin`) with `whisper-cli` fallback; synthesizes speech via Edge-TTS neural voices (`en-IN-NeerjaExpressiveNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`) with automatic offline Piper ONNX fallback and a 256-entry LRU cache. |
+| [`server/sarthi/speech.py`](../server/sarthi/speech.py) | Keeps `whisper-server` daemons warm on `127.0.0.1:18081` (`whisper.bin`, `min_ctx=256`) and `18082` (`whisper-small.bin`, `min_ctx=512` + `1024` retry); synthesizes speech via Edge-TTS neural voices (`en-IN-NeerjaExpressiveNeural`, `hi-IN-SwaraNeural`, `ta-IN-PallaviNeural`) with female Piper ONNX fallback (`hi_IN-priyamvada-medium`) and a 256-entry LRU cache. |
 | [`server/sarthi/session.py`](../server/sarthi/session.py) | Paired WebSocket guidance state machine (`serve`), managing snapshot verification and planner turns. |
 | [`server/sarthi/core/planner.py`](../server/sarthi/core/planner.py), [`screen.py`](../server/sarthi/core/screen.py), [`verifier.py`](../server/sarthi/core/verifier.py) | Deterministic label-matching planner, optional Ollama planner wrapper (`providers.py`), screen normalization, and transition verifier. |
 | [`server/sarthi/contracts.py`](../server/sarthi/contracts.py) & [`localization.py`](../server/sarthi/localization.py) | Pydantic request/response contracts (`Language`, `Plan`, `Decision`, `Verify`) and localized server prompts. |
 
 ---
 
-## 3. Interactive Web App & Console (`console/`)
+## 3. Part A — Interactive Web App (`console/`)
 
 | File | Responsibility |
 | :--- | :--- |
 | [`console/src/main.tsx`](../console/src/main.tsx) | Top-level React shell rendering `SarthiPhoneApp` directly with live Brain + Android Companion status popover (`/v1/status`, `/v1/connections`). |
-| [`console/src/SarthiPhoneApp.tsx`](../console/src/SarthiPhoneApp.tsx) | Voice-first interactive SARTHI phone experience matching the Android UI (English/Hindi/Tamil, **Try Out Voice Guide**, glowing green ring, wrong-turn recovery, font-size slider + comfort check, live voice commands, secondary collapsed text fallback) backed by `/v1/voice/transcribe` and `/v1/voice/speak`. |
-| [`console/src/voiceSimilarityMatrix.ts`](../console/src/voiceSimilarityMatrix.ts) | TypeScript port of Android's `VoiceSimilarityMatrix.kt`, `FontSizeGuide.matches`, and `VoiceAnswer.comfortAnswer` to rescue Whisper mis-hearings in English, Hindi, and Tamil. |
-| [`console/src/voice.ts`](../console/src/voice.ts) | Browser microphone capture (`VoiceTurn`) with native-to-16 kHz resampling, muted monitor gain, VAD silence auto-stop, and live audio level metering. |
-| [`Dockerfile`](../Dockerfile) & [`docker-compose.yml`](../docker-compose.yml) | Compiles `whisper.cpp`, bundles Whisper + Piper models, builds `console/dist` into `public/`, and serves Uvicorn on `0.0.0.0:8080` (published as `${SARTHI_PORT:-8080}:8080`). |
+| [`console/src/SarthiPhoneApp.tsx`](../console/src/SarthiPhoneApp.tsx) | Always-on voice interactive SARTHI phone experience matching the Android UI (English/Hindi/Tamil, **Try Out Voice Guide**, glowing green ring, clickable wrong-turn recovery across all icons/rows, font-size slider + comfort check, sequential TTS prefetch + `ttsWatchdog`, secondary collapsed text fallback) backed by `/v1/voice/transcribe` and `/v1/voice/speak`. |
+| [`console/src/voiceSimilarityMatrix.ts`](../console/src/voiceSimilarityMatrix.ts) | TypeScript port of Android's `VoiceSimilarityMatrix.kt`, `FontSizeGuide.matches`, and `VoiceAnswer.comfortAnswer` (including Devanagari-English phonetic variants like `"येज़"`, `"फाँन"`, `"आँ"`) to rescue Whisper mis-hearings in English, Hindi, and Tamil. |
+| [`console/src/voice.ts`](../console/src/voice.ts) | Persistent browser microphone (`AlwaysOnMic`) with continuous adaptive VAD, native-to-16 kHz resampling, muted monitor gain, `380 ms` pre-roll, TTS echo pause/resume, and screen-aware silence cutoffs (`1050 ms` goals / `650 ms` confirmations). |
+| [`Dockerfile`](../Dockerfile) & [`docker-compose.yml`](../docker-compose.yml) | Compiles `whisper.cpp`, bundles Whisper + female Piper models (`en-IN`, `hi-IN-priyamvada`, `ta-IN`), builds `console/dist` into `public/`, and serves Uvicorn on `0.0.0.0:8080` (published as `${SARTHI_PORT:-8080}:8080`). |

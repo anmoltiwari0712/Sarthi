@@ -4,28 +4,35 @@
 
 ## 1. High-Level System Architecture (HLD)
 
-SARTHI uses a **Privacy-Preserving Hybrid Client-Local Server** pattern:
-- **Client Tier (Android Device):** UI tree inspection, ring rendering, adaptive microphone VAD (`BrainVoice.Recording`), phonetic NLU rescue (`VoiceSimilarityMatrix`), and deterministic Font-Size navigation (`FontSizeGuide`) run locally inside `in.sarthi.guide`.
-- **Transport Bridge:** USB / emulator loopback via `adb reverse tcp:8080 tcp:8080`, mapping device `127.0.0.1:8080` directly to host `127.0.0.1:8080`.
-- **Brain Tier (Docker Container):** FastAPI (`uvicorn`) hosts speech microservices (`/v1/voice/transcribe`, `/v1/voice/speak`), planner/verifier services (`/v1/plan`, `/v1/choice`, `/v1/verify`, `/v1/session`), and the Brain Status page (`public/`).
+SARTHI uses a **Privacy-Preserving Hybrid Client-Local Server** pattern with **two client tiers** talking to the same containerized **Local Brain (`:8080`)**:
+- **Part A — Web Client Tier (`console/`, served at `http://localhost:8080/`):** Interactive React phone walkthrough (`SarthiPhoneApp`), continuous browser mic VAD (`AlwaysOnMic` in `voice.ts`), and cross-script phonetic rescue (`voiceSimilarityMatrix.ts`).
+- **Part B — Android Client Tier (`android/`, `in.sarthi.guide`):** Native UI tree inspection, `TYPE_ACCESSIBILITY_OVERLAY` green ring rendering, adaptive microphone VAD (`BrainVoice.Recording` + `SessionMicrophone`), phonetic NLU rescue (`VoiceSimilarityMatrix`), and deterministic Font-Size navigation (`FontSizeGuide`) over `adb reverse tcp:8080 tcp:8080`.
+- **Brain Tier (Docker Container):** FastAPI (`uvicorn`) hosts speech microservices (`/v1/voice/transcribe`, `/v1/voice/speak`), planner/verifier services (`/v1/plan`, `/v1/choice`, `/v1/verify`, `/v1/session`), and the interactive Web App bundle (`public/`).
 - **Optional LLM Tier (Host Machine):** Ollama (`SARTHI_OLLAMA_URL`) is invoked only when `SARTHI_OLLAMA_MODEL` is configured for general open-ended tasks.
 
 ### HLD Diagram
 
 ```mermaid
 flowchart LR
-    User["User\n(Voice + Touch)"] --> Client
+    User["User\n(Voice + Touch)"] --> WebClient
+    User --> Client
 
-    subgraph Client["Android App Tier (in.sarthi.guide)"]
+    subgraph WebClient["Part A: Interactive Web App (:8080)"]
+        WebUI["SarthiPhoneApp\nAll Controls Clickable + Recovery"]
+        WebMic["AlwaysOnMic VAD (16 kHz)\n+ voiceSimilarityMatrix.ts"]
+    end
+
+    subgraph Client["Part B: Native Android App (in.sarthi.guide)"]
         Compose["Compose UI\nSplash, Onboarding, Gate, Home"]
         Live["LiveGuide AccessibilityService\n+ TrialOverlay + FontSizeGuide"]
         VoiceClient["BrainVoice (VAD + SpokenReply)\n+ VoiceSimilarityMatrix"]
     end
 
+    WebClient <-->|"HTTP /v1/voice/transcribe & /v1/voice/speak"| Server
     Client <-->|"adb reverse 127.0.0.1:8080\nHTTP Speech + WS /v1/session"| Server
 
     subgraph Server["Docker Brain Tier (sarthi-guide-brain :8080)"]
-        FastAPI["FastAPI App (server/main.py)\n+ Brain Status Console (public/)"]
+        FastAPI["FastAPI App (server/main.py)\n+ Interactive Web App (public/)"]
         Speech["Speech Engine (speech.py)\nwhisper-server :18081/:18082 + Edge-TTS/Piper"]
         Core["Guidance Core\nsession.py + planner.py + verifier.py"]
         FastAPI --> Speech
@@ -37,7 +44,21 @@ flowchart LR
 
 ---
 
-## 2. Low-Level Design (LLD): Android Subsystems
+## 2A. Low-Level Design (LLD): Part A — Interactive Web App (`console/`)
+
+- **Entry Shell (`console/src/main.tsx`, `styles.css`):** Mounts `SarthiPhoneApp` directly at `/` alongside the live Brain health and Android companion connection bar (`/v1/status`, `/v1/connections`).
+- **Always-On Browser Microphone (`console/src/voice.ts` — `AlwaysOnMic`):**
+  - Captures single-stream audio via `getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })`, creates an `AudioContext` (resampling hardware 44.1/48 kHz streams to **exact `16 kHz` mono PCM16**), and mutes destination output through a zero-gain `GainNode`.
+  - Runs continuous VAD with `380 ms` pre-speech `leadIn`, 2-frame onset + peak gate (`maxPeak >= 0.035`), and screen-aware silence cutoffs (`1050 ms` on `ask_goal`, `650 ms` on Yes/No comfort confirmation).
+  - Pauses capture automatically during SARTHI TTS playback (`setPaused(true)`) and resumes `180 ms` after playback finishes (with `ttsWatchdog` preventing stalled audio states).
+- **Interactive Phone UI & Recovery (`console/src/SarthiPhoneApp.tsx`):**
+  - Sequential `prefetchWalkthroughTts()` + in-memory `ttsCache` prevent Edge-TTS burst timeouts.
+  - Every App Drawer icon (8), Settings row (6), Display row (4), and `−`/`+` control triggers real transitions or localized wrong-turn recovery (`app_detour`, `settings_detour`, `display_detour`).
+- **Web Phonetic NLU (`console/src/voiceSimilarityMatrix.ts`):** Mirrors `VoiceSimilarityMatrix.kt` + `FontSizeGuide.matches` + `VoiceAnswer.comfortAnswer`, adding Devanagari-English phonetic variants (`येज़`, `येस`, `यस`, `ओके`, `डन`, `नो`, `फाँन`, `आँ`) for Hindi/Hinglish/English accuracy.
+
+---
+
+## 2B. Low-Level Design (LLD): Part B — Native Android Subsystems
 
 ### LLD Diagram — Android Internal Modules & Data Flow
 
@@ -133,7 +154,7 @@ flowchart LR
     Sess --> Ver["core/verifier.py"]
     Sess -.->|"mode=ollama"| Prov["providers.Ollama"]
 
-    Router -->|"/"| Web["Static Status Page (public/)"]
+    Router -->|"/"| Web["Interactive SARTHI Web App (public/)"]
 ```
 
 ### 3.1 HTTP & WebSocket API Contracts (`server/sarthi/contracts.py`)
@@ -151,5 +172,5 @@ All models subclass `Wire(BaseModel)` with `extra="forbid"`, `str_strip_whitespa
   - Emits `TAPPED_TARGET_PENDING` when click target matches `step.target` before layout finishes updating.
 
 ### 3.3 `speech.py` Architecture
-- `_infer_via_server`: posts multipart form-data (`language`, `audio_ctx`, `response_format=json`, `best_of=1`, `beam_size=1`, `file=input.wav`) to warm loopback `whisper-server` on `18081`/`18082` (20 s timeout) with automatic fallback to `whisper-cli`.
-- `/v1/voice/speak`: LRU cache lookup (`256` max) → Edge-TTS (6.0 s timeout, MP3 → 24 kHz mono PCM16 WAV via `miniaudio`) → Piper ONNX fallback (`synthesis_lock`) → store in LRU cache.
+- `_infer_via_server`: posts multipart form-data (`language`, `audio_ctx`, `response_format=json`, `best_of=1`, `beam_size=1`, `file=input.wav`) to warm loopback `whisper-server` on `18081` (`ggml-tiny.bin`, `min_ctx = 256`) / `18082` (`ggml-small-q5_1.bin`, `min_ctx = 512`, with `1024` retry fallback) using up to 4 threads (`20 s` timeout) and automatic `whisper-cli` fallback.
+- `/v1/voice/speak`: LRU cache lookup (`256` max) → Edge-TTS (up to 2 attempts, `6.0 s` timeout per attempt, MP3 → 24 kHz mono PCM16 WAV via `miniaudio`) → female Piper ONNX fallback (`en_US-hfc_female`, `hi_IN-priyamvada`, `ta_IN-roja` with `synthesis_lock`). Stores in `_audio_cache` only for primary neural results (or explicit `piper` mode) so transient network timeouts never poison cache.

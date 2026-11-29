@@ -1,54 +1,62 @@
 # SARTHI 2.0
 
-> SARTHI is a voice-first Android accessibility guide built for older adults and first-time smartphone users. Instead of automating taps behind the scenes, SARTHI speaks one calm instruction at a time in English, Hindi (हिन्दी), or Tamil (தமிழ்), highlights the exact UI control with a glowing ring overlay, and recovers gracefully when the user taps the wrong app, submenu, or button.
+> SARTHI is a voice-first accessibility guide built for older adults and first-time smartphone users. Instead of automating taps behind the scenes, SARTHI speaks one calm instruction at a time in English, Hindi (हिन्दी), or Tamil (தமிழ்), highlights the exact UI control with a glowing ring overlay, and recovers gracefully when the user taps the wrong app, submenu, or button.
 
 ## Important Context for AI Assistants & Evaluators
 
-- **Interactive Web App on `http://localhost:8080/`:** Opening `http://localhost:8080/` (`console/src/main.tsx`, `SarthiPhoneApp.tsx`, `voiceSimilarityMatrix.ts`) launches the voice-first interactive SARTHI web experience powered by the live Docker Brain—featuring the English/Hindi/Tamil Font Size walkthrough with real Whisper STT + Edge-TTS/Piper voice, `VoiceSimilarityMatrix` phonetic rescue, wrong-turn recovery, and Android pairing status (`/v1/connections`). Full OS-level Accessibility guidance across real Android apps runs on the native Android app (`in.sarthi.guide`).
-- **Zero API keys required:** `docker compose up -d --build` runs everything locally (FastAPI Brain + `whisper.cpp` ASR + Edge-TTS with offline Piper ONNX fallback). No cloud LLM or paid API key is needed.
-- **Primary demonstrated workflow:** End-to-end **"Increase Font Size"** starting from the Android Home screen in **English** and **Hindi / Hinglish**, with wrong-app, wrong-submenu, and `-` (Make smaller) recovery, plus measured `font_scale` verification.
+- **Two complete client surfaces backed by one Docker Brain (`:8080`):**
+  - **Part A — Interactive Always-On Voice Web App (`http://localhost:8080/`, `console/`):** Opening `http://localhost:8080/` launches the interactive SARTHI phone experience directly—powered by `AlwaysOnMic` continuous VAD (zero tap-to-speak), `SarthiPhoneApp` (all icons/rows interactive with wrong-turn recovery), `voiceSimilarityMatrix.ts` (including Devanagari-English phonetic variants like `"येज़"` → `yes`), and live Docker Whisper + Edge-TTS / female Piper ONNX voices.
+  - **Part B — Native Android App (`android/`, `in.sarthi.guide`):** Full OS-wide AccessibilityService (`LiveGuide`) and `TYPE_ACCESSIBILITY_OVERLAY` green highlight ring operating across real Android Settings and apps (`adb reverse tcp:8080 tcp:8080`), verified on real system `FONT_SCALE` changes.
+- **Zero API keys required:** `docker compose up -d --build` runs everything locally (`whisper.cpp` ASR + Edge-TTS with offline Piper ONNX fallback). No cloud LLM or paid API key is needed.
 - **Optional local AI:** Setting `SARTHI_OLLAMA_MODEL` and `SARTHI_OLLAMA_URL` enables local Ollama planning for general Android screens over WebSocket `/v1/session`.
 
 ## Architecture Overview
 
-1. **Android App (`android/`, package `in.sarthi.guide`)**
-   - Tech: Kotlin, Jetpack Compose, Material 3 (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 30`, JVM target 17).
-   - Entry & Onboarding: `MainActivity.kt`, `SplashScreen.kt`, `PermissionsGate.kt`, `OnboardingScreen.kt`, `OnboardingVoice.kt`, `UserProfile.kt`.
-   - Live Guidance & Overlay: `HomePage.kt` ("Try Out Voice Guide"), `LiveGuide.kt` (`AccessibilityService`), `TrialOverlay.kt` (glowing ring + collapsible card), `TrialScreen.kt` (redacted UI tree reader), `SessionMicrophone.kt` (foreground mic service), `GuideReply.kt`.
-   - Speech & NLU: `BrainVoice.kt` (16 kHz PCM16 VAD + `SpokenReply` WAV cache), `SpeechTurnQueue.kt`, `VoiceSimilarityMatrix.kt` (weighted acoustic/phonetic edit-distance for English, Hindi, Hinglish, Tamil), `FontSizeGuide.kt`, `VoiceAnswer.kt`, `BrainConnection.kt`.
-
-2. **Local Brain Server (`server/`, port `8080`)**
+### Part A — Interactive Web App (`console/`) & Brain Server (`server/`, port `8080`)
+1. **Web App (`console/`):**
+   - Tech: React 19, TypeScript 5.8, Vite 7.3, built into `public/` inside `Dockerfile`.
+   - `console/src/main.tsx`: App shell + live Brain & Android Companion status bar (`/v1/status`, `/v1/connections`).
+   - `console/src/SarthiPhoneApp.tsx`: Voice-first interactive Font Size walkthrough in English/Hindi/Tamil with clickable wrong turns across App Drawer (8 apps), Settings (6 rows), Display & touch (4 rows), and Font size (`−`/`+`), sequential TTS prefetch, and TTS playback watchdog.
+   - `console/src/voice.ts`: `AlwaysOnMic` persistent browser microphone stream with adaptive VAD, `16 kHz` linear resampling, muted monitor gain, and screen-aware silence cutoffs (`1050 ms` for goals, `650 ms` for Yes/No).
+   - `console/src/voiceSimilarityMatrix.ts`: Weighted acoustic edit-distance rescue engine for English, Hindi, Hinglish, Devanagari-English, and Tamil.
+2. **Local Brain Server (`server/`):**
    - Tech: Python 3.12, FastAPI, Uvicorn, WebSockets, JSON Schema.
-   - `server/main.py`: Health (`/healthz`), status (`/v1/status`), connections (`/v1/connections`), pairing (`/v1/pairing`), WebSocket session (`/v1/session`), planning/verification (`/v1/plan`, `/v1/choice`, `/v1/verify`), and static Console (`public/`).
-   - `server/sarthi/speech.py`: Persistent `whisper-server` daemons on `127.0.0.1:18081` (`ggml-tiny.bin` for `en-IN`) and `127.0.0.1:18082` (`ggml-small-q5_1.bin` for `hi-IN`/`ta-IN`) with `whisper-cli` fallback; TTS via `edge-tts` (`6.0s` timeout) with offline `piper-tts` ONNX fallback and 256-entry WAV LRU cache (`/v1/voice/transcribe`, `/v1/voice/speak`).
+   - `server/main.py`: Health (`/healthz`), status (`/v1/status`), connections (`/v1/connections`), pairing (`/v1/pairing`), WebSocket session (`/v1/session`), planning/verification (`/v1/plan`, `/v1/choice`, `/v1/verify`), and static Web App (`public/`).
+   - `server/sarthi/speech.py`: Persistent `whisper-server` daemons on `127.0.0.1:18081` (`ggml-tiny.bin` for `en-IN`) and `127.0.0.1:18082` (`ggml-small-q5_1.bin` for `hi-IN`/`ta-IN`, `audio_ctx >= 512` + `1024` retry), TTS via `edge-tts` with retry + female offline `piper-tts` ONNX fallback (`en-IN`, `hi-IN-priyamvada`, `ta-IN`) and 256-entry WAV LRU cache.
    - `server/sarthi/core/`: `planner.py`, `screen.py`, `verifier.py`, `providers.py`, `session.py`, `contracts.py`, `localization.py`.
 
-3. **Web Status Console (`console/`)**
-   - React 19 + TypeScript + Vite landing page built into `public/` inside the Docker image (`Dockerfile`).
+### Part B — Native Android App (`android/`, package `in.sarthi.guide`)
+- Tech: Kotlin, Jetpack Compose, Material 3 (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 30`, JVM target 17).
+- Entry & Onboarding: `MainActivity.kt`, `SplashScreen.kt`, `PermissionsGate.kt`, `OnboardingScreen.kt`, `OnboardingVoice.kt`, `UserProfile.kt`.
+- Live Guidance & Overlay: `HomePage.kt` ("Try Out Voice Guide"), `LiveGuide.kt` (`AccessibilityService`), `TrialOverlay.kt` (glowing ring + collapsible card), `TrialScreen.kt` (redacted UI tree reader), `SessionMicrophone.kt` (foreground mic service), `GuideReply.kt`.
+- Speech & NLU: `BrainVoice.kt` (16 kHz PCM16 VAD + `SpokenReply` WAV cache), `SpeechTurnQueue.kt`, `VoiceSimilarityMatrix.kt`, `FontSizeGuide.kt`, `VoiceAnswer.kt`, `BrainConnection.kt`.
 
 ## Quick-Start Commands
 
-- **Start Brain:** `docker compose up -d --build` (first build ~3–4 min to compile `whisper.cpp` and download Whisper/Piper models).
+- **Part A — Start Web App & Brain:** `docker compose up -d --build` → open `http://localhost:8080/`
 - **Health check:** `curl -fsS http://127.0.0.1:8080/healthz`
-- **Bridge Android to Brain:** `adb reverse tcp:8080 tcp:8080`
-- **Install & Launch (from source):** `cd android && ./gradlew :app:installDebug && adb shell am start -n in.sarthi.guide/.MainActivity`
-- **Pre-built APK:** `android/app/build/outputs/apk/debug/app-debug.apk`
+- **Part B — Bridge & Install Android (Optional):**
+  - `adb reverse tcp:8080 tcp:8080`
+  - `cd android && ./gradlew :app:installDebug && adb shell am start -n in.sarthi.guide/.MainActivity`
+  - Pre-built APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 - **Run checks:**
   - `python3 scripts/check_env_example.py`
   - `python3 scripts/check_no_routes.py`
   - `bash scripts/smoke_compose.sh`
+  - `(cd console && npm run build)`
   - `(cd android && ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug)`
 
 ## Documentation Map
 
-- [README.md](README.md): Project overview, quick start, and demo flow.
-- [Readme/SARTHI_Pitch_Deck.pdf](Readme/SARTHI_Pitch_Deck.pdf): SARTHI pitch deck (problem, demo, architecture, market, roadmap).
-- [Readme/README_JUDGE.md](Readme/README_JUDGE.md): Canonical step-by-step Judge Quick-Start Guide (fresh-laptop setup, Option 1 Source vs Option 2 Pre-Built APK, screenshots, troubleshooting).
-- [Readme/README_DEVELOPER.md](Readme/README_DEVELOPER.md): Deep technical guide (ASR/TTS pipelines, VAD thresholds, `VoiceSimilarityMatrix`, Accessibility loop).
+- [README.md](README.md): Project overview, Quick Navigation FAQ, Part A & Part B summary.
+- [Readme/SARTHI_Pitch_Deck.pdf](Readme/SARTHI_Pitch_Deck.pdf): SARTHI pitch deck.
+- [Readme/README_JUDGE.md](Readme/README_JUDGE.md): Canonical Judge Guide (Part A Web App primary, Part B Android optional — Source & Pre-Built APK).
+- [Readme/README_DEVELOPER.md](Readme/README_DEVELOPER.md): Deep technical guide for Part A (Web) & Part B (Android + Brain).
 - [Readme/CODEBASE_SUMMARY.md](Readme/CODEBASE_SUMMARY.md): File-by-file module map.
 - [Readme/01_REQUIREMENTS_SRS.md](Readme/01_REQUIREMENTS_SRS.md): Software requirements specification.
-- [Readme/02_ARCHITECTURE_AND_DESIGN.md](Readme/02_ARCHITECTURE_AND_DESIGN.md): System architecture and design.
+- [Readme/02_ARCHITECTURE_AND_DESIGN.md](Readme/02_ARCHITECTURE_AND_DESIGN.md): System HLD/LLD architecture.
 - [Readme/03_SDLC_DIAGRAMS.md](Readme/03_SDLC_DIAGRAMS.md): Sequence and component diagrams.
 - [Readme/05_DEPLOYMENT_AND_OPERATIONS.md](Readme/05_DEPLOYMENT_AND_OPERATIONS.md): Docker build pipeline and operations runbook.
+- [Readme/round3_implementation.md](Readme/round3_implementation.md): Round 3 Ollama expansion plan.
 - [HANDOFF.md](HANDOFF.md): Current checkpoint summary.
 - [docs/PROGRESS.md](docs/PROGRESS.md): Milestone history and evidence index (`docs/evidence/`).

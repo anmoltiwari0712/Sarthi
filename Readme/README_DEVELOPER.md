@@ -4,35 +4,46 @@ This README gives an engineer a complete technical walkthrough of **Sarthi2.0**:
 
 ---
 
-## 1. Big Picture: 3 Components, Module Placement & Communication
+## 1. Big Picture: Part A (Web App), Part B (Android App) & Local Brain
 
-Before diving into individual files, here is the simplest mental model of how SARTHI is split across **three components** and which module runs inside each one:
+SARTHI pairs a shared **Local Brain (`Docker :8080`)** with two complete client surfaces:
+
+- **Part A — Interactive Always-On Voice Web App (`console/`, served at `http://localhost:8080/`):** Lets anyone test SARTHI's voice-first Font Size & recovery walkthrough directly in a browser with zero Android setup.
+- **Part B — Native Android App (`android/`, package `in.sarthi.guide`):** Connects over `adb reverse tcp:8080 tcp:8080` to run SARTHI's Android `AccessibilityService` (`LiveGuide`) and floating `TrialOverlay` ring over real OS Settings and apps.
 
 ```mermaid
 flowchart LR
-    subgraph Android["1. Android App (in.sarthi.guide)"]
+    subgraph Web["Part A: Interactive Web App (http://localhost:8080)"]
+        W1["AlwaysOnMic Continuous VAD\nconsole/src/voice.ts"]
+        W2["Interactive Phone UI\nconsole/src/SarthiPhoneApp.tsx"]
+        W3["Phonetic Similarity Matrix\nconsole/src/voiceSimilarityMatrix.ts"]
+    end
+
+    subgraph Android["Part B: Native Android App (in.sarthi.guide)"]
         A1["Voice Detection (VAD)\nBrainVoice.Recording + SessionMicrophone"]
         A2["Word Similarity & Font Guide\nVoiceSimilarityMatrix + FontSizeGuide + VoiceAnswer"]
         A3["UI Screens & Overlay Ring\nMainActivity, HomePage, LiveGuide, TrialOverlay"]
     end
 
-    subgraph Brain["2. Sarthi's Brain (Docker Container :8080)"]
-        B1["FastAPI API + Status Console\nserver/main.py + public/"]
+    subgraph Brain["Sarthi's Brain (Docker Container :8080)"]
+        B1["FastAPI API + Web App Static Bundle\nserver/main.py + public/"]
         B2["Speech Recognition (ASR)\nspeech.py -> whisper-server :18081 / :18082"]
-        B3["Voice Output (TTS)\nEdge-TTS Neural + Piper ONNX + 256 WAV Cache"]
+        B3["Voice Output (TTS)\nEdge-TTS Neural + Female Piper ONNX + 256 WAV Cache"]
         B4["Session, Planner & Verifier\nsession.py, core/planner.py, core/verifier.py"]
     end
 
-    subgraph Ollama["3. Ollama (Host Machine :11434 - Optional)"]
+    subgraph Ollama["Optional Host LLM (:11434)"]
         O1["Local LLM (e.g. llama3.2)\nUsed only when SARTHI_OLLAMA_MODEL is set"]
     end
 
+    Web <-->|"HTTP POST /v1/voice/transcribe & /v1/voice/speak"| Brain
     Android <-->|"adb reverse (127.0.0.1:8080)\nHTTP PCM Audio & WAV Replies + WS /v1/session"| Brain
     Brain <-.->|"HTTP POST /api/chat & /api/tags\n(host.docker.internal:11434)"| Ollama
 ```
 
-- **How Android talks to Sarthi's Brain:** USB/emulator port-forwarding (`adb reverse tcp:8080 tcp:8080`) maps device `127.0.0.1:8080` straight to Docker `127.0.0.1:8080`. Voice audio is uploaded as raw 16 kHz PCM (`POST /v1/voice/transcribe`), speech comes back as WAV (`POST /v1/voice/speak`), and general guidance sessions use WebSocket (`/v1/session`).
-- **How Sarthi's Brain talks to Ollama:** Only if `SARTHI_OLLAMA_MODEL` is configured, `providers.py` calls Ollama on the host machine over HTTP (`SARTHI_OLLAMA_URL`, default `http://host.docker.internal:11434`). For the **Font Size** prototype, everything runs deterministically between Android and the Brain's Speech endpoints without needing Ollama.
+- **How Web App talks to Sarthi's Brain (Part A):** FastAPI serves the compiled React bundle (`public/`) at `/` and receives raw 16 kHz PCM16 utterances (`POST /v1/voice/transcribe`) and TTS requests (`POST /v1/voice/speak`) from `SarthiPhoneApp`.
+- **How Android talks to Sarthi's Brain (Part B):** USB/emulator port-forwarding (`adb reverse tcp:8080 tcp:8080`) maps device `127.0.0.1:8080` straight to Docker `127.0.0.1:8080` for speech HTTP and general guidance WebSocket (`/v1/session`).
+- **How Sarthi's Brain talks to Ollama:** Only if `SARTHI_OLLAMA_MODEL` is configured, `providers.py` calls Ollama on the host machine over HTTP (`SARTHI_OLLAMA_URL`, default `http://host.docker.internal:11434`). For the **Font Size** prototype, everything runs deterministically between the client and the Brain's Speech endpoints without needing Ollama.
 
 ---
 
@@ -40,11 +51,12 @@ flowchart LR
 
 | Layer | Directory / Files | Tech Stack & Versions |
 | :--- | :--- | :--- |
-| **Android App** | [`android/`](../android) | Kotlin, Jetpack Compose (`compose-bom:2025.10.01`, `material3`, `activity-compose:1.11.0`), Android SDK `compileSdk = 36`, `targetSdk = 36`, `minSdk = 30`, JVM Toolchain 17, `OkHttp 4.12.0`, `Gson 2.11.0`, `JUnit 4.13.2`. |
+| **Web App (Part A)** | [`console/`](../console) | React `19.1.0`, TypeScript `5.8.3`, Vite `7.3.8`, compiled into `public/` inside the Docker image and mounted at `/` in FastAPI (`SarthiPhoneApp.tsx`, `AlwaysOnMic` VAD in `voice.ts`, `voiceSimilarityMatrix.ts`). |
+| **Android App (Part B)** | [`android/`](../android) | Kotlin, Jetpack Compose (`compose-bom:2025.10.01`, `material3`, `activity-compose:1.11.0`), Android SDK `compileSdk = 36`, `targetSdk = 36`, `minSdk = 30`, JVM Target 17, `OkHttp 4.12.0`, `Gson 2.11.0`, `JUnit 4.13.2`. |
 | **Local Brain Server** | [`server/`](../server) | Python 3.12 (`python:3.12-slim`), FastAPI `0.115.12`, Uvicorn `0.34.3`, Pydantic `2.11.7`, WebSockets `15.0.1`, JSONSchema `4.24.0`. |
 | **Speech Engines (ASR & TTS)** | [`Dockerfile`](../Dockerfile), [`server/sarthi/speech.py`](../server/sarthi/speech.py) | **`whisper.cpp` v1.7.6** (`whisper-server` + `whisper-cli`) with `ggml-tiny.bin` (`en`) & quantized `ggml-small-q5_1.bin` (`hi`/`ta`); **`edge-tts 7.3.1`** (`miniaudio 1.73`) neural TTS + **`piper-tts 1.3.0`** offline ONNX neural fallback. |
 | **Optional LLM Planner** | [`server/sarthi/providers.py`](../server/sarthi/providers.py) | Local **Ollama** (`/api/tags`, `/api/chat` JSON-schema constrained selection) configured only via server env vars `SARTHI_OLLAMA_MODEL` / `SARTHI_OLLAMA_URL`. |
-| **Brain Status Console** | [`console/`](../console) | React `19.1.0`, TypeScript `5.8.3`, Vite `7.3.8`, compiled into `public/` inside the Docker image and mounted at `/` in FastAPI. |
+| **Brain Status Console** | [`console/`](../console) | React `19.1.0`, TypeScript `5.8.3`, Vite `7.3.8` interactive web UI (`SarthiPhoneApp.tsx`, `voice.ts`, `voiceSimilarityMatrix.ts`) built into `public/` and mounted at `/`. |
 | **Protocol Fixtures & Scripts** | [`protocol/`](../protocol), [`scripts/`](../scripts) | JSON schemas & fixtures (`sarthi.screen/v1`, `sarthi.step/v1`, `sarthi.observation/v1`), Brain eval script, Compose smoke test, and route/env checkers. |
 
 ---
@@ -60,28 +72,42 @@ Audio arrives at `POST /v1/voice/transcribe?language={en-IN|hi-IN|ta-IN}` as raw
   - Rather than spawning `whisper-cli` cold per request, `speech.py` keeps long-lived **`whisper-server`** child processes warm in RAM on loopback ports:
     - `127.0.0.1:18081` → `whisper.bin`
     - `127.0.0.1:18082` → `whisper-small.bin`
-  - Invoked with `-t 2 -bo 1 -bs 1 -nf -nt` (2 threads, greedy best-of-1/beam-size-1, no temperature fallback, no timestamps) and dynamic `audio_ctx = min(1500, max(160, int((duration_s + 1.2) * 50)))` for minimal decode latency.
+  - Invoked with `-t <min(4, cpu_count)> -bo 1 -bs 1 -nf -nt` and dynamic `audio_ctx`:
+    - `ggml-tiny.bin` (`en-IN`): `min(1500, max(256, int((duration_s + 2.0) * 50)))`
+    - `ggml-small-q5_1.bin` (`hi-IN` / `ta-IN`): **`min(1500, max(512, int((duration_s + 2.0) * 50)))`** (keeps `audio_ctx >= 512` because multilingual `whisper-small` outputs bracketed artifacts like `[ṭā]` below `~384`; retries once at `audio_ctx = 1024` if needed).
   - If `whisper-server` is unavailable, `recognize()` falls back automatically to **`whisper-cli`**.
   - Concurrency is bounded with `workers = asyncio.Semaphore(2)` and runs in `run_in_threadpool`.
 
-### B. Text-to-Speech (TTS) — `server/sarthi/speech.py` + `BrainVoice.kt`
+### B. Text-to-Speech (TTS) — `server/sarthi/speech.py` + `SarthiPhoneApp.tsx` / `BrainVoice.kt`
 Audio synthesis is requested via `POST /v1/voice/speak` (`{"text": "...", "language": "en-IN|hi-IN|ta-IN", "slow": bool}`) and returns **WAV** (`audio/wav`, `Cache-Control: no-store`).
 1. **Primary Neural Voice Engine (`edge-tts` + `miniaudio`):**
    - `en-IN` → `en-IN-NeerjaExpressiveNeural`
    - `hi-IN` → `hi-IN-SwaraNeural`
    - `ta-IN` → `ta-IN-PallaviNeural`
-   - `rate` is `"-5%"` normally and `"-22%"` when `slow=True`. MP3 stream chunks are decoded in-memory via `miniaudio.decode` into **24 kHz mono PCM16 WAV** with a 6.0 s `asyncio.wait_for` timeout (`SARTHI_TTS_MODE=auto`).
-2. **Offline Fallback Engine (`piper-tts` ONNX):**
-   - Controlled by `SARTHI_TTS_MODE=piper` or triggered automatically when `edge-tts` fails/times out (e.g., offline environment).
-   - Uses pinned pre-downloaded ONNX models in `/opt/sarthi/voices/`:
+   - `rate` is `"-5%"` normally and `"-22%"` when `slow=True`. MP3 stream chunks are decoded in-memory via `miniaudio.decode` into **24 kHz mono PCM16 WAV** with up to 2 attempts (`6.0 s` `asyncio.wait_for` timeout per attempt) in `SARTHI_TTS_MODE=auto`.
+2. **Offline Female Fallback Engine (`piper-tts` ONNX):**
+   - Controlled by `SARTHI_TTS_MODE=piper` or triggered automatically when `edge-tts` fails/times out. Transient Piper fallbacks in `auto` mode are returned cleanly **without** poisoning `_audio_cache` so female Edge-TTS recovers on subsequent requests.
+   - Uses pinned pre-downloaded **female** ONNX models in `/opt/sarthi/voices/`:
      - `en-IN.onnx` (`en_US-hfc_female-medium`)
      - `hi-IN.onnx` (`hi_IN-priyamvada-medium`)
      - `ta-IN.onnx` (`ta_IN-roja-medium`)
    - Serialized safely with `synthesis_lock` (`length_scale = 1.22` when `slow=True`), cached via `@lru_cache(maxsize=3)`.
-3. **Multi-Layer Caching & Prewarming:**
+3. **Multi-Layer Caching & Sequential Prewarming:**
    - **Server LRU cache (`_audio_cache`):** `OrderedDict` of up to **256** rendered WAV buffers keyed by `(text, language, slow, mode)`, populated eagerly at startup by `prewarm_voice()` in `server/main.py`'s `lifespan`.
-   - **Android LRU cache (`SpokenReply.cache`):** `LruCache<Triple<String, String, Boolean>, ByteArray>(24)` + deduplicated `inflight` set (`SpokenReply.prefetch()`), played directly from memory using `MediaPlayer` + `MediaDataSource` with `AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY` and `CONTENT_TYPE_SPEECH`.
-   - **Device Fallback:** If Brain HTTP `/v1/voice/speak` fails or times out on Android, `OnboardingVoiceController` / `LiveGuide` falls back to Android's on-device `android.speech.tts.TextToSpeech` (`speechRate = 0.72f` when slow).
+   - **Web Client Cache (`SarthiPhoneApp.tsx`):** `ttsCache` + **sequential** `prefetchWalkthroughTts()` (never parallel bursts that rate-limit Edge-TTS) + `ttsWatchdog` deadline so TTS never stalls `AlwaysOnMic`.
+   - **Android LRU cache (`SpokenReply.cache`):** `LruCache<Triple<String, String, Boolean>, ByteArray>(24)` + deduplicated `inflight` set (`SpokenReply.prefetch()`), with device `TextToSpeech` fallback.
+
+### Part A — Always-On Web Voice & Recovery (`console/src/`)
+- **`AlwaysOnMic` (`console/src/voice.ts`):**
+  1. Acquires one persistent browser microphone stream inside the **Try Out Voice Guide** click gesture (`echoCancellation`, `noiseSuppression`, `autoGainControl`).
+  2. Resamples from any hardware `AudioContext.sampleRate` (e.g., 44.1 / 48 kHz) to exact **16 kHz mono PCM16** and routes through a zero-gain `GainNode` to prevent speaker echo.
+  3. Maintains adaptive `noiseRms`, `380 ms` pre-speech `leadIn`, 2-frame onset + peak gate (`maxPeak >= 0.035`), and screen-aware trailing silence cutoffs (`1050 ms` on `ask_goal`, `650 ms` on Yes/No screens).
+  4. Pauses cleanly during TTS (`setPaused(true)`) and resumes `180 ms` after audio ends (`setPaused(false)`), guarded by `ttsWatchdog`.
+- **`SarthiPhoneApp.tsx` & `voiceSimilarityMatrix.ts`:**
+  - Every app icon in App Drawer (8), row in Settings (6), row in Display & touch (4), and `−`/`+` slider control is clickable for live wrong-turn recovery (`app_detour`, `settings_detour`, `display_detour`).
+  - `voiceSimilarityMatrix.ts` mirrors `VoiceSimilarityMatrix.kt` + `FontSizeGuide.matches` + `VoiceAnswer.comfortAnswer`, adding Devanagari-English phonetic variants (`येज़`, `येस`, `यस`, `ओके`, `डन`, `नो`, `फाँन`, `आँ`) so spoken Hindi/English/Hinglish confirmations and goals match seamlessly.
+
+### Part B — Android Client Subsystems (`android/`)
 
 ### C. Hands-Free Voice Activity Detection (VAD) — `BrainVoice.kt` (`Recording`)
 Because SARTHI keeps the microphone open automatically between prompts during onboarding and live guidance (`handsFree = true`):
@@ -128,12 +154,16 @@ SARTHI uses two complementary guidance modes inside [`LiveGuide.kt`](../android/
 
 ## 3. Codebase Navigation Map (File-by-File)
 
-### Android (`android/app/src/main/java/in/sarthi/guide/`)
+### Part A — Web App (`console/src/`)
+- **Shell & Status:** `console/src/main.tsx`, `console/src/styles.css`, `console/index.html`, `console/vite.config.ts`
+- **Always-On Phone Experience:** `console/src/SarthiPhoneApp.tsx`, `console/src/voice.ts`, `console/src/voiceSimilarityMatrix.ts`
+
+### Part B — Android (`android/app/src/main/java/in/sarthi/guide/`)
 - **App Entry & Navigation:** `MainActivity.kt`, `SplashScreen.kt`, `PermissionsGate.kt`, `ThemeAndIcons.kt`
 - **Voice Onboarding & Profile:** `OnboardingScreen.kt`, `OnboardingVoice.kt`, `UserProfile.kt`
-- **Home & Goal Launch:** `HomePage.kt`, `MicPage.kt`, `LiveSetup.kt`, `SettingsPage.kt`, `ProfilePage.kt`
+- **Home & Goal Launch:** `HomePage.kt`, `LiveSetup.kt`, `SettingsPage.kt`, `ProfilePage.kt`
 - **Accessibility & Overlay:** `LiveGuide.kt`, `TrialOverlay.kt`, `TrialScreen.kt`, `SessionMicrophone.kt`, `GuideReply.kt`
-- **Voice & NLU:** `BrainVoice.kt`, `FontSizeGuide.kt`, `VoiceAnswer.kt`, `VoiceSimilarityMatrix.kt`, `BrainConnection.kt`, `ExampleTurn.kt`
+- **Voice & NLU:** `BrainVoice.kt`, `SpeechTurnQueue.kt`, `FontSizeGuide.kt`, `VoiceAnswer.kt`, `VoiceSimilarityMatrix.kt`, `BrainConnection.kt`, `ExampleTurn.kt`
 
 ### Python Server (`server/`)
 - **Entrypoint & HTTP/WS Routes:** `server/main.py`
@@ -141,9 +171,6 @@ SARTHI uses two complementary guidance modes inside [`LiveGuide.kt`](../android/
 - **Session State Machine:** `server/sarthi/session.py`
 - **Planner, Verifier & Redaction:** `server/sarthi/core/planner.py`, `server/sarthi/core/verifier.py`, `server/sarthi/core/screen.py`
 - **Schemas, Localization & Ollama Adapter:** `server/sarthi/contracts.py`, `server/sarthi/localization.py`, `server/sarthi/providers.py`, `server/sarthi/prompts/step-v1.txt`
-
-### Web Console (`console/`)
-- **Status Dashboard:** `console/src/main.tsx`, `console/src/styles.css`, `console/index.html`, `console/vite.config.ts`
 
 ---
 

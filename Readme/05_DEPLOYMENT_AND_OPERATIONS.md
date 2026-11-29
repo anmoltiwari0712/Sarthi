@@ -8,9 +8,9 @@
 
 | Stage | Base Image | Actions & Artifacts Produced |
 | :--- | :--- | :--- |
-| **`web`** | `node:22-alpine` | Copies `console/package*.json`, runs `npm ci`, compiles TypeScript & Vite bundle (`npm run build` → `/build/dist/`). |
+| **`web`** | `node:22-alpine` | Copies `console/package*.json`, runs `npm ci`, compiles the **Part A Interactive Web App** (`SarthiPhoneApp.tsx`, `voice.ts`, `voiceSimilarityMatrix.ts`) via `npm run build` → `/build/dist/`. |
 | **`speech`** | `debian:bookworm-slim` | Compiles **`whisper.cpp` v1.7.6** targets `whisper-cli` and `whisper-server` (no OpenMP, non-native portable flags); downloads `ggml-tiny.bin` (SHA-256 verified) to `/tiny.bin`. |
-| **`voices`** | `speech` | Downloads three pinned **Piper** neural ONNX voice models (`en-IN.onnx`, `hi-IN.onnx`, `ta-IN.onnx` + `.onnx.json` configs & model cards). |
+| **`voices`** | `speech` | Downloads three pinned female **Piper** neural ONNX voice models (`en-IN`: `en_US-hfc_female-medium`, `hi-IN`: `hi_IN-priyamvada-medium`, `ta-IN`: `ta_IN-roja-medium` + `.onnx.json` configs & model cards). |
 | **`multilingual`** | `speech` | Downloads quantized multilingual **`ggml-small-q5_1.bin`** (SHA-256 verified) to `/small.bin`. |
 | **Final Runtime** | `python:3.12-slim` | Installs `libgomp1` & `libstdc++6`, Python deps (`server/requirements.txt`), copies binaries (`whisper-cli`, `whisper-server`), Whisper models (`/opt/sarthi/`), Piper voices (`/opt/sarthi/voices/`), `server/`, `protocol/`, and `web` bundle (`public/`); runs as non-root user `guide`, exposes `8080`, starts `uvicorn server.main:app --host 0.0.0.0 --port 8080`. |
 
@@ -21,7 +21,7 @@
 ### Ports
 | Port | Binding | Service |
 | :--- | :--- | :--- |
-| **`8080`** | Host `127.0.0.1:${SARTHI_PORT:-8080}` → Container `8080` | FastAPI HTTP + WebSocket (`/v1/session`) + Status Console (`/`) |
+| **`8080`** | Host `${SARTHI_PORT:-8080}` → Container `8080` | Interactive Web App (`/`) + FastAPI HTTP + WebSocket (`/v1/session`) |
 | **`18081`** | Container loopback `127.0.0.1:18081` | Warm `whisper-server` daemon loaded with `/opt/sarthi/whisper.bin` (`ggml-tiny`) |
 | **`18082`** | Container loopback `127.0.0.1:18082` | Warm `whisper-server` daemon loaded with `/opt/sarthi/whisper-small.bin` (`ggml-small-q5_1`) |
 

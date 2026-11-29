@@ -4,29 +4,36 @@ Clean, readable diagrams representing strictly what is built and showcased in **
 
 ---
 
-## 1. System Overview (Android App, Docker Brain & Ollama)
+## 1. System Overview (Part A Web App, Part B Android App, Docker Brain & Ollama)
 
 ```mermaid
 flowchart LR
-    User["User\n(Voice & Touch)"] --> Android
+    User["User\n(Voice + Touch)"] --> WebApp
+    User --> Android
 
-    subgraph Android["1. Android App (in.sarthi.guide)"]
+    subgraph WebApp["Part A: Interactive Web App (http://localhost:8080)"]
+        WebUI["SarthiPhoneApp\n(All Controls + Recovery)"]
+        WebVAD["AlwaysOnMic VAD\n+ voiceSimilarityMatrix.ts"]
+    end
+
+    subgraph Android["Part B (Optional): Native Android App (in.sarthi.guide)"]
         UI["Screens & Center Try-Out\n(MainActivity, HomePage, PermissionsGate)"]
         VoiceDet["Voice Detection (VAD) & Cache\n(BrainVoice + SessionMicrophone)"]
         NLU["Word Matrix & Font Guide\n(VoiceSimilarityMatrix + FontSizeGuide)"]
         Overlay["Floating Pop-Up & Ring\n(LiveGuide + TrialOverlay)"]
     end
 
+    WebApp <-->|"Voice HTTP (/v1/voice/*)"| Brain
     Android <-->|"adb reverse 127.0.0.1:8080\nVoice HTTP + Guidance WebSocket"| Brain
 
-    subgraph Brain["2. Sarthi's Brain (Docker :8080)"]
-        FastAPI["FastAPI Server (main.py)\n& Brain Status Page (public/)"]
-        Whisper["Speech-to-Text (whisper-server)\ntiny (en) + small (hi/ta)"]
-        TTS["Text-to-Speech\nEdge-TTS Neural + Piper ONNX"]
+    subgraph Brain["Sarthi's Brain (Docker :8080)"]
+        FastAPI["FastAPI Server (main.py)\n& Interactive Web App (public/)"]
+        Whisper["Speech-to-Text (whisper-server)\ntiny (en) + small (hi/ta, ac>=512)"]
+        TTS["Text-to-Speech\nEdge-TTS Neural + Female Piper ONNX"]
         Planner["Session & Planner\n(session.py, planner.py, verifier.py)"]
     end
 
-    Brain <-.->|"HTTP /api/chat\n(Optional: host.docker.internal:11434)"| Ollama["3. Ollama (Host :11434)\nOptional Local LLM"]
+    Brain <-.->|"HTTP /api/chat\n(Optional: host.docker.internal:11434)"| Ollama["Ollama (Host :11434)\nOptional Local LLM"]
 ```
 
 ---
