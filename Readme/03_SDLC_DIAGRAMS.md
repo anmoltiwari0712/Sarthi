@@ -1,72 +1,106 @@
-# SARTHI — SDLC Architecture & Prototype Flow Diagrams
+# SARTHI — Architecture & Flow Diagrams
 
-Clean, readable diagrams representing strictly what is built and showcased in **Sarthi2.0**.
+Clean diagrams representing **Part A (Primary Interactive Voice Web App + Local Brain)** and **Part B (Optional Native Android Prototype)**.
 
 ---
 
-## 1. System Overview (Part A Web App, Part B Android App, Docker Brain & Ollama)
+## 1. System Overview (Part A Web App, Brain Server & Optional Part B Android)
 
 ```mermaid
 flowchart LR
     User["User\n(Voice + Touch)"] --> WebApp
-    User --> Android
+    User -.-> Android
 
-    subgraph WebApp["Part A: Interactive Web App (http://localhost:8080)"]
-        WebUI["SarthiPhoneApp\n(All Controls + Recovery)"]
-        WebVAD["AlwaysOnMic VAD\n+ voiceSimilarityMatrix.ts"]
+    subgraph WebApp["Part A (Primary): Interactive Web App (:8080)"]
+        WebUI["SarthiPhoneApp\n(All Controls Clickable + Recovery)"]
+        WebVAD["AlwaysOnMic VAD (16 kHz)\n+ voiceSimilarityMatrix.ts"]
     end
 
-    subgraph Android["Part B (Optional): Native Android App (in.sarthi.guide)"]
-        UI["Screens & Center Try-Out\n(MainActivity, HomePage, PermissionsGate)"]
-        VoiceDet["Voice Detection (VAD) & Cache\n(BrainVoice + SessionMicrophone)"]
-        NLU["Word Matrix & Font Guide\n(VoiceSimilarityMatrix + FontSizeGuide)"]
-        Overlay["Floating Pop-Up & Ring\n(LiveGuide + TrialOverlay)"]
-    end
-
-    WebApp <-->|"Voice HTTP (/v1/voice/*)"| Brain
-    Android <-->|"adb reverse 127.0.0.1:8080\nVoice HTTP + Guidance WebSocket"| Brain
-
-    subgraph Brain["Sarthi's Brain (Docker :8080)"]
-        FastAPI["FastAPI Server (main.py)\n& Interactive Web App (public/)"]
-        Whisper["Speech-to-Text (whisper-server)\ntiny (en) + small (hi/ta, ac>=512)"]
-        TTS["Text-to-Speech\nEdge-TTS Neural + Female Piper ONNX"]
+    subgraph Brain["Local Brain (Docker :8080)"]
+        FastAPI["FastAPI Server (main.py)\n& Web App Bundle (public/)"]
+        Whisper["whisper-server Daemons\ntiny :18081 (en) + small :18082 (hi/ta, ac>=512)"]
+        TTS["Neural TTS\nEdge-TTS + Female Piper ONNX"]
         Planner["Session & Planner\n(session.py, planner.py, verifier.py)"]
     end
 
-    Brain <-.->|"HTTP /api/chat\n(Optional: host.docker.internal:11434)"| Ollama["Ollama (Host :11434)\nOptional Local LLM"]
+    subgraph Android["Part B (Optional Prototype): Android App (in.sarthi.guide)"]
+        UI["PermissionsGate + 6-Step Voice Onboarding + Home"]
+        Overlay["LiveGuide AccessibilityService + TrialOverlay"]
+    end
+
+    WebApp <-->|"Voice HTTP (/v1/voice/transcribe & /v1/voice/speak)"| Brain
+    Android <-.->|"adb reverse tcp:8080\nVoice HTTP + Guidance WS"| Brain
+    Brain <-.->|"HTTP /api/chat (Optional Ollama)"| Ollama["Host Ollama (:11434)"]
 ```
+
+<br>
 
 ---
 
-## 2. Showcased Prototype Flow (Launch → Font Size → Finish)
+## 2. Part A — Always-On Voice Flow (Web App at `http://localhost:8080/`)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as SarthiPhoneApp
+    participant VAD as AlwaysOnMic (voice.ts)
+    participant Brain as Docker Brain (:8080)
+    participant Matrix as voiceSimilarityMatrix.ts
+
+    User->>UI: Clicks "Try Out Voice Guide"
+    UI->>VAD: Acquire single continuous mic stream
+    UI->>Brain: POST /v1/voice/speak (sequential prefetch)
+    Note over UI,VAD: Mic paused during TTS playback
+    Brain-->>User: Spoken Hindi / English / Tamil prompt
+    Note over UI,VAD: 180ms after audio ends (or ttsWatchdog), mic unpauses
+    User->>VAD: Speaks naturally (e.g. "मुझे अपनी font size बढ़ाना है" / "येज़")
+    Note over VAD: 380ms pre-roll + silence cutoff (1050ms goal / 650ms confirm), resampled to 16 kHz
+    VAD->>Brain: POST /v1/voice/transcribe
+    Brain-->>UI: Transcript from whisper-server
+    UI->>Matrix: Exact/Regex -> Weighted acoustic rescue
+    Matrix-->>UI: Matched goal, command, or Yes/No confirmation
+```
+
+<br>
+
+---
+
+## 3. Showcased Interactive Font-Size & Recovery Flow
 
 ```mermaid
 flowchart TD
-    Launch["Launch Sarthi App"] --> Popup["Launch Permissions Pop-Up\n(Mic + Live Guidance Accessibility)"]
-    Popup --> Onboard["6-Step Voice Onboarding\n3 Intro Cards -> Language -> Name -> Age"]
-    Onboard --> Gate{"Both Permissions\nApproved?"}
-    Gate -->|No| PreHome["Permissions Gate Screen\n(Approve Mic & Accessibility)"]
-    PreHome --> Home["Sarthi Home Screen\nTap Center 'Try Out Voice Guide'"]
-    Gate -->|Yes| Home
+    Home["Sarthi Home Screen\nClick 'Try Out Voice Guide'"] --> Ask["Always-On Voice Prompt\nSpeak English / Hindi / Tamil goal"]
+    Ask -->|Mis-heard words| Matrix["VoiceSimilarityMatrix Rescues\n(e.g. 'फाँई साईज' -> font size)"] --> Drawer
+    Ask -->|Matched| Drawer["App Drawer (8 clickable icons)\nHighlight 'Settings'"]
 
-    Home --> Minimize["Sarthi Minimizes to Android Home\nOpens Expanded Floating Pop-Up"]
-    Minimize --> AskGoal["Speak Goal:\n'I want to increase the font size' /\n'मुझे अपनी font size बढ़ाना है'"]
-    AskGoal -->|Unrecognized| RetryGoal["Play Helpful Fallback\nListen Again"] --> AskGoal
-    AskGoal -->|Matched| Drawer["Guide Step 1:\nSwipe up to App Drawer"]
+    Drawer -->|Wrong app tapped| AppBack["Wrong-App Recovery\nHighlight '← Back'"] --> Drawer
+    Drawer -->|Settings| Settings["Settings (6 clickable rows)\nHighlight 'Display & touch'"]
 
-    Drawer --> SettingsIcon["Guide Step 2:\nTap Highlighted 'Settings' Icon"]
-    SettingsIcon --> DisplayRow["Guide Step 3:\nScroll Settings -> Tap 'Display & touch'"]
-    DisplayRow --> TextRow["Guide Step 4:\nScroll Display -> Tap 'Display size and text'"]
-    TextRow --> PlusBtn["Guide Step 5:\nTap Highlighted '+' beside Font Size"]
-    PlusBtn --> Comfort["Comfort Check:\n'Is this comfortable to read?'"]
+    Settings -->|Wrong row tapped| SubBack["Submenu Recovery\nHighlight '← Back'"] --> Settings
+    Settings -->|Display & touch| Display["Display & touch (4 clickable rows)\nHighlight 'Display size and text'"]
 
-    Comfort -->|"No / नहीं / और बड़ा"| PlusBtn
-    Comfort -->|"Yes / haa / हाँ / ठीक है"| Done["Finish & Close Guidance"]
+    Display -->|Wrong row tapped| DispBack["Display Recovery\nHighlight '← Back'"] --> Display
+    Display -->|Display size and text| Slider["Font Size Slider\nHighlight '+' button"]
+
+    Slider -->|"Tapped '-'"| Warn["Warn text shrunk\nKeep ring on '+'"] --> Slider
+    Slider -->|"Tapped '+'"| Comfort["Comfort Check:\n'Is this comfortable to read?'"]
+
+    Comfort -->|"No / नहीं / और बड़ा"| Slider
+    Comfort -->|"Yes / हाँ / ha / hi / येज़"| Done["Verified Completion (1.00× -> 1.15×+)"]
 ```
+
+<br>
 
 ---
 
-## 3. Hands-Free Voice Turn Sequence
+## 4. Part B — Optional Android Prototype Architecture & Flows
+
+<details>
+<summary><strong>Click to expand Optional Android Voice Sequence & General WebSocket Guidance Diagrams</strong></summary>
+
+<br>
+
+### A. Android Hands-Free Turn Sequence (`BrainVoice.kt` + `SpeechTurnQueue.kt`)
 
 ```mermaid
 sequenceDiagram
@@ -87,26 +121,9 @@ sequenceDiagram
     Matrix-->>App: Matched goal, language, command, or "haa"
 ```
 
----
+<br>
 
-## 4. Font-Size Wrong-Click Fallbacks (Recovery Flows)
-
-```mermaid
-flowchart LR
-    Action["User Action During Guidance"] --> Case1["Opened Wrong App\nfrom Home/Drawer"]
-    Action --> Case2["Tapped Wrong Row\nin Settings (e.g. Apps)"]
-    Action --> Case3["Tapped '-' Instead of '+'\non Font Size Slider"]
-    Action --> Case4["Tapped Wrong Control\non Same Screen"]
-
-    Case1 --> Fix1["font_wrong_app:\nTell user to return Home / Settings"]
-    Case2 --> Fix2["font_wrong_submenu:\nRing top-left Back arrow (Navigate up)"]
-    Case3 --> Fix3["font_tapped_smaller:\nWarn text shrunk & keep ring on '+'"]
-    Case4 --> Fix4["font_wrong_tap:\nRemind to tap inside green ring"]
-```
-
----
-
-## 5. General Brain WebSocket Guidance Loop (Non-Font-Size Tasks)
+### B. General Brain WebSocket Guidance Loop (Non-Font-Size Tasks)
 
 ```mermaid
 sequenceDiagram
@@ -126,3 +143,5 @@ sequenceDiagram
     App->>Brain: observation (click/scroll + new screen)
     Brain-->>App: verdict + next step (or GUIDE_BACK recovery)
 ```
+
+</details>

@@ -58,7 +58,16 @@ flowchart LR
 
 ---
 
-## 2B. Low-Level Design (LLD): Part B — Native Android Subsystems
+<br>
+
+---
+
+## 2B. Low-Level Design (LLD): Part B — Native Android Prototype *(Optional Bonus)*
+
+<details>
+<summary><strong>Click to expand Optional Android LLD (Modules, Permissions, Accessibility Overlay, VAD & Privacy)</strong></summary>
+
+<br>
 
 ### LLD Diagram — Android Internal Modules & Data Flow
 
@@ -128,6 +137,10 @@ flowchart TD
 ### 2.6 Accessibility Control Extraction (`TrialScreen.kt`) & Privacy (`LiveGuide.kt`)
 - `readTrialScreen(root, live = true)` recursively walks active window nodes, deduplicates overlapping controls, marks `sensitive` if any `EditText.isPassword` exists, detects the SeekBar + `+`/`-` row around `Font size` (`fontSlider`, `fontAtMaximum`), and maps bounds + clickable/editable/scrollable flags into `TrialControl`.
 - `LiveGuide.sample()` aborts immediately if `packageName` matches `bank|wallet|payment|password|authenticator` or `fresh.sensitive == true`, and pauses guidance if Keyguard locks or session exceeds 30 minutes.
+
+</details>
+
+<br>
 
 ---
 

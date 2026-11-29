@@ -107,7 +107,50 @@ Audio synthesis is requested via `POST /v1/voice/speak` (`{"text": "...", "langu
   - Every app icon in App Drawer (8), row in Settings (6), row in Display & touch (4), and `−`/`+` slider control is clickable for live wrong-turn recovery (`app_detour`, `settings_detour`, `display_detour`).
   - `voiceSimilarityMatrix.ts` mirrors `VoiceSimilarityMatrix.kt` + `FontSizeGuide.matches` + `VoiceAnswer.comfortAnswer`, adding Devanagari-English phonetic variants (`येज़`, `येस`, `यस`, `ओके`, `डन`, `नो`, `फाँन`, `आँ`) so spoken Hindi/English/Hinglish confirmations and goals match seamlessly.
 
-### Part B — Android Client Subsystems (`android/`)
+<br>
+
+---
+
+## 3. Codebase Navigation & Workflows (Part A First)
+
+### Part A — Web App (`console/src/`)
+- **Shell & Status:** `console/src/main.tsx`, `console/src/styles.css`, `console/index.html`, `console/vite.config.ts`
+- **Always-On Phone Experience:** `console/src/SarthiPhoneApp.tsx`, `console/src/voice.ts`, `console/src/voiceSimilarityMatrix.ts`
+
+### Python Brain Server (`server/`)
+- **Entrypoint & HTTP/WS Routes:** `server/main.py`
+- **Speech Daemon & Caching:** `server/sarthi/speech.py`
+- **Session State Machine:** `server/sarthi/session.py`
+- **Planner, Verifier & Redaction:** `server/sarthi/core/planner.py`, `server/sarthi/core/verifier.py`, `server/sarthi/core/screen.py`
+- **Schemas, Localization & Ollama Adapter:** `server/sarthi/contracts.py`, `server/sarthi/localization.py`, `server/sarthi/providers.py`, `server/sarthi/prompts/step-v1.txt`
+
+### Build & Run Docker Web App + Brain (Part A)
+```sh
+# Rebuild console static bundle locally (optional sanity check)
+cd console && npm run build && cd ..
+
+# Build and launch multi-stage Docker container
+docker compose up -d --build
+```
+
+### Enable Local Ollama AI Mode (Optional)
+```sh
+# Docker Desktop (Mac/Windows)
+SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up -d --build
+# Custom host URL (e.g., Colima)
+SARTHI_OLLAMA_URL=http://host.lima.internal:11434 SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up -d --build
+```
+
+<br>
+
+---
+
+## Part B — Bonus Prototype: Native Android App (`android/`) *(Optional · Not Required)*
+
+<details>
+<summary><strong>Click to expand Android Technical Deep Dive (VAD, Phonetic NLU, Accessibility Loop & Gradle Workflows)</strong></summary>
+
+<br>
 
 ### C. Hands-Free Voice Activity Detection (VAD) — `BrainVoice.kt` (`Recording`)
 Because SARTHI keeps the microphone open automatically between prompts during onboarding and live guidance (`handsFree = true`):
@@ -126,81 +169,25 @@ Whisper frequently produces Devanagari phonetic approximations for Hinglish/Engl
 - **Stage 2 (Weighted Acoustic Edit-Distance Matrix):** `VoiceSimilarityMatrix` normalizes inputs (`NFKC`/lowercase, strips punctuation, removes Devanagari nukta `\u093C`, folds `ँ -> ं`, collapses Latin digraphs `ph->f`, `sh->s`, `th->t`, `dh->d`, `bh->b`, `kh->k`, `gh->g`, collapses repeated Latin chars) and scores 1–2 word candidate spans (`candidateSpans`) using **weighted Levenshtein distance**:
   - Same-group Latin (`{t,d,r}`, `{p,b,f,v,w}`, `{k,c,g,q}`, `{s,z}`, `{m,n}`, `{a,e,i,o,u,y}`) or Devanagari (`{त..ढ}`, `{प..व}`, `{क..घ}`, `{च..झ}`, `{स,श,ष}`, `{न,ण,म,ं}`, `{र,ल,व}`, `{ि,ी,इ,ई,े,ै}`, `{ु,ू,उ,ऊ,ो,ौ}`, `{अ,आ,ा,ॉ}`) substitution costs **`0.25`** instead of `1.0`.
   - Light vowel/matra insertion or deletion costs **`0.45`** instead of `1.0`.
-  - Calibrated thresholds per domain: `languageMatrix = 0.74`, `intentMatrix = 0.78`, `ageWordsMatrix = 0.78`, `comfortMatrix = 0.76` (with `minChars = 2` so 2-char normalized tokens like `"haa" -> "ha"` work), `fontSubjects = 0.68`, `fontIncreases = 0.75`, `fontConflicts = 0.80`.
+  - Calibrated thresholds per domain: `languageMatrix = 0.74`, `intentMatrix = 0.78`, `ageWordsMatrix = 0.78`, `comfortMatrix = 0.76` (with `minChars = 2`), `fontSubjects = 0.68`, `fontIncreases = 0.75`, `fontConflicts = 0.80`.
 
 ### E. Live Screen Guidance & Planning Engines
-SARTHI uses two complementary guidance modes inside [`LiveGuide.kt`](../android/app/src/main/java/in/sarthi/guide/LiveGuide.kt) (`AccessibilityService`):
-1. **Deterministic Font-Size State Machine (`FontSizeGuide.kt`):**
-   - Triggers when `FontSizeGuide.matches(goal)` is true (either started from `HomePage` via `beginOpenEnded` → voice goal, or from `MicPage` via `begin`).
-   - Polls `rootInActiveWindow` every `250 ms` via `readTrialScreen(root, live = true)` (`TrialScreen.kt`) and evaluates `FontSizeGuide.hint(app, fresh, launcherPackage, reachedSettings)`:
-     - On Launcher without `Settings` icon → `font_swipe_apps`
-     - On Launcher with `Settings` icon → highlights `Settings` icon (`font_tap_settings`)
-     - Outside Launcher & Settings → wrong-app recovery (`font_wrong_app`)
-     - Inside Settings with `fontSlider` → highlights `icon_end_frame` (`+` Make larger) inside slider Y-bounds (`font_increase`) or `font_limit` if max
-     - Inside Settings with visible destination row (`Display size and text`, `Font size`, `Display & touch`, `Display`, `Accessibility`, including Hindi labels) → highlights row (`font_open`)
-     - Inside Display submenu (detected by `Brightness`, `Lock screen`, `Screen timeout`, `Dark theme`, etc.) → `font_scroll_display`
-     - Inside any *other* Settings submenu (`Navigate up` clickable icon present without Display labels) → highlights `Navigate up` (`font_wrong_submenu`)
-     - Inside unscrolled Settings root (`Network & internet`, `Apps`, etc.) → `font_scroll_settings`
-   - Real-time wrong-action handling in `LiveGuide`:
-     - **Tapped `-` (Make smaller):** Detects `currentScale < lastFontScale` inside Settings and speaks/displays `font_tapped_smaller` while keeping the ring on `+`.
-     - **Wrong control tapped on same screen:** `onAccessibilityEvent(TYPE_VIEW_CLICKED)` checks if clicked bounds intersect `currentTargetBox`; if disjoint and screen hasn't transitioned after `450 ms`, speaks `font_wrong_tap`.
-     - **Completion & Comfort Check:** When `fontScale() > guide.baseline`, enters `confirming = true` (`font_success`) and listens via `comfortAnswer(words)` for `FINISH` (`yes`, `haa`, `हाँ`, `ठीक है`) or `CONTINUE` (`no`, `ना`, `नहीं`, updates `baseline = fontScale()`).
-2. **General Goal Brain Session (`server/sarthi/session.py` + `core/planner.py` + `core/verifier.py`):**
-   - Used for non-font-size general goals over paired WebSocket `/v1/session`.
-   - Pairing uses `GET /v1/pairing` (origin-checked) → `session.start` (`PAIRING` verified with `secrets.compare_digest`, 30-minute TTL).
-   - Server redacts sensitive inputs (`core/screen.py` `clean`, `sensitive`, `controls`), runs either keyless normalized token-overlap matching (`match()` in `planner.py`) or `Ollama` constrained enum planning + semantic relevance verification (`providers.py`), and verifies UI state changes via `verify()` (`EXPECTED_MET`, `TAPPED_TARGET_PENDING`, `UNEXPECTED_SAME_APP`, `LEFT_APP`, `INTERRUPTION`, `SCREEN_BLOCKED`, `STALE_STEP`, `NO_CHANGE`) with automatic `GUIDE_BACK` recovery (`return_to`).
+1. **Deterministic Font-Size State Machine (`FontSizeGuide.kt`):** Polls `rootInActiveWindow` every `250 ms` via `readTrialScreen(root, live = true)` (`TrialScreen.kt`) across Launcher, wrong apps, wrong Settings submenus (`Navigate up`), Display scrolling, and `icon_end_frame` (`+`), with `-` warning and comfort loop (`FONT_SCALE > baseline`).
+2. **General Goal Brain Session (`server/sarthi/session.py` + `core/planner.py` + `core/verifier.py`):** Paired WebSocket `/v1/session` with origin checks, `PAIRING` secret, screen redaction, and `GUIDE_BACK` recovery.
 
----
-
-## 3. Codebase Navigation Map (File-by-File)
-
-### Part A — Web App (`console/src/`)
-- **Shell & Status:** `console/src/main.tsx`, `console/src/styles.css`, `console/index.html`, `console/vite.config.ts`
-- **Always-On Phone Experience:** `console/src/SarthiPhoneApp.tsx`, `console/src/voice.ts`, `console/src/voiceSimilarityMatrix.ts`
-
-### Part B — Android (`android/app/src/main/java/in/sarthi/guide/`)
+### F. Android File Map (`android/app/src/main/java/in/sarthi/guide/`)
 - **App Entry & Navigation:** `MainActivity.kt`, `SplashScreen.kt`, `PermissionsGate.kt`, `ThemeAndIcons.kt`
 - **Voice Onboarding & Profile:** `OnboardingScreen.kt`, `OnboardingVoice.kt`, `UserProfile.kt`
 - **Home & Goal Launch:** `HomePage.kt`, `LiveSetup.kt`, `SettingsPage.kt`, `ProfilePage.kt`
 - **Accessibility & Overlay:** `LiveGuide.kt`, `TrialOverlay.kt`, `TrialScreen.kt`, `SessionMicrophone.kt`, `GuideReply.kt`
 - **Voice & NLU:** `BrainVoice.kt`, `SpeechTurnQueue.kt`, `FontSizeGuide.kt`, `VoiceAnswer.kt`, `VoiceSimilarityMatrix.kt`, `BrainConnection.kt`, `ExampleTurn.kt`
 
-### Python Server (`server/`)
-- **Entrypoint & HTTP/WS Routes:** `server/main.py`
-- **Speech Daemon & Caching:** `server/sarthi/speech.py`
-- **Session State Machine:** `server/sarthi/session.py`
-- **Planner, Verifier & Redaction:** `server/sarthi/core/planner.py`, `server/sarthi/core/verifier.py`, `server/sarthi/core/screen.py`
-- **Schemas, Localization & Ollama Adapter:** `server/sarthi/contracts.py`, `server/sarthi/localization.py`, `server/sarthi/providers.py`, `server/sarthi/prompts/step-v1.txt`
-
----
-
-## 4. Developer Workflows
-
-### Run Android Unit Tests, Lint & Build
+### Android Unit Tests, Lint, Build & Logs
 ```sh
 export ANDROID_HOME=/Users/bilkulanmol/Library/Android/sdk
 cd android
 ./gradlew testDebugUnitTest lintDebug assembleDebug
-```
-
-### Build & Run Docker Brain + Web Console
-```sh
-# Rebuild console static bundle locally (optional sanity check)
-cd console && npm run build && cd ..
-
-# Build and launch multi-stage Docker container
-docker compose up -d --build
-```
-
-### Enable Local Ollama AI Mode (Optional)
-```sh
-# Docker Desktop (Mac/Windows)
-SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up -d --build
-# Custom host URL (e.g., Colima)
-SARTHI_OLLAMA_URL=http://host.lima.internal:11434 SARTHI_OLLAMA_MODEL=llama3.2:latest docker compose up -d --build
-```
-
-### Inspect Live Voice & Accessibility Logs
-```sh
 adb logcat -s SarthiVoice SarthiLive SarthiSession
 ```
+
+</details>
