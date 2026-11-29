@@ -1,8 +1,0 @@
-<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewClicked|typeViewScrolled|typeWindowStateChanged|typeWindowContentChanged"
-    android:accessibilityFeedbackType="feedbackVisual"
-    android:accessibilityFlags="flagReportViewIds"
-    android:canRetrieveWindowContent="true"
-    android:packageNames="com.android.settings,com.android.deskclock"
-    android:description="@string/trial_disclosure"
-    android:notificationTimeout="80"/>

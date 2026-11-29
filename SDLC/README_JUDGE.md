@@ -70,6 +70,10 @@ docker compose up -d --build
 
 > **First-time build note:** The initial `docker compose up -d --build` takes **3–4 minutes** because it compiles `whisper.cpp`, builds the status console, and downloads `ggml-tiny.bin`, `ggml-small-q5_1.bin`, and three Piper `.onnx` voices into the Docker image. Every subsequent start takes **2–3 seconds**.
 
+![Docker build finished](images/judge/01_docker_build_finished.jpg)
+
+![Docker container started](images/judge/02_docker_container_started.png)
+
 Verify the Brain container is healthy and ready:
 
 - **Mac / Linux (Terminal):**
@@ -83,7 +87,11 @@ Verify the Brain container is healthy and ready:
   # Expected: status : ok
   ```
 
+![Health check ok](images/judge/03_healthz_ok.jpg)
+
 Open **[http://localhost:8080/](http://localhost:8080/)** in your browser. You will see **"Sarthi Brain is ready."** along with live speech engine status and active Android session count.
+
+![Sarthi Brain console ready](images/judge/04_brain_console_ready.jpg)
 
 ---
 
@@ -93,6 +101,8 @@ Open **[http://localhost:8080/](http://localhost:8080/)** in your browser. You w
 > - **Windows PowerShell (with Android Studio installed):** run `cd "$env:LOCALAPPDATA\Android\Sdk\platform-tools"` first, then prefix every command with `.\adb` (for example, `.\adb devices`).
 > - **Windows PowerShell (with standalone Platform-Tools ZIP):** `cd` into your unzipped `platform-tools` folder, then use `.\adb`.
 > - **Mac Terminal:** run `export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"` (or `cd` into `platform-tools` and use `./adb`).
+
+![Export Android SDK platform-tools PATH on Mac](images/judge/05_adb_path_mac.png)
 
 #### Option 1 — Build & Run from Source (Docker + Terminal or Android Studio)
 
@@ -105,6 +115,8 @@ Open **[http://localhost:8080/](http://localhost:8080/)** in your browser. You w
    ```
    *(On Windows PowerShell inside `platform-tools`, use `.\adb devices` and `.\adb reverse tcp:8080 tcp:8080`.)*
 
+   ![adb reverse port 8080](images/judge/06_adb_reverse.jpg)
+
 2. From the `android/` subfolder inside the project, build and install the app:
    - **Mac / Linux:**
      ```sh
@@ -116,6 +128,8 @@ Open **[http://localhost:8080/](http://localhost:8080/)** in your browser. You w
      cd android
      .\gradlew.bat :app:installDebug
      ```
+
+   ![Gradle installDebug succeeded](images/judge/07_gradle_install_debug.jpg)
 
 3. Launch SARTHI:
    ```sh
@@ -159,7 +173,10 @@ If you have the pre-built **`app-debug.apk`** (from GitHub Releases or `android/
 ### Quick Troubleshooting
 - **Android Studio Run button is grayed/blurred out:** You opened `Sarthi2.0/` instead of `Sarthi2.0/android/`. Close the project (**File → Close Project**) and open the **`android`** folder directly, then wait for Gradle sync to finish.
 - **`adb` is not recognized:** Run `adb` from inside the `platform-tools` folder and use `.\adb` on Windows PowerShell or `./adb` on Mac.
-- **Emulator Microphone Tip:** Open **Emulator Extended Controls (`...`) → Microphone** and enable **Virtual microphone uses host audio input**, and ensure OS microphone permission is granted to the emulator.
+- **`adb devices` shows `unauthorized`:** Look at your phone or emulator screen and tap **Allow USB debugging** (then re-run `adb devices` until it says `device`).
+  ![adb devices unauthorized example](images/judge/09_adb_unauthorized_example.jpg)
+- **Emulator Microphone Tip:** Open **Emulator Extended Controls (`...`) → Microphone** and enable **Enable Host Microphone Access** (or **Virtual microphone uses host audio input**), and ensure OS microphone permission is granted to the emulator.
+  ![Emulator Extended Controls Microphone setting](images/judge/08_emulator_mic_setting.png)
 - **App says it cannot reach the Brain:** Re-run `adb reverse tcp:8080 tcp:8080` whenever you reconnect the phone or restart the emulator.
 
 ---
