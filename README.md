@@ -2,7 +2,25 @@
 
 **SARTHI** is a voice-first Android accessibility guide built for older adults and first-time smartphone users. Instead of tapping or automating actions behind the scenes, SARTHI speaks one calm instruction at a time in **English**, **Hindi (हिन्दी)**, or **Tamil (தமிழ்)**, draws a glowing ring around the exact control to tap next, and recovers gracefully when the user taps the wrong app, submenu, or button.
 
-> **Evaluating the prototype?** Start with the step-by-step [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) (includes fresh-laptop setup, Option 1: Build from Source, Option 2: Pre-Built APK, and screenshots).
+> **Evaluating the prototype?** Start with the step-by-step [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) (fresh-laptop setup, Option 1: Build from Source, Option 2: Pre-Built APK, and screenshots) or view the [**Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf).
+
+---
+
+## Quick Navigation & FAQ
+
+| Looking for... | Go to |
+| :--- | :--- |
+| **How do I run SARTHI from scratch (or with the pre-built APK)?** | [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) |
+| **Where is the Pitch Deck?** | [**SARTHI Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf) |
+| **Is there a web phone simulator at `localhost:8080`?** | No — `http://localhost:8080/` is the **Brain Status Console** ([`console/`](console/)). All interactive guidance runs on the **Android app** (`in.sarthi.guide`). |
+| **Do I need any API keys?** | **No.** `docker compose up -d --build` runs Whisper ASR + Edge-TTS/Piper locally with zero keys. *(Optional host Ollama can be enabled via `SARTHI_OLLAMA_MODEL`.)* |
+| **How do VAD, `whisper-server`, Edge-TTS/Piper, and `VoiceSimilarityMatrix` work?** | [**Developer Onboarding & Technical Guide**](Readme/README_DEVELOPER.md) |
+| **Where is each file in Android, Server, and Console?** | [**Codebase Summary**](Readme/CODEBASE_SUMMARY.md) |
+| **Where are the system architecture, SRS, and SDLC diagrams?** | [**Architecture & Design**](Readme/02_ARCHITECTURE_AND_DESIGN.md) · [**SDLC Diagrams**](Readme/03_SDLC_DIAGRAMS.md) · [**Requirements (SRS)**](Readme/01_REQUIREMENTS_SRS.md) |
+| **How is the Docker image built & configured?** | [**Deployment & Operations Runbook**](Readme/05_DEPLOYMENT_AND_OPERATIONS.md) |
+| **What is planned for Round 3 (general tasks via local Ollama)?** | [**Round 3 Implementation Plan**](Readme/round3_implementation.md) |
+| **Where are milestone progress, decisions, and test evidence?** | [**Project Handoff**](HANDOFF.md) · [**Milestone Tracker**](docs/PROGRESS.md) · [**Decisions**](docs/DECISIONS.md) · [**Evidence**](docs/evidence/) |
+| **Using an AI assistant / LLM to scan this repo?** | [**`llms.txt`**](llms.txt) |
 
 ---
 
@@ -90,11 +108,21 @@ bash scripts/smoke_compose.sh
 
 ---
 
-## Documentation
+## All Documentation
 
-- [**Pitch Deck (PDF)**](Readme/SARTHI_Pitch_Deck.pdf) — Problem, product walkthrough, architecture, market, and roadmap.
-- [**Judge Quick-Start Guide**](Readme/README_JUDGE.md) — Detailed fresh-laptop setup (Source & Pre-Built APK), troubleshooting, and screenshots.
-- [**Developer Onboarding & Technical Guide**](Readme/README_DEVELOPER.md) — Deep dive into VAD, `whisper-server`, Edge-TTS/Piper caching, `VoiceSimilarityMatrix`, and Accessibility loop.
-- [**Codebase Summary**](Readme/CODEBASE_SUMMARY.md) — File-by-file map of Android, Brain Server, and Console modules.
-- [**Architecture & Design**](Readme/02_ARCHITECTURE_AND_DESIGN.md) & [**Deployment Runbook**](Readme/05_DEPLOYMENT_AND_OPERATIONS.md) — System design, SDLC diagrams, and Docker pipeline.
-- [**Project Handoff & Evidence**](HANDOFF.md) — Milestone history (`docs/PROGRESS.md`, `docs/evidence/`).
+### `Readme/` — Core & Judge Docs
+- [**SARTHI_Pitch_Deck.pdf**](Readme/SARTHI_Pitch_Deck.pdf) — Pitch deck (problem, demo, architecture, market, roadmap).
+- [**README_JUDGE.md**](Readme/README_JUDGE.md) — Step-by-step judge setup (Source & Pre-Built APK), screenshots, and troubleshooting.
+- [**README_DEVELOPER.md**](Readme/README_DEVELOPER.md) — Deep technical walkthrough (ASR/TTS, VAD, `VoiceSimilarityMatrix`, Accessibility loop).
+- [**CODEBASE_SUMMARY.md**](Readme/CODEBASE_SUMMARY.md) — File-by-file module map.
+- [**01_REQUIREMENTS_SRS.md**](Readme/01_REQUIREMENTS_SRS.md) — Software Requirements Specification.
+- [**02_ARCHITECTURE_AND_DESIGN.md**](Readme/02_ARCHITECTURE_AND_DESIGN.md) — System architecture and design.
+- [**03_SDLC_DIAGRAMS.md**](Readme/03_SDLC_DIAGRAMS.md) — Sequence and component diagrams.
+- [**05_DEPLOYMENT_AND_OPERATIONS.md**](Readme/05_DEPLOYMENT_AND_OPERATIONS.md) — Docker pipeline and operations runbook.
+- [**round3_implementation.md**](Readme/round3_implementation.md) — Round 3 general-task Ollama plan.
+
+### Root & `docs/` — History & Agent Index
+- [**`llms.txt`**](llms.txt) — LLM/agent-friendly repository index.
+- [**HANDOFF.md**](HANDOFF.md) — Current checkpoint summary and quick launch.
+- [**docs/PROGRESS.md**](docs/PROGRESS.md) & [**docs/evidence/**](docs/evidence/) — Milestone tracker and test evidence.
+- [**docs/ARCHITECTURE.md**](docs/ARCHITECTURE.md), [**docs/BUILD_PLAN.md**](docs/BUILD_PLAN.md), [**docs/DECISIONS.md**](docs/DECISIONS.md), [**docs/ORIGINAL_BRIEF.md**](docs/ORIGINAL_BRIEF.md) — Project history and original brief.
